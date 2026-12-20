@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.0](https://github.com/tillia-dev/tillia/compare/v0.1.0...v0.2.0) (2026-12-20)
+
+
+### ⚠ BREAKING CHANGES
+
+* **mcp:** MCP tool names changed (body_metrics, recovery, cycle_overview, health_flags, get_document_text, lab_results, sync_status).
+
+### Features
+
+* **api:** Generate an API reference from the routes, with one auth guard ([60805a3](https://github.com/tillia-dev/tillia/commit/60805a3dfedf1be6db843dc2111dee27020caa31))
+* **api:** Generate an API reference from the routes, with one auth guard ([22c1641](https://github.com/tillia-dev/tillia/commit/22c1641f6dc07f1904e41e7d042f874c3a4bf8aa))
+* **auth:** Browser sessions last 30 minutes, set by TILLIA_SESSION_TTL ([8a1d867](https://github.com/tillia-dev/tillia/commit/8a1d867875b1e1052356ada4bf6cf62df9aabff3))
+* **auth:** Start new accounts with a first name from the email ([cf3425c](https://github.com/tillia-dev/tillia/commit/cf3425c7bed913316e6ce8215de7b398c5436b51))
+* **brand:** New Tillia mark everywhere, and a complete PWA manifest ([#3](https://github.com/tillia-dev/tillia/issues/3)) ([41d3520](https://github.com/tillia-dev/tillia/commit/41d3520eaf355d6cd0b22dc597e5c6cdb53ffc21))
+* **mcp:** Serve MCP 2026-07-28 with annotated, structured, verb_noun tools ([c1b2997](https://github.com/tillia-dev/tillia/commit/c1b2997ddb75704b0500867bc8dd8cec11a42bf4))
+* **web:** Rework Exercise into an overview and a filterable list ([#5](https://github.com/tillia-dev/tillia/issues/5)) ([adb36c8](https://github.com/tillia-dev/tillia/commit/adb36c8d6d3c88ed6a6a198d61815708a7ea3f5a))
+
 ## 0.1.0 (2026-12-20)
 
 
