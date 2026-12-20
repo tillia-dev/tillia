@@ -14,6 +14,9 @@ export const meOptions = queryOptions({
 		return res.json();
 	},
 	staleTime: 60 * 1000,
+	// Polled so a session that ended elsewhere (signed out, expired) shows
+	// sign-in within 15 s, through the 401 handler in lib/hono.ts.
+	refetchInterval: 15 * 1000,
 });
 
 /**

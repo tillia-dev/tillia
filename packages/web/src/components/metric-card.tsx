@@ -143,7 +143,21 @@ function Delta({
 	from: number;
 	to: number;
 }) {
-	const diff = to - from;
+	return (
+		<DeltaPill diff={to - from} format={metric.format} unit={metric.unit} />
+	);
+}
+
+/** A signed change in a pill, its arrow pointing the way it went. */
+export function DeltaPill({
+	diff,
+	format,
+	unit,
+}: {
+	diff: number;
+	format: (v: number) => string;
+	unit?: string | undefined;
+}) {
 	const Arrow = diff < 0 ? ArrowDownRight : ArrowUpRight;
 	return (
 		<span className="inline-flex w-fit items-center gap-1 rounded-full bg-primary/10 py-0.5 pr-2.5 pl-0.5 text-sm font-medium text-primary tabular-nums">
@@ -154,7 +168,8 @@ function Delta({
 					<Arrow className="size-3.5" strokeWidth={2.5} />
 				)}
 			</span>
-			{signed(diff, metric.format)} {metric.unit}
+			{signed(diff, format)}
+			{unit ? ` ${unit}` : null}
 		</span>
 	);
 }

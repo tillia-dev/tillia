@@ -9,6 +9,8 @@ import type {
 	ActivityZone,
 	ExerciseSet,
 } from "@tillia/api";
+import type { InferRequestType, InferResponseType } from "hono/client";
+import { apiFetch, client } from "@/lib/hono";
 
 export type {
 	ActivityKind,
@@ -34,6 +36,8 @@ export type Activity = {
 	distanceM: number | null;
 	durationS: number | null;
 	metrics: ActivityMetrics | null;
+	/** [lat, lon] outline for a thumbnail, once details were fetched. */
+	routePreview?: [number, number][] | null;
 };
 
 export type ActivityDetails = {
@@ -47,16 +51,8 @@ export type ActivityDetails = {
 	exerciseSets: ExerciseSet[] | null;
 };
 
-export type MonthlyTotal = {
-	month: string;
-	running: number;
-	trailRunning: number;
-	strength: number;
-	km: number;
-};
-
 async function get<T>(path: string): Promise<T> {
-	const res = await fetch(`/api${path}`);
+	const res = await apiFetch(`/api${path}`);
 
 	if (!res.ok) {
 		throw new Error(`Request failed: ${res.status}`);
@@ -65,39 +61,53 @@ async function get<T>(path: string): Promise<T> {
 	return res.json() as Promise<T>;
 }
 
-export function activitiesOptions(limit = 50, offset = 0, kind?: ActivityKind) {
+/**
+ * What the list is narrowed to: sports (`kinds`, all when absent) and a
+ * window of days, `YYYY-MM-DD` both ends inclusive.
+ */
+export type ActivityFilter = {
+	kinds?: ActivityKind[] | undefined;
+	startDate?: string | undefined;
+	endDate?: string | undefined;
+};
+
+export function activitiesOptions(
+	limit = 50,
+	offset = 0,
+	kind?: ActivityKind,
+	filter: ActivityFilter = {},
+) {
+	const params = new URLSearchParams({
+		limit: String(limit),
+		offset: String(offset),
+	});
+	const kinds = kind ? [kind] : filter.kinds;
+	if (kinds) params.set("kinds", kinds.join(","));
+	if (filter.startDate) params.set("startDate", filter.startDate);
+	if (filter.endDate) params.set("endDate", filter.endDate);
 	return queryOptions({
-		queryKey: ["activities", limit, offset, kind ?? "all"],
+		queryKey: ["activities", params.toString()],
 		queryFn: () =>
-			get<{ activities: Activity[]; total: number }>(
-				`/activities?limit=${limit}&offset=${offset}${kind ? `&kind=${kind}` : ""}`,
-			),
+			get<{ activities: Activity[]; total: number }>(`/activities?${params}`),
 		staleTime: 30 * 1000,
 	});
 }
 
-export function useActivities(limit = 50, offset = 0, kind?: ActivityKind) {
-	const { data, ...query } = useQuery(activitiesOptions(limit, offset, kind));
+export function useActivities(
+	limit = 50,
+	offset = 0,
+	kind?: ActivityKind,
+	filter?: ActivityFilter,
+) {
+	const { data, ...query } = useQuery(
+		activitiesOptions(limit, offset, kind, filter),
+	);
 
 	return {
 		activities: data?.activities ?? [],
 		total: data?.total ?? 0,
 		...query,
 	};
-}
-
-export function monthlyOptions(months = 6) {
-	return queryOptions({
-		queryKey: ["activities", "monthly", months],
-		queryFn: () => get<MonthlyTotal[]>(`/activities/monthly?months=${months}`),
-		staleTime: 30 * 1000,
-	});
-}
-
-export function useMonthlyTotals(months = 6) {
-	const { data, ...query } = useQuery(monthlyOptions(months));
-
-	return { monthly: data ?? [], ...query };
 }
 
 export function activityOptions(id: string) {
@@ -124,4 +134,32 @@ export function useActivity(id: string) {
 		detailsError: data?.detailsError,
 		...query,
 	};
+}
+
+/** The overview's periods; the API decides each one's buckets. */
+export type SummaryRange = NonNullable<
+	InferRequestType<typeof client.api.activities.summary.$get>["query"]["range"]
+>;
+
+export type ActivitySummary = InferResponseType<
+	typeof client.api.activities.summary.$get,
+	200
+>;
+
+/** `kinds` narrows every total to those sports; all when absent. */
+export function summaryOptions(range: SummaryRange, kinds?: ActivityKind[]) {
+	return queryOptions({
+		queryKey: ["activities", "summary", range, kinds?.join(",") ?? "all"],
+		queryFn: async () => {
+			const res = await client.api.activities.summary.$get({
+				query: { range, ...(kinds ? { kinds: kinds.join(",") } : {}) },
+			});
+			if (!res.ok) throw new Error(`/api/activities/summary: ${res.status}`);
+			return res.json();
+		},
+		staleTime: 30 * 1000,
+		// Switching period or sports keeps the last answer up while the next
+		// one loads, rather than flashing skeletons.
+		placeholderData: (previous) => previous,
+	});
 }

@@ -901,6 +901,34 @@
 					"200": {
 						"description": "OK"
 					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
 					"401": {
 						"description": "No credential, or not a valid one"
 					},
@@ -911,7 +939,51 @@
 				"tags": [
 					"Activities"
 				],
-				"summary": "List activities"
+				"summary": "List activities",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "startDate",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "query",
+						"name": "endDate",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "query",
+						"name": "kinds",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "query",
+						"name": "kind",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "query",
+						"name": "limit",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "query",
+						"name": "offset",
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
 			}
 		},
 		"/api/activities/monthly": {
@@ -943,6 +1015,89 @@
 					"Activities"
 				],
 				"summary": "Activity totals by month"
+			}
+		},
+		"/api/activities/summary": {
+			"get": {
+				"operationId": "getApiActivitiesSummary",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Activities"
+				],
+				"summary": "Exercise totals for a period, by sport",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "range",
+						"schema": {
+							"default": "4w",
+							"type": "string",
+							"enum": [
+								"7d",
+								"4w",
+								"3m",
+								"6m",
+								"1y"
+							]
+						}
+					},
+					{
+						"in": "query",
+						"name": "kinds",
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
 			}
 		},
 		"/api/activities/{id}": {

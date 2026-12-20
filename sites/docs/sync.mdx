@@ -1,6 +1,6 @@
 ---
 title: Sync
-description: The built-in scheduler, its interval, and syncing by hand or from a script.
+description: The built-in scheduler, its interval, and syncing from a script.
 ---
 
 Tillia pulls new data from Withings and Garmin itself. No external cron is needed.
@@ -18,13 +18,9 @@ TILLIA_SYNC_INTERVAL_MINUTES=60   # 0 turns the periodic sync off
 - One member's failure is logged and the next member is synced.
 - A run that fails as a whole is logged, and the next runs as usual.
 
-## By hand
-
-The **Sync** button in the app syncs the signed-in member's own integrations right away (last week), whatever the interval, including when the periodic sync is off.
-
 ## From a script
 
-Each member can make a personal key on the profile page (**New key**, shown once). With it, a script can sync one of that member's integrations:
+The app has no sync button: the periodic sync keeps it up to date. To sync right away, whatever the interval and including when the periodic sync is off, each member can make a personal key on the profile page (**New key**, shown once). With it, a script can sync one of that member's integrations:
 
 ```sh
 curl -X POST https://tillia.example.com/api/cron/withings \

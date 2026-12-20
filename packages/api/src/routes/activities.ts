@@ -2,34 +2,91 @@ import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { Hono } from "hono";
-import { describeRoute } from "hono-openapi";
+import { describeRoute, validator } from "hono-openapi";
+import { z } from "zod";
 import { db } from "../db";
 import * as schema from "../db/schema";
 import { KIND_BY_TYPE_KEY, supportedTypeKeys } from "../lib/garmin/constants";
 import { GarminClient } from "../lib/garmin/sdk";
+import type { ActivityKind } from "../lib/garmin/types";
 
 dayjs.extend(utc);
 
 const app = new Hono();
 
+type Bucket = "day" | "week" | "month";
+
+/** The overview's periods: how many buckets of what size, ending today. */
+const SUMMARY_RANGES = {
+	"7d": { bucket: "day", count: 7 },
+	"4w": { bucket: "week", count: 4 },
+	"3m": { bucket: "week", count: 13 },
+	"6m": { bucket: "month", count: 6 },
+	"1y": { bucket: "month", count: 12 },
+} satisfies Record<string, { bucket: Bucket; count: number }>;
+const RANGE_KEYS = [
+	"7d",
+	"4w",
+	"3m",
+	"6m",
+	"1y",
+] as const satisfies (keyof typeof SUMMARY_RANGES)[];
+
+/**
+ * The type keys for `kinds`, a comma-separated list of sports (`kind`, one
+ * sport, is the same list of one); every sport the app renders without it.
+ * Filtering on type keys rather than metrics.kind keeps queries on the
+ * (userId, typeKey, startTimeGmt) index.
+ */
+function typeKeysFor(kinds: string | undefined) {
+	if (!kinds) return supportedTypeKeys;
+	const wanted = new Set(kinds.split(","));
+	return supportedTypeKeys.filter((key) => {
+		const kind = KIND_BY_TYPE_KEY[key];
+		return kind !== undefined && wanted.has(kind);
+	});
+}
+
+const OUTLINE_POINTS = 40;
+
+/** A route thinned to at most 40 [lat, lon] pairs: enough for a thumbnail. */
+function outline(route: { lat: number; lon: number }[]) {
+	const step = Math.max(1, Math.ceil(route.length / OUTLINE_POINTS));
+	const points = route.filter((_, i) => i % step === 0);
+	const last = route.at(-1);
+	if (last && points.at(-1) !== last) points.push(last);
+	return points.map((p) => [p.lat, p.lon] as const);
+}
+
+/** The start of the day, month, or week (Monday) `at` falls in. */
+function bucketStart(at: dayjs.Dayjs, bucket: Bucket) {
+	if (bucket !== "week") return at.startOf(bucket);
+	return at.startOf("day").subtract((at.day() + 6) % 7, "day");
+}
+
 export default app
 	.get(
 		"/",
 		describeRoute({ tags: ["Activities"], summary: "List activities" }),
+		validator(
+			"query",
+			z.object({
+				startDate: z.string().optional(),
+				endDate: z.string().optional(),
+				/** Comma-separated sports; `kind` is the older single one. */
+				kinds: z.string().optional(),
+				kind: z.string().optional(),
+				limit: z.string().optional(),
+				offset: z.string().optional(),
+			}),
+		),
 		async (c) => {
 			const userId = c.var.user.id;
-			const startDate = c.req.query("startDate");
-			const endDate = c.req.query("endDate");
-			const kind = c.req.query("kind");
-			const limit = Number(c.req.query("limit") ?? 50);
-			const offset = Number(c.req.query("offset") ?? 0);
-
-			// `kind` narrows to one sport; without it the list spans all three.
-			// Filtering on the type keys rather than metrics.kind keeps this on
-			// the (userId, typeKey, startTimeGmt) index.
-			const typeKeys = kind
-				? supportedTypeKeys.filter((key) => KIND_BY_TYPE_KEY[key] === kind)
-				: supportedTypeKeys;
+			const query = c.req.valid("query");
+			const { startDate, endDate } = query;
+			const limit = Number(query.limit ?? 50);
+			const offset = Number(query.offset ?? 0);
+			const typeKeys = typeKeysFor(query.kinds ?? query.kind);
 
 			const filters = [
 				eq(schema.activities.userId, userId),
@@ -52,8 +109,15 @@ export default app
 			}
 
 			const rows = await db
-				.select()
+				.select({
+					activity: schema.activities,
+					route: schema.activityDetails.route,
+				})
 				.from(schema.activities)
+				.leftJoin(
+					schema.activityDetails,
+					eq(schema.activityDetails.activityId, schema.activities.id),
+				)
 				.where(and(...filters))
 				.orderBy(desc(schema.activities.startTimeGmt))
 				.limit(limit)
@@ -64,7 +128,14 @@ export default app
 				.from(schema.activities)
 				.where(and(...filters));
 
-			return c.json({ activities: rows, total: count?.total ?? 0 });
+			// The route's outline for the list's thumbnail, from details already
+			// cached by a first view; an activity never opened has none yet.
+			const activities = rows.map(({ activity, route }) => ({
+				...activity,
+				routePreview: route ? outline(route) : null,
+			}));
+
+			return c.json({ activities, total: count?.total ?? 0 });
 		},
 	)
 	/**
@@ -119,6 +190,8 @@ export default app
 					month: string;
 					running: number;
 					trailRunning: number;
+					cycling: number;
+					swimming: number;
 					strength: number;
 					km: number;
 				}
@@ -130,6 +203,8 @@ export default app
 					month,
 					running: 0,
 					trailRunning: 0,
+					cycling: 0,
+					swimming: 0,
 					strength: 0,
 					km: 0,
 				};
@@ -141,20 +216,155 @@ export default app
 
 				const kind = KIND_BY_TYPE_KEY[row.typeKey];
 
-				if (kind === "trail_running") {
-					bucket.trailRunning += row.totalMinutes ?? 0;
-				} else if (kind === "strength_training") {
-					bucket.strength += row.totalMinutes ?? 0;
-				} else {
-					bucket.running += row.totalMinutes ?? 0;
+				const minutes = row.totalMinutes ?? 0;
+				switch (kind) {
+					case "trail_running":
+						bucket.trailRunning += minutes;
+						break;
+					case "cycling":
+						bucket.cycling += minutes;
+						break;
+					case "swimming":
+						bucket.swimming += minutes;
+						break;
+					case "strength_training":
+						bucket.strength += minutes;
+						break;
+					default:
+						bucket.running += minutes;
 				}
 
-				// Distance only means something for the two running kinds; a
-				// strength session's is null and sums to nothing.
+				// Every sport's distance, rides and swims included; a strength
+				// session's is null and sums to nothing.
 				bucket.km += row.totalKm ?? 0;
 			}
 
 			return c.json(Object.values(buckets));
+		},
+	)
+	/**
+	 * The exercise overview: totals for a period, the same totals for the
+	 * period before it (so the page can say "up 3 sessions"), every total per
+	 * day, week or month bucket for the chart, and the sports the member has
+	 * ever done (what the page offers to filter by).
+	 *
+	 * A period is whole calendar buckets ending with the current one, so
+	 * "4w" is this week and the three before. The previous period is the
+	 * same length of time just before it, so a half-done week compares with
+	 * the same span rather than a whole one. `kinds` narrows every total to
+	 * those sports.
+	 */
+	.get(
+		"/summary",
+		describeRoute({
+			tags: ["Activities"],
+			summary: "Exercise totals for a period, by sport",
+		}),
+		validator(
+			"query",
+			z.object({
+				range: z.enum(RANGE_KEYS).default("4w"),
+				kinds: z.string().optional(),
+			}),
+		),
+		async (c) => {
+			const query = c.req.valid("query");
+			const range: { bucket: Bucket; count: number } =
+				SUMMARY_RANGES[query.range];
+			const userId = c.var.user.id;
+
+			const now = dayjs.utc();
+			const start = bucketStart(now, range.bucket).subtract(
+				range.count - 1,
+				range.bucket,
+			);
+			const previousStart = start.subtract(now.diff(start), "millisecond");
+
+			const metric = (path: string) =>
+				sql<number | null>`json_extract(${schema.activities.metrics}, ${path})`;
+			const rows = await db
+				.select({
+					startTimeGmt: schema.activities.startTimeGmt,
+					typeKey: schema.activities.typeKey,
+					durationS: schema.activities.durationS,
+					distanceM: schema.activities.distanceM,
+					elevationGainM: metric("$.elevationGainM"),
+					sets: metric("$.activeSets"),
+					reps: metric("$.totalReps"),
+				})
+				.from(schema.activities)
+				.where(
+					and(
+						eq(schema.activities.userId, userId),
+						inArray(schema.activities.typeKey, typeKeysFor(query.kinds)),
+						gte(schema.activities.startTimeGmt, previousStart.toDate()),
+					),
+				);
+
+			type Sums = ReturnType<typeof zero>;
+			const zero = () => ({
+				sessions: 0,
+				minutes: 0,
+				km: 0,
+				elevationM: 0,
+				sets: 0,
+				reps: 0,
+			});
+			const current = zero();
+			const previous = zero();
+			// Empty buckets are listed too, so the bars line up with the axis.
+			// Each also splits its totals by sport, for the stacked chart.
+			const buckets = Array.from({ length: range.count }, (_, i) => ({
+				start: start.add(i, range.bucket).format("YYYY-MM-DD"),
+				...zero(),
+				bySport: {} as Partial<Record<ActivityKind, Sums>>,
+			}));
+
+			for (const row of rows) {
+				const at = dayjs.utc(row.startTimeGmt);
+				const kind = KIND_BY_TYPE_KEY[row.typeKey];
+				const bucket = at.isBefore(start)
+					? undefined
+					: buckets[bucketStart(at, range.bucket).diff(start, range.bucket)];
+				if (bucket && kind) bucket.bySport[kind] ??= zero();
+				const into: (Sums | undefined)[] = bucket
+					? [current, bucket, kind && bucket.bySport[kind]]
+					: at.isBefore(start)
+						? [previous]
+						: [current];
+				for (const sums of into) {
+					if (!sums) continue;
+					sums.sessions += 1;
+					sums.minutes += (row.durationS ?? 0) / 60;
+					sums.km += (row.distanceM ?? 0) / 1000;
+					sums.elevationM += row.elevationGainM ?? 0;
+					sums.sets += row.sets ?? 0;
+					sums.reps += row.reps ?? 0;
+				}
+			}
+
+			// Every sport the member has done, ever: the filter offers these
+			// whatever the period, so picking a quiet month doesn't hide one.
+			const done = await db
+				.selectDistinct({ typeKey: schema.activities.typeKey })
+				.from(schema.activities)
+				.where(
+					and(
+						eq(schema.activities.userId, userId),
+						inArray(schema.activities.typeKey, supportedTypeKeys),
+					),
+				);
+			const sports = [
+				...new Set(done.map((d) => KIND_BY_TYPE_KEY[d.typeKey])),
+			].filter((k): k is ActivityKind => k !== undefined);
+
+			return c.json({
+				bucket: range.bucket,
+				sports,
+				current,
+				previous,
+				buckets,
+			});
 		},
 	)
 	.get(

@@ -10,13 +10,12 @@ import {
 import {
 	Droplet,
 	FileText,
-	Footprints,
 	Home,
 	LayoutGrid,
-	RefreshCw,
+	PersonRunning,
 	User,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { meOptions } from "@/api/me.query";
 import { sessionOptions } from "@/api/session.query";
 import {
@@ -30,7 +29,6 @@ import { AddCycleDay } from "@/components/cycle-log-drawer";
 import { ImportDrawer } from "@/components/import-drawer";
 import { SignIn } from "@/components/sign-in";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { signOut } from "@/lib/auth";
 import { greeting } from "@/lib/greeting";
 import { onboardingRedirect } from "@/lib/onboarding";
@@ -58,7 +56,7 @@ const data: ShellNavItem = {
 const exercise: ShellNavItem = {
 	href: "/exercise",
 	label: "Exercise",
-	icon: Footprints,
+	icon: PersonRunning,
 };
 const cycle: ShellNavItem = { href: "/cycle", label: "Cycle", icon: Droplet };
 const records: ShellNavItem = {
@@ -124,32 +122,10 @@ function RouteComponent() {
 	);
 }
 
-/** `actions`: Sync, which needs tillia to answer. */
+/** `actions`: Add cycle day and Import, which need tillia to answer. */
 function RouteHeader({ actions }: { actions: boolean }) {
 	const { data: me } = useQuery(meOptions);
 	const location = useLocation();
-	const [syncing, setSyncing] = useState(false);
-
-	const handleSync = async () => {
-		setSyncing(true);
-		try {
-			const res = await fetch("/api/cron/sync", { method: "POST" });
-			const data = await res.json();
-			if (res.ok) {
-				alert(
-					`Sync complete!\nWithings: ${data.results?.[0]?.imported || 0} records\nGarmin: ${data.results?.[1]?.imported || 0} records`,
-				);
-				window.location.reload();
-			} else {
-				alert(data.error || "Sync failed");
-			}
-		} catch {
-			alert("Sync failed");
-		} finally {
-			setSyncing(false);
-		}
-	};
-
 	const pageName = useMemo(() => {
 		const path = location.pathname;
 		if (path === "/" || path === "/home")
@@ -168,9 +144,11 @@ function RouteHeader({ actions }: { actions: boolean }) {
 	}, [location.pathname, me?.name]);
 
 	// A single activity, metric, area or record has its own title and periods;
-	// Documents draws its own header (search, filters and Add document).
+	// Documents draws its own header (search, filters and Add document), and
+	// Exercise its own section headers.
 	if (
 		location.pathname === "/records" ||
+		location.pathname === "/exercise" ||
 		/^\/(exercise|metric|area|records)\/./.test(location.pathname)
 	)
 		return null;
@@ -183,17 +161,10 @@ function RouteHeader({ actions }: { actions: boolean }) {
 			{location.pathname === "/cycle" ? (
 				<AddCycleDay />
 			) : (
-				<>
-					{/* What's added by hand: cycle days, so for women only, as the
-					    Cycle tab is. */}
-					{location.pathname === "/home" && me?.sex === "female" && (
-						<ImportDrawer />
-					)}
-					<Button variant="outline" onClick={handleSync} disabled={syncing}>
-						<RefreshCw className={syncing ? "animate-spin" : undefined} />
-						{syncing ? "Syncing..." : "Sync"}
-					</Button>
-				</>
+				/* What's added by hand: cycle days, so for women only, as the
+				   Cycle tab is. */
+				location.pathname === "/home" &&
+				me?.sex === "female" && <ImportDrawer />
 			)}
 		</PageHeader>
 	);
