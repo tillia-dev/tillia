@@ -9,7 +9,7 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/docs", "/docs/*"]
+    "run_worker_first": true
   },
   "routes": [
     { "pattern": "tillia.dev", "custom_domain": true },
