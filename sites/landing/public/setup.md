@@ -1,0 +1,135 @@
+# Set up Tillia
+
+> Instructions for an AI agent installing Tillia, a self-hosted health data app, on a server for a human. Follow the steps in order. Each one ends with a check: don't move on until it passes. Full documentation: https://docs.tillia.dev (every page is also available as Markdown at `<page>.md`, index at https://docs.tillia.dev/llms.txt).
+
+Tillia is one Docker container (web app, API, sync scheduler, MCP server and an unofficial Garmin service) with one SQLite database on a volume. It is configured entirely by environment variables in a `.env` file. License: AGPL-3.0. Source: https://github.com/tillia-dev/tillia
+
+## Rules for the agent
+
+- **Ask, don't guess**, for anything only the human knows: the address people will use, the owner's email, the sign-in mode. Ask them all at once in step 1.
+- **Never print secrets** (`ENCRYPTION_KEY`, the owner password, OIDC client secret) in your replies or in logs. Write them straight into `.env`.
+- **Tell the human to keep a copy of `ENCRYPTION_KEY`** somewhere safe. If it's lost, every member has to reconnect Withings and Garmin; nothing else is lost.
+- **Don't expose Tillia to the internet over plain http.** On a public address, put it behind a reverse proxy with TLS (step 6).
+- If a step fails, read `docker compose logs tillia`: a configuration mistake stops the start with a message that names the variable. Fix that variable; don't work around it.
+
+## 1. Ask the human
+
+Ask these together:
+
+1. **Where will people reach Tillia?** Either this machine only (`http://localhost:3000`), or a public address such as `https://health.example.com` (they need a domain pointing at this server, and a reverse proxy; see step 6).
+2. **How should people sign in?**
+   - **Local accounts** (simplest): Tillia's own email and password. Ask for the owner's email. Generate the password for them (step 3) unless they want to choose one (at least 10 characters).
+   - **OpenID Connect**: an existing provider such as Authelia, Authentik or Keycloak. Ask for the issuer URL, and tell them to register Tillia as a confidential client with the redirect URI `<ORIGIN>/auth/callback`, then give you the client ID and secret.
+3. **Optional, can be done later:** Withings developer app credentials, whether to turn off the unofficial Garmin integration, and an OpenAI-compatible endpoint for reading uploaded lab reports.
+
+## 2. Check the machine
+
+```sh
+docker --version
+docker compose version
+openssl version
+git --version
+```
+
+Check: all four print a version. Docker needs the Compose plugin (`docker compose`, not `docker-compose`). Tillia's image is built for linux/amd64 and linux/arm64.
+
+## 3. Get Tillia and write `.env`
+
+```sh
+git clone https://github.com/tillia-dev/tillia.git
+cd tillia
+cp .env.example .env
+```
+
+Set these in `.env` (edit the existing lines; leave everything else commented out):
+
+```sh
+ORIGIN=<the address from step 1, no trailing slash, no path>
+ENCRYPTION_KEY=<output of: openssl rand -hex 32>
+```
+
+Then exactly one sign-in mode.
+
+Local accounts:
+
+```sh
+TILLIA_ADMIN_EMAIL=<owner email>
+TILLIA_ADMIN_PASSWORD=<at least 10 characters, e.g. output of: openssl rand -base64 18>
+```
+
+OpenID Connect (comment out both `TILLIA_ADMIN_*` lines; setting both modes stops the start):
+
+```sh
+TILLIA_OIDC_ISSUER=<issuer URL>
+TILLIA_OIDC_CLIENT_ID=<client id>
+TILLIA_OIDC_CLIENT_SECRET=<client secret>
+```
+
+Check:
+
+```sh
+grep -E '^(ORIGIN|ENCRYPTION_KEY|TILLIA_)' .env | sed -E 's/(KEY|PASSWORD|SECRET)=.*/\1=<set>/'
+```
+
+shows `ORIGIN`, `ENCRYPTION_KEY=<set>` and one sign-in mode, and `ENCRYPTION_KEY` is 64 hex characters (`grep -E '^ENCRYPTION_KEY=[0-9a-f]{64}$' .env` matches).
+
+## 4. Start it
+
+```sh
+docker compose up -d --build
+```
+
+The first build takes a few minutes. The database is created and migrated at the first start.
+
+Check:
+
+```sh
+docker compose ps
+curl -fsS http://localhost:3000/health
+docker compose logs tillia | tail -20
+```
+
+The container is running, `/health` answers, and the log shows the start finished (for local accounts: `Owner account <email> created`). If the container restarts in a loop, the log's last error names the variable to fix.
+
+## 5. Hand over to the human
+
+Tell them:
+
+- the address (`ORIGIN`), and how to sign in: the owner's email and password for local accounts (give the password once, privately), or "Continue with" their provider for OIDC;
+- to keep `ENCRYPTION_KEY` somewhere safe (it's in `.env`);
+- that after signing in, Tillia walks them through first-run setup: name, profile and which integrations to connect.
+
+## 6. Public address: reverse proxy with TLS
+
+Skip this for `http://localhost:3000`.
+
+Proxy the whole host to port 3000; don't serve Tillia under a subpath. `ORIGIN` must be exactly the URL people type. Forward `X-Forwarded-For`, and don't buffer responses (MCP streams). With Caddy, which gets TLS certificates by itself:
+
+```text
+health.example.com {
+	reverse_proxy localhost:3000
+}
+```
+
+If the proxy runs in Docker on the same network, use `tillia:3000` instead of `localhost:3000`. For Traefik and nginx, see https://docs.tillia.dev/operations.md
+
+Check: `curl -fsS https://<domain>/health` answers from another machine, and the sign-in page loads at `https://<domain>`.
+
+Once a proxy is in front, stop publishing port 3000 on all interfaces: in `docker-compose.yml`, change `"3000:3000"` to `"127.0.0.1:3000:3000"` (or remove `ports` if the proxy shares the Docker network), then `docker compose up -d`.
+
+## 7. Optional features
+
+Each needs a line or two in `.env`, then `docker compose up -d`.
+
+- **Withings**: `WITHINGS_CLIENT_ID` and `WITHINGS_CLIENT_SECRET` from https://developer.withings.com, with the callback `<ORIGIN>/api/withings/callback` registered there. https://docs.tillia.dev/integrations/withings.md
+- **Garmin (unofficial)**: on by default, each member signs in with their own Garmin account. `TILLIA_GARMIN=off` disables it. https://docs.tillia.dev/integrations/garmin.md
+- **WHOOP / NOOP**: nothing to configure; members upload an export. https://docs.tillia.dev/integrations/whoop.md
+- **Reading lab reports**: `AI_BASE_URL`, `AI_TOKEN` and optionally `AI_MODEL`, for any OpenAI-compatible endpoint that accepts images and PDFs. Uploaded documents are sent there. https://docs.tillia.dev/features/documents.md
+- **MCP for AI assistants**: nothing to configure. Add `<ORIGIN>/mcp` as a remote MCP server in the client; it signs in with OAuth. The address must be reachable from where the client runs. https://docs.tillia.dev/features/mcp.md
+
+## Operating it
+
+- **Data**: everything is in the `tillia-data` volume (`/data`: the database, uploaded documents, Garmin sessions). Back up that volume and `.env`.
+- **Update**: `git pull && docker compose up -d --build`. Migrations run at start.
+- **Logs**: `docker compose logs -f tillia`.
+- More: https://docs.tillia.dev/operations.md and https://docs.tillia.dev/configuration.md (every variable).

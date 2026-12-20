@@ -1,0 +1,23 @@
+# Tillia
+
+> Tillia is open-source, self-hosted health data software (AGPL-3.0). It brings sleep, training, body measurements, cycle tracking and lab results into one place the user runs themselves, and lets their AI assistant read it over MCP only when they allow it. It ships as one Docker image (amd64 and arm64) with one SQLite database, configured by environment variables.
+
+Integrations: Withings (official API), Garmin Connect (unofficial), WHOOP and NOOP (export upload). Lab reports and other documents are read by any OpenAI-compatible model the operator configures. Sign-in is local accounts with invites, or any OpenID Connect provider. Several people can share one instance; each sees only their own data.
+
+## Set up
+
+- [Agent setup guide](https://tillia.dev/setup.md): step-by-step instructions for an AI agent installing Tillia on a server, with the questions to ask and a check after each step
+- [Quickstart](https://docs.tillia.dev/quickstart.md): Docker Compose install for a human, about five minutes
+- [Configuration](https://docs.tillia.dev/configuration.md): every environment variable
+
+## Docs
+
+- [Full documentation index](https://docs.tillia.dev/llms.txt): every docs page, as Markdown
+- [Authentication](https://docs.tillia.dev/authentication.md): local accounts or OpenID Connect
+- [Operations](https://docs.tillia.dev/operations.md): data layout, backups, upgrades, reverse proxies
+- [MCP](https://docs.tillia.dev/features/mcp.md): connecting Claude and other MCP clients, with OAuth
+- [Security](https://docs.tillia.dev/security.md): what is encrypted and hashed, reporting vulnerabilities
+
+## Source
+
+- [GitHub repository](https://github.com/tillia-dev/tillia)

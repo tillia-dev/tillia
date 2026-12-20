@@ -10,6 +10,7 @@
     />
     <title>Tillia: your health, on home ground</title>
     <link rel="canonical" href="https://tillia.dev/" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#15301f" />
     <!-- Link previews (Open Graph, X/Twitter). The image is 1200×630. -->
@@ -335,7 +336,7 @@
 <span class="l l3"><b>$</b> docker compose up -d</span>
 <span class="l l4"><u>✓</u> migrations applied</span>
 <span class="l l5"><u>✓</u> sync scheduler started</span>
-<span class="l l6"><u>✓</u> listening on :3010</span></pre>
+<span class="l l6"><u>✓</u> listening on :3000</span></pre>
             </div>
           </div>
         </div>
@@ -347,6 +348,14 @@
         <div class="actions">
           <a href="%VITE_DOCS_URL%/quickstart" class="btn btn-dark btn-lg">Get started →</a>
           <a href="%VITE_GITHUB_URL%" class="btn btn-light btn-lg">View on GitHub</a>
+        </div>
+        <!-- For coding agents (Claude Code, Codex, Cursor...): setup.md walks them through it. -->
+        <div class="agent">
+          <p class="agent-label">Or have your AI agent set it up</p>
+          <div class="agent-box">
+            <code id="agent-prompt">Follow https://tillia.dev/setup.md to set up Tillia on this server.</code>
+            <button type="button" class="agent-copy" data-copy="agent-prompt">Copy</button>
+          </div>
         </div>
       </section>
 

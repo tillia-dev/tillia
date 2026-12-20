@@ -1425,3 +1425,49 @@ summary {
     opacity: 0;
   }
 }
+
+/* Copy-paste prompt for a coding agent, under the closing call to action. */
+.agent {
+  margin-top: 40px;
+}
+
+.cta .agent-label {
+  margin-bottom: 10px;
+  font-size: 15px;
+}
+
+.agent-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 8px 8px 8px 20px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  text-align: left;
+}
+
+.agent-box code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  font: 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--ink);
+  scrollbar-width: none;
+}
+
+.agent-copy {
+  flex: none;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
