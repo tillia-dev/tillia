@@ -5,7 +5,7 @@
 // https://mintlify.com/docs/deploy/cloudflare. Everything else is the static
 // build in ./dist. The old docs.tillia.dev host redirects here, path kept.
 
-const MINTLIFY = "xx-ce0d2793.mintlify.dev";
+const MINTLIFY = "xx-ce0d2793.mintlify.site";
 const SITE = "tillia.dev";
 
 interface Env {
