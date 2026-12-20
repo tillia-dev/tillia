@@ -24,7 +24,7 @@ import {
 	type ShellLink,
 	type ShellNavItem,
 } from "@/components/app-shell";
-import { BrandMarkMono } from "@/components/brand-mark";
+import { BrandMarkAdaptive } from "@/components/brand-mark";
 import { AddCycleDay } from "@/components/cycle-log-drawer";
 import { ImportDrawer } from "@/components/import-drawer";
 import { SignIn } from "@/components/sign-in";
@@ -99,7 +99,7 @@ function RouteComponent() {
 	return (
 		<AppShell
 			app="Tillia"
-			icon={BrandMarkMono}
+			icon={BrandMarkAdaptive}
 			nav={nav}
 			path={pathname}
 			Link={ShellRouterLink}
