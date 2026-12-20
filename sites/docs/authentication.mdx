@@ -58,6 +58,7 @@ Register Tillia with the provider as a **confidential** client:
 | Setting | Value |
 | --- | --- |
 | Redirect URI | `<ORIGIN>/auth/callback`, e.g. `https://tillia.example.com/auth/callback` |
+| Initiate login URI / launch URL | `<ORIGIN>/auth/login` (optional; for providers that start sign-in from their own app list) |
 | Grant type | Authorization code, with PKCE (S256) |
 | Scopes | `openid profile email` (or what you set in `TILLIA_OIDC_SCOPES`) |
 | Client authentication | `client_secret_basic`; `client_secret_post` is used if that's all the provider supports |
@@ -94,7 +95,7 @@ Then `TILLIA_OIDC_ISSUER=https://auth.example.com` (your Authelia URL) and the p
 ### Authentik
 
 1. Create an **OAuth2/OpenID Provider**: client type **Confidential**, redirect URI `https://tillia.example.com/auth/callback` (strict), scopes `openid`, `profile`, `email`.
-2. Create an **Application** that uses this provider, and bind the users or groups who may sign in.
+2. Create an **Application** that uses this provider, with **Launch URL** `https://tillia.example.com/auth/login`, and bind the users or groups who may sign in.
 3. Set `TILLIA_OIDC_ISSUER` to the provider's **OpenID Configuration Issuer**, of the form `https://authentik.example.com/application/o/<application-slug>/`.
 
 ### Pocket ID
