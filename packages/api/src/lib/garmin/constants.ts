@@ -1,9 +1,11 @@
 import type { ActivityKind } from "./types";
 
 /**
- * Garmin's type keys, mapped onto the three sports the app renders. Its
- * running variants (treadmill, indoor, virtual) are all rendered as running;
- * anything not listed here is skipped at import and never queried.
+ * Garmin's type keys, mapped onto the sports the app renders. Variants
+ * (treadmill or virtual runs, indoor or gravel rides, pool or open-water
+ * swims) are rendered as their sport; anything not listed here is skipped at
+ * import and never queried. Rides and swims aren't synced yet (see
+ * SYNC_TYPE_FILTERS in sdk.ts): only imported or test data holds them.
  */
 export const KIND_BY_TYPE_KEY: Record<string, ActivityKind> = {
 	running: "running",
@@ -11,6 +13,14 @@ export const KIND_BY_TYPE_KEY: Record<string, ActivityKind> = {
 	indoor_running: "running",
 	virtual_run: "running",
 	trail_running: "trail_running",
+	cycling: "cycling",
+	road_biking: "cycling",
+	mountain_biking: "cycling",
+	gravel_cycling: "cycling",
+	indoor_cycling: "cycling",
+	virtual_ride: "cycling",
+	lap_swimming: "swimming",
+	open_water_swimming: "swimming",
 	strength_training: "strength_training",
 };
 

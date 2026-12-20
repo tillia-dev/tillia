@@ -1,5 +1,5 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { LineChart, TestTube } from "lucide-react";
 import { markersOptions } from "@/api/labs.query";
@@ -7,7 +7,15 @@ import { trendsOptions, typesOptions } from "@/api/trends.query";
 import { MarkerCard } from "@/components/marker-card";
 import { MetricCard } from "@/components/metric-card";
 import { NoData } from "@/components/no-data";
-import { Empty, EmptyDescription } from "@/components/ui/empty";
+import { Button } from "@/components/ui/button";
+import {
+	Empty,
+	EmptyContent,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyMedia,
+	EmptyTitle,
+} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { dataAreas, rawMetric, readings, referenceTypes } from "@/lib/metrics";
 
@@ -114,10 +122,28 @@ function RouteComponent() {
 						Couldn't load blood markers: {markers.error.message}
 					</p>
 				) : bloodMarkers.length === 0 ? (
-					<Empty className="rounded-3xl border p-8">
-						<EmptyDescription>
-							Add a lab report in Documents — values appear here once reviewed.
-						</EmptyDescription>
+					// Like the areas' NoData, but blood comes from lab reports, not
+					// an integration, so the way out is Documents.
+					<Empty className="gap-3 rounded-3xl border p-6">
+						<EmptyHeader>
+							<EmptyMedia variant="icon">
+								<TestTube />
+							</EmptyMedia>
+							<EmptyTitle className="text-base">No blood data yet</EmptyTitle>
+							<EmptyDescription>
+								Add a lab report in Documents. Values appear here once reviewed.
+							</EmptyDescription>
+						</EmptyHeader>
+						<EmptyContent>
+							<Button
+								variant="outline"
+								size="sm"
+								nativeButton={false}
+								render={<Link to="/records" />}
+							>
+								Documents
+							</Button>
+						</EmptyContent>
 					</Empty>
 				) : (
 					<div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">

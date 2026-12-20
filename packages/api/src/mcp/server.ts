@@ -302,7 +302,9 @@ export function createServer({ user, api }: Caller) {
 			inputSchema: z.object({
 				startDate: ymd.optional(),
 				endDate: ymd.optional(),
-				kind: z.enum(["running", "cycling", "strength"]).optional(),
+				kind: z
+					.enum(["running", "trail_running", "cycling", "swimming", "strength"])
+					.optional(),
 				limit: z.number().int().min(1).max(100).default(20),
 				cursor: cursorInput,
 			}),
@@ -321,13 +323,16 @@ export function createServer({ user, api }: Caller) {
 			};
 			if (startDate) query.startDate = startDate;
 			if (endDate) query.endDate = endDate;
-			if (kind) query.kind = kind;
+			// "strength" is the tool's word; the API's sport is strength_training.
+			if (kind) query.kind = kind === "strength" ? "strength_training" : kind;
 			const res = await api.api.activities.$get({ query });
 			if (!res.ok) return fail(res);
 			const { activities, total } = await res.json();
 			const next = offset + activities.length;
 			return result({
-				activities,
+				// The list's route thumbnail is GPS: it stays in the app rather
+				// than going to the client's model with every listing.
+				activities: activities.map(({ routePreview: _, ...a }) => a),
 				total,
 				nextCursor: next < total ? toCursor(next) : null,
 			});

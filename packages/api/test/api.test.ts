@@ -3432,3 +3432,201 @@ describe("API reference", () => {
 		);
 	});
 });
+
+describe("the exercise overview and list", () => {
+	const stranger = {
+		sub: "member3",
+		email: "stranger@example.com",
+		name: "Stranger",
+	};
+	// Other tests give member1 activities of their own; this block counts
+	// on knowing every one of the runner's.
+	const runner = {
+		sub: "member4",
+		email: "runner@example.com",
+		name: "Runner",
+	};
+	const as = async (user: typeof stranger) =>
+		bearer(await idpToken(user, ORIGIN));
+	const DAY = 86_400_000;
+	const mcp = async (
+		name: string,
+		args: Record<string, unknown> = {},
+		user: { sub: string; email: string; name: string } = runner,
+	) => {
+		const res = await request("/mcp", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				Accept: "application/json, text/event-stream",
+				...bearer(await idpToken(user, ORIGIN)),
+			},
+			body: JSON.stringify({
+				jsonrpc: "2.0",
+				id: 1,
+				method: "tools/call",
+				params: { name, arguments: args },
+			}),
+		});
+		const raw = await res.text();
+		const data = raw.startsWith("{")
+			? raw
+			: (raw.match(/^data: (.*)$/m)?.[1] ?? "null");
+		const { result } = JSON.parse(data) as {
+			result: { structuredContent: { activities: object[] } };
+		};
+		return result.structuredContent;
+	};
+
+	beforeAll(async () => {
+		const { db } = await import("../src/db/index.ts");
+		const schema = await import("../src/db/schema.ts");
+		const { hashApiKey } = await import("../src/lib/api-key.ts");
+		await db.insert(schema.users).values(
+			[stranger, runner].map((u) => ({
+				id: u.sub,
+				name: u.name,
+				email: u.email,
+				password: "",
+				apiKeyHash: hashApiKey(`tillia_sk_${u.sub}`),
+			})),
+		);
+		const run = (
+			userId: string,
+			n: number,
+			daysAgo: number,
+			typeKey = "running",
+		) => ({
+			garminActivityId: `${userId}-${n}`,
+			typeKey,
+			startTimeLocal: new Date(Date.now() - daysAgo * DAY),
+			startTimeGmt: new Date(Date.now() - daysAgo * DAY),
+			distanceM: 10_000,
+			durationS: 3600,
+			userId,
+			integrationId: "none",
+		});
+		const [opened] = await db
+			.insert(schema.activities)
+			.values([
+				// This week's window (7d is today and the six days before)...
+				run(runner.sub, 1, 0),
+				run(runner.sub, 2, 3),
+				// ...and the week before it, which is what "up" compares with.
+				run(runner.sub, 3, 10),
+				// A ride the same week: counts for cycling, not for running.
+				run(runner.sub, 4, 2, "road_biking"),
+				// Someone else's, inside the window: must count for nobody else.
+				run(stranger.sub, 1, 1),
+				// Outside the week, so the stranger's totals stay one session.
+				run(stranger.sub, 2, 20, "strength_training"),
+			])
+			.returning();
+		if (!opened) throw new Error("no activity");
+		// Opened once, so its details (and route) are cached.
+		await db.insert(schema.activityDetails).values({
+			activityId: opened.id,
+			version: 2,
+			route: Array.from({ length: 500 }, (_, i) => ({
+				lat: 51 + i / 1000,
+				lon: 0,
+				alt: null,
+			})),
+		});
+	});
+
+	const summary = async (user: typeof stranger, query = "range=7d") => {
+		const res = await request(`/api/activities/summary?${query}`, {
+			headers: await as(user),
+		});
+		expect(res.status).toBe(200);
+		return (await res.json()) as {
+			current: { sessions: number; minutes: number; km: number };
+			previous: { sessions: number };
+			buckets: {
+				minutes: number;
+				bySport: Record<string, { minutes: number } | undefined>;
+			}[];
+			sports: string[];
+		};
+	};
+
+	test("totals the period and the one before it, for the caller only", async () => {
+		const mine = await summary(runner, "range=7d&kinds=running");
+		// The stranger's run on the same days isn't in here, nor the ride.
+		expect(mine.current).toMatchObject({ sessions: 2, minutes: 120, km: 20 });
+		expect(mine.previous.sessions).toBe(1);
+		// Every day of the week is a bucket, run or not, and the time lands
+		// in them: a bar per day lines up with the axis.
+		expect(mine.buckets).toHaveLength(7);
+		expect(mine.buckets.reduce((s, b) => s + b.minutes, 0)).toBe(120);
+
+		expect((await summary(stranger)).current.sessions).toBe(1);
+	});
+
+	test("the page's sport filter narrows the totals, and lists only sports done", async () => {
+		// No filter: every sport, the ride included.
+		expect((await summary(runner)).current.sessions).toBe(3);
+		expect(
+			(await summary(runner, "range=7d&kinds=cycling")).current.sessions,
+		).toBe(1);
+		// Someone who never swam or lifted isn't offered those to filter by.
+		expect((await summary(runner)).sports.sort()).toEqual([
+			"cycling",
+			"running",
+		]);
+	});
+
+	test("each bar splits by sport, so the chart can stack them in their colours", async () => {
+		const { buckets } = await summary(runner);
+		// The parts add up to the bar: a stacked bar is never taller or
+		// shorter than its total.
+		for (const b of buckets) {
+			const parts = Object.values(b.bySport).reduce(
+				(s, p) => s + (p?.minutes ?? 0),
+				0,
+			);
+			expect(parts).toBe(b.minutes);
+		}
+		const sum = (kind: string) =>
+			buckets.reduce((s, b) => s + (b.bySport[kind]?.minutes ?? 0), 0);
+		// Two runs and one ride this week; last week's run stays out.
+		expect(sum("running")).toBe(120);
+		expect(sum("cycling")).toBe(60);
+	});
+
+	test("refuses a period it doesn't know rather than guessing one", async () => {
+		const res = await request("/api/activities/summary?range=2w", {
+			headers: await as(runner),
+		});
+		expect(res.status).toBe(400);
+	});
+
+	test("the list carries a thinned route outline for opened activities", async () => {
+		const res = await request("/api/activities", {
+			headers: await as(runner),
+		});
+		const { activities } = (await res.json()) as {
+			activities: { routePreview: [number, number][] | null }[];
+		};
+		const outlines = activities.map((a) => a.routePreview);
+		// Only the opened one has details to draw from.
+		expect(outlines.filter(Boolean)).toHaveLength(1);
+		// A thumbnail needs a few dozen points, not the watch's thousands.
+		expect(outlines.find(Boolean)?.length).toBeLessThanOrEqual(41);
+	});
+
+	test("MCP's sport filters reach the API's sports", async () => {
+		// "strength" used to pass through as-is and match nothing.
+		const lifts = await mcp("list_activities", { kind: "strength" }, stranger);
+		expect(lifts.activities).toHaveLength(1);
+		const rides = await mcp("list_activities", { kind: "cycling" });
+		expect(rides.activities).toHaveLength(1);
+	});
+
+	test("MCP listings leave the route outline (GPS) out", async () => {
+		const { activities } = await mcp("list_activities");
+		expect(activities.length).toBeGreaterThan(0);
+		for (const a of activities) expect(a).not.toHaveProperty("routePreview");
+	});
+});

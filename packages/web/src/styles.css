@@ -25,6 +25,8 @@
 	--color-sport-running: var(--sport-running);
 	--color-sport-trail: var(--sport-trail);
 	--color-sport-strength: var(--sport-strength);
+	--color-sport-cycling: var(--sport-cycling);
+	--color-sport-swimming: var(--sport-swimming);
 }
 
 /* Tillia's own colours on top of the base theme: its green accent, the
@@ -40,19 +42,23 @@
 	--chart-3: oklch(0.6 0.11 150);
 	--chart-4: oklch(0.48 0.1 152);
 	--chart-5: oklch(0.38 0.08 152);
-	/* One hue per sport, so a stacked month reads at a glance. The --chart-*
+	/* One hue per sport, so a stacked bar reads at a glance. The --chart-*
      ramp above is a single hue at five lightnesses, which is right for
      magnitude and useless for identity - adjacent steps are
      indistinguishable when stacked.
 
-     Blue/orange/aqua, validated as a set against this surface: every pair
-     stays separated under deuteranopia, protanopia and tritanopia (worst
-     ΔE 9.2). The obvious "trail = green" fails that test - green and
-     orange collapse into each other for protanopes. Dark-mode steps below
-     are chosen for the dark surface, not derived from these. */
-	--sport-running: #2a78d6;
-	--sport-trail: #eb6834;
-	--sport-strength: #1baf7a;
+     Kept to the cool side, green through teal and blue to purple, so they
+     sit with the accent as one family. Close hues are told apart by
+     lightness too: blue and purple merge without red vision, so strength
+     is a dark plum against running's mid blue. Checked as a set against
+     the card surface: every pair stays separated under deuteranopia,
+     protanopia and tritanopia (worst ΔE 9.0 here, 12.5 for the dark steps
+     below, which are chosen for the dark surface, not derived). */
+	--sport-running: #5590d8;
+	--sport-trail: #5fa877;
+	--sport-cycling: #6c69c8;
+	--sport-swimming: #2f8f96;
+	--sport-strength: #5e2f7a;
 	/* Sleep stages in tillia's own hues: depth is the purple ramp (light is a
      lavender, deep an indigo), REM a teal against it, awake a quiet sand.
      Their heights in the chart carry the order too. */
@@ -70,10 +76,12 @@
 	--chart-3: oklch(0.6 0.11 150);
 	--chart-4: oklch(0.48 0.1 152);
 	--chart-5: oklch(0.38 0.08 152);
-	/* The same three hues stepped for the dark card surface. */
-	--sport-running: #3987e5;
-	--sport-trail: #d95926;
-	--sport-strength: #199e70;
+	/* The same hues stepped for the dark card surface. */
+	--sport-running: #3f74c4;
+	--sport-trail: #7cc493;
+	--sport-cycling: #8f8cec;
+	--sport-swimming: #4fb3b8;
+	--sport-strength: #c39ae0;
 	--sleep-deep: oklch(0.5 0.17 285);
 	--sleep-light: oklch(0.72 0.1 292);
 	--sleep-rem: oklch(0.74 0.12 190);
