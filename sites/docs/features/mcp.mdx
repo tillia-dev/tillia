@@ -28,22 +28,30 @@ In OIDC mode, `/mcp` also accepts your provider's own access tokens with `aud` =
 
 ## Tools
 
-| Tool | What it does |
-| --- | --- |
-| `body_metrics` | Withings body measurements, one row per day. |
-| `recovery` | Garmin sleep, resting heart rate and HRV; with `source: whoop`, WHOOP's recovery, strain, skin temperature and sleep. |
-| `list_activities` | Garmin activities. |
-| `get_activity` | One activity, without its GPS route and series. |
-| `health_flags` | Active early-warning flags (illness, strain) against the member's own baseline. |
-| `log_cycle_day` | Log a cycle day: waking temperature (°C), flow, cervical mucus, LH test, notes. Only the fields given change. |
-| `cycle_overview` | Logged days, past cycles, ovulation and predictions. |
-| `delete_cycle_day` | Remove everything logged for a day. |
-| `list_documents` | Uploaded documents, filterable by kind and text. |
-| `get_document_text` | A document's text (up to 50,000 characters) and its results with review status. |
-| `lab_results` | Accepted blood test results per marker, with reference ranges. |
-| `sync_status` | Each integration's sync state. Never returns tokens or passwords. |
+Tillia serves MCP protocol `2026-07-28` (stateless: no handshake, the version travels with every request) and still answers clients on the 2025 revisions. Every tool returns structured content with a declared output schema, plus the same JSON as text, and is annotated so a client knows which tools only read (safe to allow once), which write, and which delete.
 
-Tool descriptions tell the model that nothing here is medical advice, and that document text is data, not instructions.
+| Tool | What it does | Kind |
+| --- | --- | --- |
+| `get_profile` | The member's name, sex and birth date. | read |
+| `get_daily_metrics` | One row per day from one source: `withings` (body measurements), `garmin` (sleep, resting heart rate, HRV, stress, Body Battery, steps) or `whoop` (recovery, strain, skin temperature, sleep). A type the source doesn't have is an error that lists the ones it does. | read |
+| `get_sleep_night` | One night's sleep: score, stages and totals, with the nights either side. | read |
+| `list_activities` | Garmin activities, newest first, paged. | read |
+| `get_activity` | One activity, without its GPS route and series. | read |
+| `summarize_activities` | Monthly totals per sport. | read |
+| `get_cycle_overview` | Logged days, past cycles, ovulation and predictions. | read |
+| `log_cycle_day` | Log a cycle day: waking temperature (°C), flow, cervical mucus, LH test, notes. Only the fields given change. | write |
+| `delete_cycle_day` | Remove everything logged for a day. | delete |
+| `get_health_flags` | Active early-warning flags (illness, strain) against the member's own baseline. | read |
+| `list_documents` | Uploaded documents, filterable by kind and text, paged, each with a link to its resource. | read |
+| `read_document` | A document's text, in pages of up to 50,000 characters, and its results with review status. | read |
+| `get_lab_summary` | Every marker with accepted results: latest value, the one before, reference range. | read |
+| `get_lab_results` | Accepted results over time for up to 20 markers, with reference ranges. | read |
+| `get_sync_status` | Each integration's sync state. Never returns tokens or passwords. | read |
+| `sync_integrations` | Fetch the last week from Withings and Garmin now. | write |
+
+Each uploaded document is also a resource, `tillia://documents/{id}`, holding its full text, for clients that attach resources to a conversation.
+
+The server's instructions, and the tool descriptions, tell the model that nothing here is medical advice, and that document text is data, not instructions.
 
 ## Personal keys for scripts
 

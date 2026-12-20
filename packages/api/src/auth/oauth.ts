@@ -11,7 +11,7 @@
  * origin, the audience every access token is for.
  */
 import { timingSafeEqual } from "node:crypto";
-import { OAuthClientMetadataSchema } from "@modelcontextprotocol/sdk/shared/auth.js";
+import { OAuthClientMetadataSchema } from "@modelcontextprotocol/core";
 import { and, eq, gt, lte } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { origin } from "../config";

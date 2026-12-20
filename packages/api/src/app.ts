@@ -1,9 +1,10 @@
 import { type Context, Hono, type MiddlewareHandler } from "hono";
+import { hc } from "hono/client";
 import { logger } from "hono/logger";
 import { authRoutes, requireBearer } from "./auth";
 import { staticDir } from "./config";
 import { requireUser } from "./lib/auth";
-import { type Api, createTransport } from "./mcp/server";
+import { type Api, handleMcp } from "./mcp/server";
 import activitiesRoute from "./routes/activities";
 import cronRoute from "./routes/cron";
 import cycleRoute from "./routes/cycle";
@@ -58,23 +59,16 @@ const routes = api
 export type AppType = typeof routes;
 
 /**
- * The app's /api, called in-process as the MCP caller: their bearer token goes
- * along, so it is authenticated and scoped exactly like the web app's calls.
+ * The app's /api as a typed client, called in-process as the MCP caller:
+ * their bearer token goes along, so it is authenticated and scoped exactly
+ * like the web app's calls.
  */
-const apiAs =
-	(authorization: string): Api =>
-	async (path) => {
-		const res = await routes.request(`/api${path}`, {
-			headers: { authorization },
-		});
-		const body: unknown = await res.json().catch(() => null);
-		if (!res.ok)
-			throw new Error(
-				(body as { error?: string } | null)?.error ??
-					`${res.status} from ${path}`,
-			);
-		return body;
-	};
+const apiAs = (authorization: string): Api =>
+	hc<AppType>("http://tillia.internal", {
+		headers: { authorization },
+		fetch: (input: string | URL | Request, init?: RequestInit) =>
+			routes.request(input, init),
+	});
 
 /**
  * The MCP server. MCP clients sign in through tillia's OAuth (src/auth): a
@@ -84,10 +78,10 @@ const apiAs =
 const mcp: MiddlewareHandler = (c, next) => requireBearer(c, next);
 
 const mcpAsUser = (c: Context) =>
-	createTransport({
+	handleMcp(c.req.raw, {
 		user: c.var.user,
 		api: apiAs(c.req.header("authorization") ?? ""),
-	}).handleRequest(c.req.raw);
+	});
 
 export const app = new Hono()
 	.get("/health", (c) => c.json({ ok: true }))

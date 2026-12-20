@@ -41,7 +41,7 @@ Run `check`, `typecheck` and `test` before saying a change is done.
 ## Conventions
 
 - **Every query is scoped to the caller.** Routes read the member from the
-  auth middleware; MCP tools get the caller from `createTransport` and either
+  auth middleware; MCP tools get the caller from `handleMcp` and either
   filter by `user.id` or call `/api` in-process as the caller. Anything new
   that reads member data gets a test proving a second member can't see it.
 - **Secrets never leave the server.** Stored credentials go through

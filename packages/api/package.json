@@ -23,7 +23,8 @@
 	},
 	"dependencies": {
 		"@hono/zod-validator": "catalog:",
-		"@modelcontextprotocol/sdk": "catalog:",
+		"@modelcontextprotocol/core": "catalog:",
+		"@modelcontextprotocol/server": "catalog:",
 		"dayjs": "catalog:",
 		"drizzle-orm": "catalog:",
 		"fflate": "catalog:",

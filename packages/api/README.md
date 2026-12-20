@@ -18,7 +18,7 @@ the docs: `sites/docs`, starting with `configuration.mdx`.
 | `src/app.ts` | The Hono app: routes, auth middleware, `/mcp`, static files |
 | `src/auth/` | Sessions, local accounts and invites, OIDC client, the OAuth server for MCP, sign-in rate limit |
 | `src/routes/` | One file per `/api/<name>` route group |
-| `src/mcp/server.ts` | MCP tools, built per request for the caller |
+| `src/mcp/server.ts` | MCP tools and document resources, built per request for the caller (`@modelcontextprotocol/server`: protocol 2026-07-28, 2025 clients served statelessly) |
 | `src/lib/` | Domain logic: sync and scheduler, Withings and Garmin clients, documents and the document reader, lab markers, cycle analysis, health flags |
 | `src/db/` | Drizzle schema, connection + migrations |
 | `src/utils/crypto.ts` | AES-256-GCM for stored credentials (`v1:<iv>:<tag>:<ciphertext>`) |
@@ -59,9 +59,11 @@ Behaviour that the docs describe from the outside, and where it lives:
 - **MCP OAuth server** (`src/auth/oauth.ts`): RFC 9728 / 8414 metadata, RFC 7591
   registration, PKCE S256 only, rotating refresh tokens; `resource` must be
   `ORIGIN` or `ORIGIN/mcp` (else `invalid_target`).
-- **MCP tools** (`src/mcp/server.ts`): the activity, sync and records tools call
-  `/api` in-process as the caller (`src/app.ts`), so they get the same scoping
-  and validation as the web app.
+- **MCP tools** (`src/mcp/server.ts`): the profile, sleep, activity, sync and
+  records tools call `/api` in-process as the caller, through the typed
+  `hc<AppType>` client (`apiAs` in `src/app.ts`), so they get the same scoping
+  and validation as the web app; the daily metrics, cycle and flags tools query
+  by `user.id`. Each tool declares annotations and an `outputSchema`.
 - **Scheduler** (`src/lib/scheduler.ts`, `src/lib/sync.ts`): one run at a time;
   a run still going when the next is due is skipped.
 - **Garmin service** (`src/lib/garmin/service.ts`): spawns `python3

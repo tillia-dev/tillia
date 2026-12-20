@@ -196,18 +196,22 @@ describe("MCP with the provider's access token (an MCP gateway)", () => {
 		expect(
 			(result.tools as { name: string }[]).map((t) => t.name).sort(),
 		).toEqual([
-			"body_metrics",
-			"cycle_overview",
 			"delete_cycle_day",
 			"get_activity",
-			"get_document_text",
-			"health_flags",
-			"lab_results",
+			"get_cycle_overview",
+			"get_daily_metrics",
+			"get_health_flags",
+			"get_lab_results",
+			"get_lab_summary",
+			"get_profile",
+			"get_sleep_night",
+			"get_sync_status",
 			"list_activities",
 			"list_documents",
 			"log_cycle_day",
-			"recovery",
-			"sync_status",
+			"read_document",
+			"summarize_activities",
+			"sync_integrations",
 		]);
 	});
 
@@ -236,14 +240,21 @@ describe("MCP with the provider's access token (an MCP gateway)", () => {
 				row("someone-else", "weight", 99),
 				row(member.sub, "resting_heart_rate", 48),
 			]);
-		const body = payload(await call(member, "body_metrics"));
+		const body = payload(
+			await call(member, "get_daily_metrics", { source: "withings" }),
+		);
 		expect(body.days).toHaveLength(1);
 		expect(body.days[0].weight).toBe(72.5);
 		expect(body.units.weight).toBe("kg");
-		const recovery = payload(await call(member, "recovery"));
+		const recovery = payload(
+			await call(member, "get_daily_metrics", { source: "garmin" }),
+		);
 		expect(recovery.days[0].resting_heart_rate).toBe(48);
 		const stranger = { sub: "stranger", email: "s@example.com", name: "S" };
-		expect(payload(await call(stranger, "body_metrics")).days).toHaveLength(0);
+		expect(
+			payload(await call(stranger, "get_daily_metrics", { source: "withings" }))
+				.days,
+		).toHaveLength(0);
 	});
 
 	// Her agent logs the temperature on waking and the flow when it comes up
@@ -266,14 +277,14 @@ describe("MCP with the provider's access token (an MCP gateway)", () => {
 		expect(logged.current).toMatchObject({ start: "2026-11-03" });
 
 		const overview = payload(
-			await call(her, "cycle_overview", { today: "2026-11-07" }),
+			await call(her, "get_cycle_overview", { today: "2026-11-07" }),
 		);
 		expect(overview.days).toHaveLength(1);
 		expect(overview.current.day).toBe(5);
 
 		const stranger = { sub: "stranger", email: "s@example.com", name: "S" };
 		const theirs = payload(
-			await call(stranger, "cycle_overview", { today: "2026-11-07" }),
+			await call(stranger, "get_cycle_overview", { today: "2026-11-07" }),
 		);
 		expect(theirs.days).toHaveLength(0);
 		expect(theirs.current).toBeNull();
@@ -301,17 +312,168 @@ describe("MCP with the provider's access token (an MCP gateway)", () => {
 			garminPassword: encrypt("SECRET-PASSWORD"),
 			userId: syncer.sub,
 		});
-		const result = await call(syncer, "sync_status");
+		const result = await call(syncer, "get_sync_status");
 		const text = (result.content as { text: string }[])[0]?.text ?? "";
 		expect(text).not.toContain("SECRET");
-		expect(payload(result)[0]).toMatchObject({ vendor: "garmin" });
+		expect(payload(result).integrations[0]).toMatchObject({ vendor: "garmin" });
 	});
 
 	test("activities go through the app's own API, as the caller", async () => {
 		expect(payload(await call(member, "list_activities"))).toEqual({
 			activities: [],
 			total: 0,
+			nextCursor: null,
 		});
+	});
+
+	// Clients decide from annotations what runs without asking: a read the
+	// member can always approve, a delete they must confirm. A tool that says
+	// it only reads but writes (or the reverse) defeats that.
+	test("every tool declares what it does to the data, and the shape it returns", async () => {
+		const { tools } = (await call(member, "tools/list")) as {
+			tools: {
+				name: string;
+				outputSchema?: unknown;
+				annotations?: Record<string, boolean>;
+			}[];
+		};
+		const writes = ["log_cycle_day", "delete_cycle_day", "sync_integrations"];
+		for (const tool of tools) {
+			expect(tool.outputSchema, tool.name).toBeDefined();
+			expect(tool.annotations?.readOnlyHint, tool.name).toBe(
+				!writes.includes(tool.name),
+			);
+			expect(tool.annotations?.destructiveHint, tool.name).toBe(
+				tool.name === "delete_cycle_day",
+			);
+			// Only a sync reaches past Tillia, to Withings and Garmin.
+			expect(tool.annotations?.openWorldHint, tool.name).toBe(
+				tool.name === "sync_integrations",
+			);
+		}
+	});
+
+	test("structured content and text carry the same answer, for either kind of client", async () => {
+		const stranger = { sub: "stranger", email: "s@example.com", name: "S" };
+		const result = await call(member, "get_profile");
+		expect(result.structuredContent).toEqual(payload(result));
+		expect(payload(result)).toMatchObject({ name: member.name });
+		expect(payload(await call(stranger, "get_profile"))).toMatchObject({
+			name: stranger.name,
+		});
+	});
+
+	// The old recovery tool returned an empty table for a WHOOP type asked of
+	// Garmin; a model then reads "no data" instead of "wrong question".
+	test("a type from another source is an error naming the source's own types", async () => {
+		const result = await call(member, "get_daily_metrics", {
+			source: "garmin",
+			types: ["recovery_score"],
+		});
+		expect(result.isError).toBe(true);
+		const message = (result.content as { text: string }[])[0]?.text ?? "";
+		expect(message).toContain("Not garmin types: recovery_score");
+		expect(message).toContain("resting_heart_rate");
+	});
+
+	test("a sleep night is the caller's own, without the per-minute heart rate", async () => {
+		const { db } = await import("../src/db/index.ts");
+		const schema = await import("../src/db/schema.ts");
+		const stranger = { sub: "stranger", email: "s@example.com", name: "S" };
+		const sleeper = {
+			sub: "mcp-sleeper",
+			email: "sleeper@example.com",
+			name: "Sleeper",
+		};
+		const at = (iso: string) => new Date(iso);
+		await db.insert(schema.sleepNights).values({
+			userId: sleeper.sub,
+			integrationId: `int-${sleeper.sub}`,
+			date: "2026-09-02",
+			startGmt: at("2026-09-01T22:00:00Z"),
+			endGmt: at("2026-09-02T06:00:00Z"),
+			localOffsetMs: 0,
+			score: 81,
+			stages: [],
+			heartRate: [
+				{ t: 1, bpm: 50 },
+				{ t: 2, bpm: 51 },
+			] as never,
+		});
+		const night = payload(await call(sleeper, "get_sleep_night"));
+		expect(night).toMatchObject({ date: "2026-09-02", score: 81 });
+		expect(night.heartRate).toBeUndefined();
+		expect(night.heartRateSamples).toBe(2);
+		const theirs = await call(stranger, "get_sleep_night", {
+			date: "2026-09-02",
+		});
+		expect(theirs.isError).toBe(true);
+	});
+
+	// A sync started by an assistant runs the caller's integrations, never the
+	// member's whose integration happens to exist.
+	test("sync_integrations syncs only the caller's integrations", async () => {
+		const { db } = await import("../src/db/index.ts");
+		const schema = await import("../src/db/schema.ts");
+		const { encrypt } = await import("../src/utils/crypto.ts");
+		const other = { sub: "mcp-other", email: "o@example.com", name: "O" };
+		await idpToken(other, ORIGIN);
+		await db.insert(schema.integrations).values({
+			vendor: "withings",
+			accessToken: encrypt("someone-elses-token"),
+			userId: other.sub,
+		});
+		const synced = payload(await call(member, "sync_integrations"));
+		expect(synced.results).toEqual([
+			{ source: "withings", status: "error", error: "Integration not found" },
+			{ source: "garmin", status: "error", error: "Integration not found" },
+		]);
+	});
+
+	// 2026-07-28 clients send no initialize: the version and capabilities come
+	// with every request, and every result says it is complete.
+	test("a 2026-07-28 client discovers the server and calls a tool without a handshake", async () => {
+		const modern = async (method: string, params: Record<string, unknown>) => {
+			const res = await request("/mcp", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Accept: "application/json, text/event-stream",
+					"MCP-Protocol-Version": "2026-07-28",
+					"Mcp-Method": method,
+					...(typeof params.name === "string"
+						? { "Mcp-Name": params.name }
+						: {}),
+					...bearer(await idpToken(member, ORIGIN)),
+				},
+				body: JSON.stringify({
+					jsonrpc: "2.0",
+					id: 1,
+					method,
+					params: {
+						...params,
+						_meta: {
+							"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+							"io.modelcontextprotocol/clientCapabilities": {},
+						},
+					},
+				}),
+			});
+			expect(res.status).toBe(200);
+			const raw = await res.text();
+			const data = raw.startsWith("{")
+				? raw
+				: (raw.match(/^data: (.*)$/m)?.[1] ?? "null");
+			return (JSON.parse(data) as { result: Record<string, unknown> }).result;
+		};
+		const discovered = await modern("server/discover", {});
+		expect(JSON.stringify(discovered)).toContain("2026-07-28");
+		const profile = await modern("tools/call", {
+			name: "get_profile",
+			arguments: {},
+		});
+		expect(profile.resultType).toBe("complete");
+		expect(profile.structuredContent).toMatchObject({ name: member.name });
 	});
 });
 
@@ -605,7 +767,7 @@ describe("no response carries a stored secret", () => {
 				jsonrpc: "2.0",
 				id: 1,
 				method: "tools/call",
-				params: { name: "sync_status", arguments: {} },
+				params: { name: "get_sync_status", arguments: {} },
 			}),
 		});
 		bodies.push(await rpc.text());
@@ -2735,7 +2897,7 @@ describe("records: documents and blood tests", () => {
 		).json()) as Series;
 		expect(ldl.excluded).toEqual([]);
 
-		const mcp = await call(ana, "lab_results", { marker: "x-lipase" });
+		const mcp = await call(ana, "get_lab_results", { markers: ["x-lipase"] });
 		expect(mcp.markers[0]).toMatchObject({ name: "Lipase", unit: "µkat/L" });
 		expect(mcp.markers[0].points).toHaveLength(2);
 		// The readings left out are said, not silently dropped.
@@ -2775,21 +2937,117 @@ describe("records: documents and blood tests", () => {
 	});
 
 	test("MCP: lab results are the caller's, with the range wording and no advice", async () => {
-		const mine = await call(ana, "lab_results", { marker: "ldl-cholesterol" });
+		const mine = await call(ana, "get_lab_results", {
+			markers: ["ldl-cholesterol"],
+		});
 		expect(mine.note).toContain("not medical advice");
 		expect(mine.markers[0].points.at(-1)).toMatchObject({
 			value: 4.913,
 			range: "above the lab's reference range",
 		});
-		expect((await call(ben, "lab_results")).markers).toEqual([]);
+		expect(
+			(await call(ben, "get_lab_results", { markers: ["ldl-cholesterol"] }))
+				.markers,
+		).toEqual([]);
 
 		const listed = await call(ana, "list_documents", { q: "october" });
-		expect(listed.map((d: { title: string }) => d.title)).toEqual([
+		expect(listed.documents.map((d: { title: string }) => d.title)).toEqual([
 			"My October bloods",
 		]);
-		const read = await call(ana, "get_document_text", { id: reviewed.id });
+		const read = await call(ana, "read_document", { id: reviewed.id });
 		expect(read.text).toContain("Bilan sanguin");
 		expect(read.results).toHaveLength(4);
+	});
+
+	/** A JSON-RPC request to /mcp as `who`: the whole result, errors included. */
+	const mcpRaw = async (
+		who: Who,
+		method: string,
+		params: Record<string, unknown>,
+	) => {
+		const res = await request("/mcp", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				Accept: "application/json, text/event-stream",
+				...(await headers(who)),
+			},
+			body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+		});
+		const raw = await res.text();
+		const data = raw.startsWith("{")
+			? raw
+			: (raw.match(/^data: (.*)$/m)?.[1] ?? "null");
+		return JSON.parse(data) as {
+			result?: Record<string, unknown>;
+			error?: { message: string };
+		};
+	};
+
+	test("MCP: the lab summary is the caller's markers, without their history", async () => {
+		const summary = await call(ana, "get_lab_summary");
+		expect(summary.note).toContain("not medical advice");
+		const ldl = summary.markers.find(
+			(m: { key: string }) => m.key === "ldl-cholesterol",
+		);
+		expect(ldl.latest).toMatchObject({
+			range: "above the lab's reference range",
+		});
+		expect(ldl.points).toBeUndefined();
+		expect((await call(ben, "get_lab_summary")).markers).toEqual([]);
+	});
+
+	// The old tool cut a long document off at 50,000 characters, leaving the
+	// rest unreachable: pages must add up to the whole text.
+	test("MCP: a document's text reads in pages that add up to the whole", async () => {
+		const first = await call(ana, "read_document", {
+			id: reviewed.id,
+			maxChars: 10,
+		});
+		// More than one page, or the loop below proves nothing.
+		expect(first.nextOffset).not.toBeNull();
+		let text = first.text as string;
+		let next = first.nextOffset as number | null;
+		while (next !== null) {
+			const page = await call(ana, "read_document", {
+				id: reviewed.id,
+				offset: next,
+				maxChars: 10,
+			});
+			text += page.text;
+			next = page.nextOffset;
+		}
+		expect(text.length).toBe(first.textLength);
+		const whole = await call(ana, "read_document", {
+			id: reviewed.id,
+			maxChars: 50_000,
+		});
+		expect(text).toBe(whole.text);
+
+		const theirs = await mcpRaw(ben, "tools/call", {
+			name: "read_document",
+			arguments: { id: reviewed.id },
+		});
+		expect(theirs.result?.isError).toBe(true);
+	});
+
+	test("MCP: documents are resources only to their owner", async () => {
+		const uri = `tillia://documents/${reviewed.id}`;
+		const listed = await mcpRaw(ana, "tools/call", {
+			name: "list_documents",
+			arguments: { q: "october" },
+		});
+		expect(listed.result?.content).toContainEqual(
+			expect.objectContaining({ type: "resource_link", uri }),
+		);
+		const read = await mcpRaw(ana, "resources/read", { uri });
+		expect(JSON.stringify(read.result)).toContain("Bilan sanguin");
+
+		const theirList = await mcpRaw(ben, "resources/list", {});
+		expect(JSON.stringify(theirList.result)).not.toContain(reviewed.id);
+		const theirRead = await mcpRaw(ben, "resources/read", { uri });
+		expect(theirRead.result).toBeUndefined();
+		expect(JSON.stringify(theirRead)).not.toContain("Bilan sanguin");
 	});
 
 	test("a value printed in two units, or reprinted as history, is no change of its own", async () => {
@@ -3004,9 +3262,9 @@ describe("MCP clients sign in through tillia's own OAuth", () => {
 		const { client, tokens } = await signInMcpClient(request, ORIGIN, cookie);
 		expect(tokens.token_type).toBe("Bearer");
 		const listed = await mcp(request, tokens.access_token, "tools/list");
-		expect(listed.result?.tools as unknown[]).toHaveLength(12);
+		expect(listed.result?.tools as unknown[]).toHaveLength(16);
 		const status = await mcp(request, tokens.access_token, "tools/call", {
-			name: "sync_status",
+			name: "get_sync_status",
 			arguments: {},
 		});
 		expect(status.status).toBe(200);
