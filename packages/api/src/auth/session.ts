@@ -2,7 +2,7 @@ import { and, eq, gt, lte } from "drizzle-orm";
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { CookieOptions } from "hono/utils/cookie";
-import { authMode, origin } from "../config";
+import { authMode, origin, sessionTtlMinutes } from "../config";
 import { db } from "../db";
 import * as schema from "../db/schema";
 import { randomToken, sha256 } from "./page";
@@ -11,7 +11,7 @@ import { randomToken, sha256 } from "./page";
 export type User = { id: string; email: string; name: string; owner: boolean };
 
 /** A session lasts this long, and is renewed when used in its second half. */
-const SESSION_TTL = 30 * 24 * 60 * 60 * 1000;
+const SESSION_TTL = sessionTtlMinutes * 60 * 1000;
 
 /**
  * Over https the cookie is `__Host-` (Secure, this host only, path /). A

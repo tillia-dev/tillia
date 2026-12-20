@@ -133,3 +133,17 @@ for (const [what, change, says] of [
 		expect(await Bun.file(file).bytes()).toEqual(before);
 	});
 }
+
+// A session length of 0 or "30m" would sign everyone out at once, or silently
+// fall back: either way the start stops and says what it wants.
+for (const value of ["0", "-5", "30m"]) {
+	test(`TILLIA_SESSION_TTL=${value}: exits non-zero, the database untouched`, async () => {
+		const before = await Bun.file(file).bytes();
+		const { code, stderr } = await start((vars) => {
+			vars.TILLIA_SESSION_TTL = value;
+		});
+		expect(code).not.toBe(0);
+		expect(stderr).toContain("TILLIA_SESSION_TTL must be a number of minutes");
+		expect(await Bun.file(file).bytes()).toEqual(before);
+	});
+}

@@ -187,3 +187,19 @@ function syncIntervalFrom(value: string | undefined) {
 		);
 	return minutes;
 }
+
+/**
+ * How long a browser session lasts without use, in minutes (auth/session.ts):
+ * it is renewed when used in its second half. Default 30.
+ */
+export const sessionTtlMinutes = sessionTtlFrom(Bun.env.TILLIA_SESSION_TTL);
+
+function sessionTtlFrom(value: string | undefined) {
+	if (value === undefined || value === "") return 30;
+	const minutes = Number(value);
+	if (!Number.isFinite(minutes) || minutes <= 0)
+		throw new Error(
+			`TILLIA_SESSION_TTL must be a number of minutes above 0, got ${value}`,
+		);
+	return minutes;
+}

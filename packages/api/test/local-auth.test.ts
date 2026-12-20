@@ -118,6 +118,8 @@ describe("local mode", () => {
 		expect(set).toContain("HttpOnly");
 		expect(set).toContain("SameSite=Lax");
 		expect(set).not.toContain("Secure");
+		// TILLIA_SESSION_TTL unset: a session left alone ends after 30 minutes.
+		expect(set).toContain("Max-Age=1800");
 		const me = await (await send("/auth/me", { headers: { cookie } })).json();
 		expect(me).toMatchObject({ email: OWNER.email, owner: true });
 	});

@@ -66,7 +66,7 @@ How it behaves:
 
 - **The provider decides who may sign in.** Restrict access to Tillia there (groups, policies).
 - A first sign-in creates the member, keyed by the provider's `sub`. Later sign-ins refresh email and name from the provider.
-- Tillia keeps none of the provider's tokens. Its own session lasts 30 days, renewed while used. Removing someone at the provider stops new sign-ins, not a session already open.
+- Tillia keeps none of the provider's tokens. Its own session lasts 30 minutes (`TILLIA_SESSION_TTL`), renewed while used. Removing someone at the provider stops new sign-ins, not a session already open.
 - There are no passwords, invites or owner in this mode.
 
 `TILLIA_OIDC_ISSUER` must be exactly the `issuer` your provider's discovery document reports, including any trailing slash.
@@ -123,7 +123,7 @@ Many providers issue opaque access tokens, or JWTs for another audience, by defa
 
 ## Session cookies
 
-Signing in in the browser sets a random session cookie, stored server-side as its SHA-256. It is `HttpOnly`, `SameSite=Lax`, lasts 30 days and is renewed in its second half.
+Signing in in the browser sets a random session cookie, stored server-side as its SHA-256. It is `HttpOnly`, `SameSite=Lax`, lasts 30 minutes and is renewed when used in its second half, so it ends after 15 to 30 minutes left unused. Set `TILLIA_SESSION_TTL` (minutes) for a different length.
 
 | `ORIGIN` | Cookie |
 | --- | --- |
