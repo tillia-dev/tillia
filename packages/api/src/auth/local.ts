@@ -12,6 +12,7 @@ import { db } from "../db";
 import * as schema from "../db/schema";
 import { hashApiKey } from "../lib/api-key";
 import { generateApiKey, id } from "../utils/id";
+import { nameFromEmail } from "./name";
 import { randomToken, sha256 } from "./page";
 import { clientIp, rateLimit } from "./rate-limit";
 import { sameOrigin, startSession } from "./session";
@@ -73,11 +74,7 @@ export async function ensureOwner() {
 	const { adminEmail, adminPassword } = authMode;
 	const owner = await byEmail(adminEmail);
 	if (!owner) {
-		await newUser(
-			adminEmail,
-			adminEmail.split("@")[0] || adminEmail,
-			adminPassword,
-		);
+		await newUser(adminEmail, nameFromEmail(adminEmail), adminPassword);
 		console.log(`Owner account ${adminEmail} created`);
 		return;
 	}

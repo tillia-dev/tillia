@@ -20,6 +20,7 @@ import { db } from "../db";
 import * as schema from "../db/schema";
 import { hashApiKey } from "../lib/api-key";
 import { generateApiKey } from "../utils/id";
+import { nameFromEmail } from "./name";
 import { page, safeReturnTo, sha256 } from "./page";
 import { cookieBase, cookiePrefix, startSession } from "./session";
 
@@ -189,7 +190,7 @@ export function oidc(mode: Oidc) {
 				typeof name === "string" && name
 					? name
 					: typeof email === "string"
-						? email.split("@")[0] || email
+						? nameFromEmail(email)
 						: claims.sub,
 		};
 		await db
