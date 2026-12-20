@@ -133,12 +133,8 @@ export function AppShell({
 									size="lg"
 									render={
 										<Link href={nav[0]?.href ?? "/"}>
-											<span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-												<AppIcon className="size-4" />
-											</span>
-											<span className="font-semibold tracking-tight">
-												{app}
-											</span>
+											<AppIcon className="size-7! shrink-0" />
+											<span className="font-display text-xl">{app}</span>
 										</Link>
 									}
 								/>

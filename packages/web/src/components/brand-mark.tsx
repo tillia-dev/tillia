@@ -55,7 +55,15 @@ export function BrandMark({
 	);
 }
 
-/** The mark in `currentColor`, where an icon component is expected. */
-export function BrandMarkMono({ className }: { className?: string }) {
-	return <BrandMark className={className} mono />;
+/**
+ * The full-colour mark in light mode; in dark mode its dark ink would vanish,
+ * so it's drawn in `currentColor` there.
+ */
+export function BrandMarkAdaptive({ className }: { className?: string }) {
+	return (
+		<>
+			<BrandMark className={`${className ?? ""} dark:hidden`} />
+			<BrandMark className={`${className ?? ""} hidden dark:block`} mono />
+		</>
+	);
 }
