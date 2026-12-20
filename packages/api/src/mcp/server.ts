@@ -105,9 +105,7 @@ export function createTransport(caller: Caller) {
 	memberTools(server, caller);
 
 	// Create a stateless transport (no options = no session management)
-	const transport = new WebStandardStreamableHTTPServerTransport({
-		sessionIdGenerator: undefined,
-	});
+	const transport = new WebStandardStreamableHTTPServerTransport({});
 
 	server.connect(transport);
 
@@ -389,7 +387,7 @@ function memberTools(server: McpServer, { user, api }: Caller) {
 			const keys = marker
 				? [marker]
 				: ((await api("/labs/markers")) as { key: string }[]).map((m) => m.key);
-			const markers = [];
+			const markers: Record<string, unknown>[] = [];
 			for (const key of keys) {
 				const series = (await api(
 					`/labs/markers/${encodeURIComponent(key)}`,

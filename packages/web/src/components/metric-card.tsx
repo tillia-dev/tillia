@@ -201,7 +201,6 @@ function Sparkline({ values }: { values: number[] }) {
 			/>
 			{values.map((v, i) => (
 				<circle
-					// biome-ignore lint/suspicious/noArrayIndexKey: points have no identity
 					key={i}
 					cx={x(i)}
 					cy={y(v)}
@@ -244,7 +243,6 @@ function StackBars({
 			{days.map((d, i) => {
 				const x = i * slot + (slot - w) / 2;
 				return (
-					// biome-ignore lint/suspicious/noArrayIndexKey: days have no identity
 					<g key={i} fill="var(--primary)">
 						<rect
 							x={x}
@@ -295,7 +293,6 @@ function RangeBars({
 			{pairs.map((p, i) => {
 				const cx = pairs.length === 1 ? W / 2 : R + i * step;
 				return (
-					// biome-ignore lint/suspicious/noArrayIndexKey: readings have no identity
 					<g key={i} stroke={color} strokeWidth={1.5}>
 						<line x1={cx} x2={cx} y1={y(p.high)} y2={y(p.low)} />
 						<circle cx={cx} cy={y(p.high)} r={R - 0.5} fill="var(--card)" />

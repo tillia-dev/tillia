@@ -374,7 +374,7 @@ export class GarminClient {
 	 */
 	async syncActivities(
 		integration: typeof schema.integrations.$inferSelect,
-		options: { from?: Date } = {},
+		options: { from?: Date | undefined } = {},
 	) {
 		const auth = await this.authenticate(integration);
 		if (auth.isErr()) return err(auth.error);

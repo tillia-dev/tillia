@@ -12,7 +12,7 @@ export type FitMessage = {
 	global: number;
 	fields: Record<number, number>;
 	/** Unix seconds: the message's own field 253, or its compressed header's. */
-	timestamp?: number;
+	timestamp?: number | undefined;
 };
 
 type Definition = {
@@ -103,7 +103,7 @@ export function decodeFit(bytes: Uint8Array): FitMessage[] {
 			const global = view.getUint16(pos + 2, littleEndian);
 			const count = view.getUint8(pos + 4);
 			pos += 5;
-			const fields = [];
+			const fields: { num: number; size: number; baseType: number }[] = [];
 			for (let i = 0; i < count; i++, pos += 3) {
 				fields.push({
 					num: view.getUint8(pos),

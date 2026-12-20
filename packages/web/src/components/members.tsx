@@ -66,7 +66,7 @@ export function MembersCard() {
 		onSuccess: ({ url }) => {
 			setLink(url);
 			setCopied(false);
-			refresh();
+			void refresh();
 		},
 	});
 	const withdraw = useMutation({
@@ -79,7 +79,7 @@ export function MembersCard() {
 			call<null>(`/api/members/${id}`, { method: "DELETE" }),
 		onSuccess: () => {
 			setRemoving(undefined);
-			refresh();
+			void refresh();
 		},
 	});
 

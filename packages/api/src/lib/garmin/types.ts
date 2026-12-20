@@ -103,21 +103,21 @@ export type ActivityRoutePoint = {
  */
 export type ActivitySeries = {
 	timestamp: (number | null)[];
-	distance_m?: (number | null)[];
-	elevation_m?: (number | null)[];
-	speed_mps?: (number | null)[];
-	grade_adjusted_speed_mps?: (number | null)[];
-	hr?: (number | null)[];
-	cadence?: (number | null)[];
-	double_cadence?: (number | null)[];
-	power_w?: (number | null)[];
-	stride_length_cm?: (number | null)[];
-	vertical_oscillation_cm?: (number | null)[];
-	vertical_ratio?: (number | null)[];
-	ground_contact_time_ms?: (number | null)[];
-	ground_contact_balance?: (number | null)[];
-	respiration_rate?: (number | null)[];
-	performance_condition?: (number | null)[];
+	distance_m?: (number | null)[] | undefined;
+	elevation_m?: (number | null)[] | undefined;
+	speed_mps?: (number | null)[] | undefined;
+	grade_adjusted_speed_mps?: (number | null)[] | undefined;
+	hr?: (number | null)[] | undefined;
+	cadence?: (number | null)[] | undefined;
+	double_cadence?: (number | null)[] | undefined;
+	power_w?: (number | null)[] | undefined;
+	stride_length_cm?: (number | null)[] | undefined;
+	vertical_oscillation_cm?: (number | null)[] | undefined;
+	vertical_ratio?: (number | null)[] | undefined;
+	ground_contact_time_ms?: (number | null)[] | undefined;
+	ground_contact_balance?: (number | null)[] | undefined;
+	respiration_rate?: (number | null)[] | undefined;
+	performance_condition?: (number | null)[] | undefined;
 };
 
 export type ActivityLap = {

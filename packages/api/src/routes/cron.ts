@@ -19,8 +19,8 @@ export default app
 		const results: {
 			source: string;
 			status: string;
-			imported?: number;
-			error?: string;
+			imported?: number | undefined;
+			error?: string | undefined;
 		}[] = [];
 
 		for (const vendor of ["withings", "garmin"] as const) {

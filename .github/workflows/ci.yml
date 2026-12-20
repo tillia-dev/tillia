@@ -39,7 +39,7 @@ jobs:
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
       - name: Biome
-        run: bunx biome ci .
+        run: bunx biome ci --error-on-warnings .
       - name: Typecheck (api, web)
         run: bun run typecheck
       - name: Test (api, web)

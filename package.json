@@ -63,7 +63,7 @@
 	},
 	"scripts": {
 		"dev": "bun run --parallel --filter '@tillia/api' --filter '@tillia/web' dev",
-		"check": "biome check .",
+		"check": "biome check --error-on-warnings .",
 		"typecheck": "bun run --filter '*' typecheck",
 		"test": "bun run --filter '*' test",
 		"build": "bun run --filter '*' build"

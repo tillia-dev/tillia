@@ -8,10 +8,10 @@ import { WithingsClient } from "./withings/sdk";
 type Integration = typeof schema.integrations.$inferSelect;
 
 export type SyncResult = {
-	imported?: number;
-	activities?: number;
-	activitiesError?: string;
-	error?: string;
+	imported?: number | undefined;
+	activities?: number | undefined;
+	activitiesError?: string | undefined;
+	error?: string | undefined;
 };
 
 /**

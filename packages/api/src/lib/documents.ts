@@ -253,7 +253,7 @@ const likePattern = (q: string) =>
 /** A member's documents, newest (by the document's date, else the upload) first. */
 export function listDocuments(
 	userId: string,
-	filter: { kind?: DocumentKind; q?: string } = {},
+	filter: { kind?: DocumentKind | undefined; q?: string | undefined } = {},
 ): DocumentSummary[] {
 	const like = (col: AnySQLiteColumn) =>
 		sql`lower(${col}) like ${likePattern(filter.q ?? "")} escape '\\'`;
@@ -388,8 +388,8 @@ export type Upload = {
 	bytes: Uint8Array;
 	mime: DocumentMime;
 	filename: string;
-	kind?: DocumentKind;
-	title?: string;
+	kind?: DocumentKind | undefined;
+	title?: string | undefined;
 };
 
 /**
@@ -443,12 +443,13 @@ export async function createDocument(
 	return { id };
 }
 
+/** Fields to set; null clears one, a missing or undefined key leaves it. */
 export type DocumentPatch = {
-	kind?: DocumentKind;
-	title?: string | null;
-	documentDate?: string | null;
-	notes?: string | null;
-	labName?: string | null;
+	kind?: DocumentKind | undefined;
+	title?: string | null | undefined;
+	documentDate?: string | null | undefined;
+	notes?: string | null | undefined;
+	labName?: string | null | undefined;
 };
 
 export function updateDocument(
@@ -457,7 +458,7 @@ export function updateDocument(
 	patch: DocumentPatch,
 ): DocumentDetail | null {
 	if (!documentRow(userId, id)) return null;
-	if (Object.keys(patch).length > 0)
+	if (Object.values(patch).some((v) => v !== undefined))
 		db.update(docs)
 			.set(patch)
 			.where(and(eq(docs.id, id), eq(docs.userId, userId)))
@@ -550,18 +551,19 @@ export function acceptDocument(
 
 // --- Results ---
 
-export type ResultPatch = Partial<{
-	markerKey: string | null;
-	label: string;
-	value: number;
-	unit: string | null;
-	refLow: number | null;
-	refHigh: number | null;
-	collectedAt: string | null;
-	status: ResultStatus;
+/** Fields to set; null clears one, a missing or undefined key leaves it. */
+export type ResultPatch = {
+	markerKey?: string | null | undefined;
+	label?: string | undefined;
+	value?: number | undefined;
+	unit?: string | null | undefined;
+	refLow?: number | null | undefined;
+	refHigh?: number | null | undefined;
+	collectedAt?: string | null | undefined;
+	status?: ResultStatus | undefined;
 	/** Tracks it under the member's own marker of that name (instead of `markerKey`). */
-	markerName: string;
-}>;
+	markerName?: string | undefined;
+};
 
 /**
  * The member's own marker with this key, or null. One exists once a person

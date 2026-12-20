@@ -7,6 +7,10 @@
 		"jsx": "react-jsx",
 		"allowJs": true,
 		"allowImportingTsExtensions": true,
-		"noEmit": true
+		"noEmit": true,
+		// Server only: a patch key set to undefined and a missing key are
+		// different things here. The web app's React and chart props aren't typed
+		// for it.
+		"exactOptionalPropertyTypes": true
 	}
 }

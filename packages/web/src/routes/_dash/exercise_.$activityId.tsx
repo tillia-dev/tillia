@@ -163,7 +163,6 @@ function RouteMap({ details }: { details: ActivityDetails }) {
 				/>
 				{segments.map((seg, i) => (
 					<Polyline
-						// biome-ignore lint/suspicious/noArrayIndexKey: segments are positional
 						key={i}
 						positions={seg.positions}
 						pathOptions={{ color: seg.color, weight: 4, opacity: 0.9 }}
@@ -900,7 +899,6 @@ function LapsTab({ laps }: { laps: ActivityLap[] }) {
 				</thead>
 				<tbody>
 					{laps.map((lap, i) => (
-						// biome-ignore lint/suspicious/noArrayIndexKey: laps are ordinal
 						<tr key={i} className="border-b last:border-0">
 							<td className="px-2 py-2 text-left font-medium">
 								{lap.lap_index ?? i + 1}

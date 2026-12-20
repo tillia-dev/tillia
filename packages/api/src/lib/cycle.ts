@@ -29,8 +29,10 @@ export type CycleDay = {
 	notes: string | null;
 };
 
-/** Fields to set on a day; null clears one, a missing key leaves it. */
-export type CycleDayInput = Partial<Omit<CycleDay, "date">>;
+/** Fields to set on a day; null clears one, a missing or undefined key leaves it. */
+export type CycleDayInput = {
+	[K in keyof Omit<CycleDay, "date">]?: CycleDay[K] | undefined;
+};
 
 export type Cycle = {
 	start: string;

@@ -55,6 +55,14 @@ Run `check`, `typecheck` and `test` before saying a change is done.
 - **Tests encode why.** A test that can't fail when the rule it guards
   changes is wrong. Server tests boot the real app on a temporary database;
   prefer that over mocks.
+- **Strict types, enforced.** `tsconfig.base.json` is `strict` plus
+  `noUncheckedIndexedAccess` and friends; the API adds
+  `exactOptionalPropertyTypes` (a patch key set to `undefined` means "leave
+  it", so say `?: T | undefined` where that's meant). Biome errors on `any`,
+  `!` non-null assertions, `@ts-ignore`, evolving `let`/`[]` types, floating
+  promises (`void` one that's deliberately not awaited) and non-exhaustive
+  switches, and `check`/CI fail on warnings, unused suppressions included. Fix
+  the type; a `biome-ignore` needs a reason a reviewer would accept.
 - **API types flow from the server** (`hc<AppType>`); never restate them in
   the web app.
 - **Every form is a TanStack Form**, built with `useAppForm` from

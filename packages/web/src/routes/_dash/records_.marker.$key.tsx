@@ -281,7 +281,6 @@ function Excluded({ data }: { data: MarkerHistory }) {
 				<ul className="divide-y">
 					{rows.map((p, i) => (
 						<li
-							// biome-ignore lint/suspicious/noArrayIndexKey: readings may repeat
 							key={`${p.documentId}-${p.collectedAt}-${i}`}
 							className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3"
 						>

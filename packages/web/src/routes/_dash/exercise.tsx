@@ -306,7 +306,6 @@ function ActivityList() {
 			<Card>
 				<CardContent className="space-y-2 pt-6">
 					{Array.from({ length: 6 }).map((_, i) => (
-						// biome-ignore lint/suspicious/noArrayIndexKey: static skeleton
 						<Skeleton key={i} className="h-10 w-full" />
 					))}
 				</CardContent>

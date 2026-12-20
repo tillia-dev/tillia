@@ -3,8 +3,9 @@
  * or 5 times a power of ten (no 2.5 itself), so axes read 60/70/80, never 62/70/78/91. Data
  * that never goes below zero keeps an axis that doesn't either.
  */
-export function niceTicks(min: number, max: number, count = 4) {
-	if (!Number.isFinite(min) || !Number.isFinite(max)) return undefined;
+export function niceTicks(dataMin: number, dataMax: number, count = 4) {
+	if (!Number.isFinite(dataMin) || !Number.isFinite(dataMax)) return undefined;
+	let [min, max] = [dataMin, dataMax];
 	if (min === max) {
 		const pad = Math.max(Math.abs(min) * 0.1, 1);
 		[min, max] = [Math.max(min - pad, min >= 0 ? 0 : -Infinity), max + pad];
