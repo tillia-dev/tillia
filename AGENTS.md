@@ -8,7 +8,7 @@ every change.
 ## Layout
 
 `packages/` is the product: what ships in the Docker image. `sites/` is the
-project's public sites (the docs, later the landing page), hosted on their
+project's public sites (the docs and the landing page), hosted on their
 own and never part of the image or a release.
 
 | Path | What |
@@ -17,6 +17,7 @@ own and never part of the image or a release.
 | `packages/web` | React 19 + TanStack Router/Query + Vite PWA. `src/routes/` file routes, `src/lib/hono.ts` typed client, `src/components/ui/` vendored shadcn |
 | `packages/garmin` | Python `http.server` service over `garminconnect` (unofficial) |
 | `sites/docs` | Mintlify docs (`docs.json`, `*.mdx`, `logo/`); Mintlify builds and hosts them |
+| `sites/landing` | tillia.dev: a static Vite+ page on a Cloudflare Worker, plus the agent guide `public/setup.md` and `public/llms.txt` |
 
 Read the package READMEs (`packages/api/README.md` has the who-calls-what
 table) before changing auth, sync or documents.
@@ -72,6 +73,30 @@ Run `check`, `typecheck` and `test` before saying a change is done.
   `.env.example` and `sites/docs/configuration.mdx`; a new MCP tool in
   `sites/docs/features/mcp.mdx`.
 - Nothing is medical advice: no diagnoses in UI copy or tool descriptions.
+
+## Deploying: GitHub, docs and code stay in sync
+
+GitHub (`tillia-dev/tillia`, branch `main`) is the source of truth. What's
+live never runs ahead of it, and the docs never describe something the code
+doesn't do.
+
+- **Commit and push every change right away.** Order: commit, push, then
+  deploy. Never deploy from a dirty tree or from commits that aren't on
+  `origin/main` (`git status` clean and `git fetch && git status` up to date).
+- **One change, every place that states it, in the same commit.** When
+  behaviour, an env var, a command, a port or a default changes, update all
+  of: the code, `sites/docs` (Mintlify), `sites/landing/public/setup.md`
+  (what agents follow to install Tillia), `sites/landing/public/llms.txt`,
+  the landing page copy if it states the fact, `.env.example` and `README.md`.
+  Grep for the old value before committing.
+- **Docs** (docs.tillia.dev): Mintlify deploys `sites/docs` from `main` on
+  every push. Pushing is deploying; there is no other step.
+- **Landing** (tillia.dev): Cloudflare Worker `tillia-landing` on the "Tillia"
+  account. After pushing: `cd sites/landing && bun run build && npx wrangler
+  deploy`, then check the live page. Its links come from `sites/landing/.env`
+  (gitignored: `VITE_DOCS_URL`, `VITE_GITHUB_URL`).
+- **The app** ships as the image `ghcr.io/tillia-dev/tillia`, built by the
+  release workflow (release-please) from `main`. Nothing is deployed by hand.
 
 ## Gotchas
 
