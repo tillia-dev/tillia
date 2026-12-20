@@ -558,7 +558,7 @@ function RouteThumb({
 		.map(([x, y]) => `${fit(x, minX, maxX)},${fit(y, minY, maxY)}`)
 		.join(" ");
 	return (
-		<svg viewBox="0 0 40 40" aria-hidden className="size-full">
+		<svg viewBox="0 0 40 40" aria-hidden className="size-7">
 			<polyline
 				points={path}
 				fill="none"
@@ -601,14 +601,6 @@ function rowStats(activity: Activity): [string | null, string | null] {
 		];
 	return [d ? formatDistance(d) : null, speed ? formatPace(speed) : null];
 }
-
-const STAT_HEADERS: Record<ActivityKind, [string, string]> = {
-	running: ["Distance", "Pace"],
-	trail_running: ["Distance", "Pace"],
-	cycling: ["Distance", "Speed"],
-	swimming: ["Distance", "Pace"],
-	strength_training: ["Sets", "Reps"],
-};
 
 function ActivityRow({ activity }: { activity: Activity }) {
 	const metrics = activity.metrics;
@@ -705,11 +697,6 @@ function AllActivities({
 		undefined,
 		filter,
 	);
-	// One sport picked: its own column names. Several: the columns change
-	// meaning row to row, so they go unnamed.
-	const only = filter.kinds?.length === 1 ? filter.kinds[0] : undefined;
-	const [first, second] = only ? STAT_HEADERS[only] : ["", ""];
-
 	// Group headers are emitted inline while walking the sorted list, so the
 	// rows keep their single flat order and only break where the month does.
 	let lastGroup: string | null = null;
@@ -748,17 +735,9 @@ function AllActivities({
 					</p>
 				) : (
 					<>
-						<div className="hidden items-center gap-3 border-b bg-muted/30 px-4 py-2 text-xs font-medium text-muted-foreground md:flex">
-							<span className="w-11 shrink-0" />
-							<span className="flex-1">Activity</span>
-							<span className="flex gap-4">
-								<span className="w-24 text-right">{first}</span>
-								<span className="w-24 text-right">{second}</span>
-								<span className="w-16 text-right">Avg HR</span>
-								<span className="hidden w-16 text-right lg:block">Climb</span>
-							</span>
-							<span className="w-16 text-right">Time</span>
-						</div>
+						{/* No column headings: the columns mean different things
+						    row to row (km and pace, sets and reps), and every
+						    value carries its own unit or icon. */}
 						{activities.map((activity) => {
 							const group = monthGroupLabel(activity.startTimeLocal);
 							const showHeader = group !== lastGroup;

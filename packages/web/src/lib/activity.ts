@@ -84,20 +84,17 @@ export function paceFromSplit(
 }
 
 /**
- * Groups activities the way Garmin's list does — by calendar month relative
- * to now, so the most recent block reads "Last Month" rather than a date.
+ * The list's group heading: the activity's month, with the year only when
+ * it isn't this year ("December", "November 2025").
  */
 export function monthGroupLabel(iso: string, now = new Date()): string {
 	const d = localDate(iso);
-	const months =
-		(now.getUTCFullYear() - d.getUTCFullYear()) * 12 +
-		(now.getUTCMonth() - d.getUTCMonth());
-
-	if (months <= 1) return "Last Month";
-	if (months < 12) return `${months} Months Ago`;
-
-	const years = Math.floor(months / 12);
-	return years === 1 ? "Last Year" : `${years} Years Ago`;
+	const thisYear = d.getUTCFullYear() === now.getUTCFullYear();
+	return d.toLocaleDateString("en-US", {
+		month: "long",
+		year: thisYear ? undefined : "numeric",
+		timeZone: "UTC",
+	});
 }
 
 /**
