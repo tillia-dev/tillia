@@ -35,9 +35,9 @@ Nothing Tillia shows is medical advice.
 You need Docker with the Compose plugin.
 
 ```sh
-git clone https://github.com/tillia-dev/tillia.git
-cd tillia
-cp .env.example .env
+mkdir tillia && cd tillia
+curl -fsSLO https://raw.githubusercontent.com/tillia-dev/tillia/main/docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/tillia-dev/tillia/main/.env.example -o .env
 openssl rand -hex 32   # put this in .env as ENCRYPTION_KEY, and keep a copy
 ```
 
@@ -49,23 +49,6 @@ ORIGIN=http://localhost:3000
 ENCRYPTION_KEY=<the 64 hex characters from above>
 TILLIA_ADMIN_EMAIL=you@example.com
 TILLIA_ADMIN_PASSWORD=a-long-password
-```
-
-`docker-compose.yml`:
-
-```yaml
-services:
-  tillia:
-    image: ghcr.io/tillia-dev/tillia:latest   # or `build: .` from the clone
-    restart: unless-stopped
-    env_file: .env
-    ports:
-      - "3000:3000"
-    volumes:
-      - tillia-data:/data
-
-volumes:
-  tillia-data:
 ```
 
 ```sh

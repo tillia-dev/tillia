@@ -28,18 +28,22 @@ Ask these together:
 docker --version
 docker compose version
 openssl version
-git --version
+curl --version
 ```
 
 Check: all four print a version. Docker needs the Compose plugin (`docker compose`, not `docker-compose`). Tillia's image is built for linux/amd64 and linux/arm64.
 
 ## 3. Get Tillia and write `.env`
 
+In the directory Tillia should live in (it holds `.env` and the compose file; the data goes in a Docker volume):
+
 ```sh
-git clone https://github.com/tillia-dev/tillia.git
-cd tillia
-cp .env.example .env
+mkdir tillia && cd tillia
+curl -fsSLO https://raw.githubusercontent.com/tillia-dev/tillia/main/docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/tillia-dev/tillia/main/.env.example -o .env
 ```
+
+The compose file runs the published image `ghcr.io/tillia-dev/tillia:latest` (also tagged `X.Y.Z` and `X.Y`, to pin a version).
 
 Set these in `.env` (edit the existing lines; leave everything else commented out):
 
@@ -76,10 +80,10 @@ shows `ORIGIN`, `ENCRYPTION_KEY=<set>` and one sign-in mode, and `ENCRYPTION_KEY
 ## 4. Start it
 
 ```sh
-docker compose up -d --build
+docker compose up -d
 ```
 
-The first build takes a few minutes. The database is created and migrated at the first start.
+The first start pulls the image. The database is created and migrated at the first start.
 
 Check:
 
@@ -130,6 +134,6 @@ Each needs a line or two in `.env`, then `docker compose up -d`.
 ## Operating it
 
 - **Data**: everything is in the `tillia-data` volume (`/data`: the database, uploaded documents, Garmin sessions). Back up that volume and `.env`.
-- **Update**: `git pull && docker compose up -d --build`. Migrations run at start.
+- **Update**: `docker compose pull && docker compose up -d`. Migrations run at start; back up the volume first.
 - **Logs**: `docker compose logs -f tillia`.
 - More: https://docs.tillia.dev/operations.md and https://docs.tillia.dev/configuration.md (every variable).

@@ -1,6 +1,7 @@
 ---
 title: Quickstart
 description: Run Tillia with Docker Compose and sign in, in about five minutes.
+mode: center
 ---
 
 You need Docker with the Compose plugin, and `openssl` to make a key.
@@ -18,21 +19,15 @@ Follow https://tillia.dev/setup.md to set up Tillia on this server.
 <Steps>
 <Step title="Get the compose file and settings">
 
-Clone the repository and copy the example settings:
+Download the compose file and the example settings into a new directory:
 
 ```sh
-git clone https://github.com/tillia-dev/tillia.git
-cd tillia
-cp .env.example .env
+mkdir tillia && cd tillia
+curl -fsSLO https://raw.githubusercontent.com/tillia-dev/tillia/main/docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/tillia-dev/tillia/main/.env.example -o .env
 ```
 
-The repository's `docker-compose.yml` builds the image from the clone. To use the published image instead, replace `build: .` and `image: tillia` with:
-
-```yaml
-    image: ghcr.io/tillia-dev/tillia:latest
-```
-
-The image is also tagged `X.Y.Z` and `X.Y` (release `vX.Y.Z`, without the `v`); pin one of those to control upgrades. Images are built for linux/amd64 and linux/arm64.
+The compose file runs the published image, `ghcr.io/tillia-dev/tillia:latest`. The image is also tagged `X.Y.Z` and `X.Y` (release `vX.Y.Z`, without the `v`); pin one of those to control upgrades. Images are built for linux/amd64 and linux/arm64.
 
 </Step>
 <Step title="Generate the encryption key">

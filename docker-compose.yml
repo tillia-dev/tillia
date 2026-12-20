@@ -4,10 +4,12 @@
 #
 #   cp .env.example .env   # then fill it in
 #   docker compose up -d
+#
+# Uses the published image. To build from a clone instead, swap the image
+# line for `build: .`.
 services:
   tillia:
-    build: .
-    image: tillia
+    image: ghcr.io/tillia-dev/tillia:latest
     restart: unless-stopped
     env_file: .env
     ports:
