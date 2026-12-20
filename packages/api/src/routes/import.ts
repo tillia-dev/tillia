@@ -1,13 +1,11 @@
-import { zValidator } from "@hono/zod-validator";
 import dayjs from "dayjs";
 import { and, eq, sql } from "drizzle-orm";
-import { Hono, type MiddlewareHandler } from "hono";
+import { Hono } from "hono";
+import { describeRoute, validator } from "hono-openapi";
 import { z } from "zod";
-import { type AuthEnv, requireUser } from "../auth";
-import { userById } from "../auth/session";
+import { type AuthEnv, requireUserOrPersonalKey } from "../auth";
 import { db } from "../db";
 import * as schema from "../db/schema";
-import { userForApiKey } from "../lib/api-key";
 import { garminTypes } from "../lib/garmin/constants";
 import { whoopTypes } from "../lib/whoop/constants";
 import {
@@ -18,23 +16,6 @@ import {
 
 /** As documents: an export of years of daily rows zips to well under 1 MB. */
 const MAX_EXPORT_BYTES = 10 * 1024 * 1024;
-
-/**
- * The signed-in member, or the one whose personal key this is: an upload
- * can come from a script (curl, a scheduled job) as well as the web app.
- */
-const memberOrPersonalKey: MiddlewareHandler<AuthEnv> = async (c, next) => {
-	const [scheme, token] = c.req.header("authorization")?.split(" ") ?? [];
-	if (scheme?.toLowerCase() === "bearer" && token) {
-		const owner = await userForApiKey(token);
-		const user = owner && (await userById(owner.id));
-		if (user) {
-			c.set("user", user);
-			return next();
-		}
-	}
-	return requireUser(c, next);
-};
 
 const labels = { ...garminTypes, ...whoopTypes };
 
@@ -125,14 +106,12 @@ export default new Hono<AuthEnv>()
 	 */
 	.post(
 		"/whoop",
-		memberOrPersonalKey,
-		zValidator("form", upload, (result, c) =>
+		describeRoute({ tags: ["Import"], summary: "Import a WHOOP export" }),
+		requireUserOrPersonalKey,
+		validator("form", upload, (result, c) =>
 			result.success
 				? undefined
-				: c.json(
-						{ error: result.error.issues.map((i) => i.message).join("; ") },
-						400,
-					),
+				: c.json({ error: result.error.map((i) => i.message).join("; ") }, 400),
 		),
 		async (c) => {
 			const { file } = c.req.valid("form");

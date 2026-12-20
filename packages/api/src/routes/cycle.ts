@@ -1,5 +1,5 @@
-import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
+import { describeRoute, validator } from "hono-openapi";
 import { z } from "zod";
 import { analyse, flows, lhResults, mucusKinds } from "../lib/cycle";
 import { cycleFeatures, deleteDay, listDays, logDay } from "../lib/cycle-store";
@@ -30,7 +30,8 @@ const app = new Hono();
 export default app
 	.get(
 		"/",
-		zValidator("query", z.object({ today: date.optional() })),
+		describeRoute({ tags: ["Cycle"], summary: "Get the cycle overview" }),
+		validator("query", z.object({ today: date.optional() })),
 		async (c) => {
 			const today =
 				c.req.valid("query").today ?? new Date().toISOString().slice(0, 10);
@@ -41,8 +42,9 @@ export default app
 	)
 	.put(
 		"/:date",
-		zValidator("param", z.object({ date })),
-		zValidator("json", cycleDayInput),
+		describeRoute({ tags: ["Cycle"], summary: "Log a cycle day" }),
+		validator("param", z.object({ date })),
+		validator("json", cycleDayInput),
 		async (c) => {
 			const day = await logDay(
 				c.var.user.id,
@@ -52,7 +54,12 @@ export default app
 			return c.json({ day });
 		},
 	)
-	.delete("/:date", zValidator("param", z.object({ date })), async (c) => {
-		const deleted = await deleteDay(c.var.user.id, c.req.valid("param").date);
-		return c.json({ deleted });
-	});
+	.delete(
+		"/:date",
+		describeRoute({ tags: ["Cycle"], summary: "Delete a cycle day" }),
+		validator("param", z.object({ date })),
+		async (c) => {
+			const deleted = await deleteDay(c.var.user.id, c.req.valid("param").date);
+			return c.json({ deleted });
+		},
+	);

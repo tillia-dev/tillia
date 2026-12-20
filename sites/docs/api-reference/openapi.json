@@ -1,0 +1,2466 @@
+{
+	"openapi": "3.1.0",
+	"info": {
+		"title": "Tillia API",
+		"description": "The API the Tillia web app uses. Every route answers for the caller only: a member never sees another member's data.",
+		"version": "1"
+	},
+	"servers": [
+		{
+			"url": "https://{origin}",
+			"description": "Your Tillia server (ORIGIN)",
+			"variables": {
+				"origin": {
+					"default": "tillia.example.com"
+				}
+			}
+		}
+	],
+	"components": {
+		"securitySchemes": {
+			"session": {
+				"type": "apiKey",
+				"in": "cookie",
+				"name": "__Host-tillia_session",
+				"description": "The web app's session cookie (`tillia_session` when ORIGIN is http). Counted on safe methods, or on writes from Tillia's own pages (Origin)."
+			},
+			"accessToken": {
+				"type": "http",
+				"scheme": "bearer",
+				"bearerFormat": "tillia_at_…",
+				"description": "An access token from Tillia's own OAuth server, as MCP clients get one."
+			},
+			"providerToken": {
+				"type": "http",
+				"scheme": "bearer",
+				"bearerFormat": "JWT",
+				"description": "OIDC mode only: the provider's access token, with `aud` = ORIGIN, of someone who has signed in before."
+			},
+			"personalKey": {
+				"type": "http",
+				"scheme": "bearer",
+				"bearerFormat": "tillia_sk_…",
+				"description": "A member's personal key, made on the profile page and shown once."
+			}
+		}
+	},
+	"paths": {
+		"/api": {
+			"get": {
+				"operationId": "getApi",
+				"tags": [
+					"Instance"
+				],
+				"summary": "Health check",
+				"responses": {
+					"200": {
+						"description": "Successful response"
+					}
+				}
+			}
+		},
+		"/api/me": {
+			"get": {
+				"operationId": "getApiMe",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Me"
+				],
+				"summary": "Get my profile"
+			},
+			"patch": {
+				"operationId": "patchApiMe",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Me"
+				],
+				"summary": "Update my profile"
+			}
+		},
+		"/api/me/body": {
+			"post": {
+				"operationId": "postApiMeBody",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Me"
+				],
+				"summary": "Log weight and height"
+			}
+		},
+		"/api/me/api-key": {
+			"post": {
+				"operationId": "postApiMeApiKey",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Me"
+				],
+				"summary": "Make a new personal key"
+			}
+		},
+		"/api/instance": {
+			"get": {
+				"operationId": "getApiInstance",
+				"tags": [
+					"Instance"
+				],
+				"summary": "What this server has set up",
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				]
+			}
+		},
+		"/api/members": {
+			"get": {
+				"operationId": "getApiMembers",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Members"
+				],
+				"summary": "List members"
+			}
+		},
+		"/api/members/invites": {
+			"post": {
+				"operationId": "postApiMembersInvites",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Members"
+				],
+				"summary": "Invite someone"
+			}
+		},
+		"/api/members/invites/{id}": {
+			"delete": {
+				"operationId": "deleteApiMembersInvitesById",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Members"
+				],
+				"summary": "Revoke an invite",
+				"parameters": [
+					{
+						"schema": {
+							"type": "string"
+						},
+						"in": "path",
+						"name": "id",
+						"required": true
+					}
+				]
+			}
+		},
+		"/api/members/{id}": {
+			"delete": {
+				"operationId": "deleteApiMembersById",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Members"
+				],
+				"summary": "Remove a member",
+				"parameters": [
+					{
+						"schema": {
+							"type": "string"
+						},
+						"in": "path",
+						"name": "id",
+						"required": true
+					}
+				]
+			}
+		},
+		"/api/cron/sync": {
+			"post": {
+				"operationId": "postApiCronSync",
+				"tags": [
+					"Sync"
+				],
+				"summary": "Sync my integrations",
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				]
+			}
+		},
+		"/api/cron/{vendor}": {
+			"post": {
+				"operationId": "postApiCronByVendor",
+				"tags": [
+					"Sync"
+				],
+				"summary": "Sync one integration with a personal key",
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					}
+				},
+				"security": [
+					{
+						"personalKey": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "query",
+						"name": "startDate",
+						"schema": {
+							"type": "string"
+						},
+						"description": "Sync from this date (YYYY-MM-DD); without it, the last week"
+					},
+					{
+						"schema": {
+							"type": "string"
+						},
+						"in": "path",
+						"name": "vendor",
+						"required": true
+					}
+				]
+			}
+		},
+		"/api/integrations": {
+			"get": {
+				"operationId": "getApiIntegrations",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Integrations"
+				],
+				"summary": "List integrations"
+			}
+		},
+		"/api/integrations/{id}": {
+			"delete": {
+				"operationId": "deleteApiIntegrationsById",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Integrations"
+				],
+				"summary": "Remove an integration",
+				"parameters": [
+					{
+						"schema": {
+							"type": "string"
+						},
+						"in": "path",
+						"name": "id",
+						"required": true
+					}
+				]
+			}
+		},
+		"/api/trends": {
+			"get": {
+				"operationId": "getApiTrends",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Trends"
+				],
+				"summary": "List metric types"
+			}
+		},
+		"/api/trends/{entity}": {
+			"get": {
+				"operationId": "getApiTrendsByEntity",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Trends"
+				],
+				"summary": "A metric over time",
+				"parameters": [
+					{
+						"schema": {
+							"type": "string"
+						},
+						"in": "path",
+						"name": "entity",
+						"required": true
+					}
+				]
+			}
+		},
+		"/api/withings/callback": {
+			"get": {
+				"operationId": "getApiWithingsCallback",
+				"tags": [
+					"Withings"
+				],
+				"summary": "Withings OAuth callback",
+				"responses": {
+					"200": {
+						"description": "Successful response"
+					}
+				}
+			}
+		},
+		"/api/withings/connect": {
+			"get": {
+				"operationId": "getApiWithingsConnect",
+				"tags": [
+					"Withings"
+				],
+				"summary": "Connect Withings",
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				]
+			}
+		},
+		"/api/garmin/connect": {
+			"post": {
+				"operationId": "postApiGarminConnect",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Garmin"
+				],
+				"summary": "Connect Garmin",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"email": {
+										"type": "string",
+										"format": "email",
+										"pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+									},
+									"password": {
+										"type": "string",
+										"minLength": 1
+									},
+									"startDate": {
+										"description": "Import from this date; without it, the last month",
+										"type": "string"
+									}
+								},
+								"required": [
+									"email",
+									"password"
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/garmin/status": {
+			"get": {
+				"operationId": "getApiGarminStatus",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Garmin"
+				],
+				"summary": "Garmin connection status"
+			}
+		},
+		"/api/garmin/disconnect": {
+			"delete": {
+				"operationId": "deleteApiGarminDisconnect",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Garmin"
+				],
+				"summary": "Disconnect Garmin"
+			}
+		},
+		"/api/import/whoop": {
+			"post": {
+				"operationId": "postApiImportWhoop",
+				"tags": [
+					"Import"
+				],
+				"summary": "Import a WHOOP export",
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					},
+					{
+						"personalKey": []
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/x-www-form-urlencoded": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"file": {}
+								},
+								"required": [
+									"file"
+								]
+							}
+						},
+						"multipart/form-data": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"file": {}
+								},
+								"required": [
+									"file"
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/activities": {
+			"get": {
+				"operationId": "getApiActivities",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Activities"
+				],
+				"summary": "List activities"
+			}
+		},
+		"/api/activities/monthly": {
+			"get": {
+				"operationId": "getApiActivitiesMonthly",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Activities"
+				],
+				"summary": "Activity totals by month"
+			}
+		},
+		"/api/activities/{id}": {
+			"get": {
+				"operationId": "getApiActivitiesById",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Activities"
+				],
+				"summary": "Get an activity",
+				"parameters": [
+					{
+						"schema": {
+							"type": "string"
+						},
+						"in": "path",
+						"name": "id",
+						"required": true
+					}
+				]
+			}
+		},
+		"/api/sleep": {
+			"get": {
+				"operationId": "getApiSleep",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Sleep"
+				],
+				"summary": "Get the latest night"
+			}
+		},
+		"/api/sleep/{date}": {
+			"get": {
+				"operationId": "getApiSleepByDate",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Sleep"
+				],
+				"summary": "Get a night by date",
+				"parameters": [
+					{
+						"schema": {
+							"type": "string"
+						},
+						"in": "path",
+						"name": "date",
+						"required": true
+					}
+				]
+			}
+		},
+		"/api/cycle": {
+			"get": {
+				"operationId": "getApiCycle",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Cycle"
+				],
+				"summary": "Get the cycle overview",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "today",
+						"schema": {
+							"type": "string",
+							"pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+						}
+					}
+				]
+			}
+		},
+		"/api/cycle/{date}": {
+			"put": {
+				"operationId": "putApiCycleByDate",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Cycle"
+				],
+				"summary": "Log a cycle day",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "date",
+						"schema": {
+							"type": "string",
+							"pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+						},
+						"required": true
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"temperatureC": {
+										"anyOf": [
+											{
+												"type": "number",
+												"minimum": 34,
+												"maximum": 42
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"flow": {
+										"anyOf": [
+											{
+												"type": "string",
+												"enum": [
+													"none",
+													"spotting",
+													"light",
+													"medium",
+													"heavy"
+												]
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"mucus": {
+										"anyOf": [
+											{
+												"type": "string",
+												"enum": [
+													"dry",
+													"sticky",
+													"creamy",
+													"watery",
+													"eggwhite"
+												]
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"lhTest": {
+										"anyOf": [
+											{
+												"type": "string",
+												"enum": [
+													"negative",
+													"positive"
+												]
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string",
+												"maxLength": 1000
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"operationId": "deleteApiCycleByDate",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Cycle"
+				],
+				"summary": "Delete a cycle day",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "date",
+						"schema": {
+							"type": "string",
+							"pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+						},
+						"required": true
+					}
+				]
+			}
+		},
+		"/api/flags": {
+			"get": {
+				"operationId": "getApiFlags",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Flags"
+				],
+				"summary": "List flags",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "today",
+						"schema": {
+							"type": "string",
+							"pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+						}
+					}
+				]
+			}
+		},
+		"/api/documents": {
+			"get": {
+				"operationId": "getApiDocuments",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Documents"
+				],
+				"summary": "List documents",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "kind",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"lab",
+								"prescription",
+								"letter",
+								"vaccination",
+								"imaging",
+								"other"
+							]
+						}
+					},
+					{
+						"in": "query",
+						"name": "q",
+						"schema": {
+							"type": "string",
+							"maxLength": 200
+						}
+					}
+				]
+			},
+			"post": {
+				"operationId": "postApiDocuments",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Documents"
+				],
+				"summary": "Upload a document",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/x-www-form-urlencoded": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"file": {},
+									"kind": {
+										"type": "string",
+										"enum": [
+											"lab",
+											"prescription",
+											"letter",
+											"vaccination",
+											"imaging",
+											"other"
+										]
+									},
+									"title": {
+										"type": "string",
+										"maxLength": 200
+									}
+								},
+								"required": [
+									"file"
+								]
+							}
+						},
+						"multipart/form-data": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"file": {},
+									"kind": {
+										"type": "string",
+										"enum": [
+											"lab",
+											"prescription",
+											"letter",
+											"vaccination",
+											"imaging",
+											"other"
+										]
+									},
+									"title": {
+										"type": "string",
+										"maxLength": 200
+									}
+								},
+								"required": [
+									"file"
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/documents/results/{resultId}": {
+			"patch": {
+				"operationId": "patchApiDocumentsResultsByResultId",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Documents"
+				],
+				"summary": "Correct a lab result",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "resultId",
+						"schema": {
+							"type": "string"
+						},
+						"required": true
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"markerKey": {
+										"type": [
+											"string",
+											"null"
+										]
+									},
+									"markerName": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 100
+									},
+									"label": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 200
+									},
+									"value": {
+										"type": "number"
+									},
+									"unit": {
+										"anyOf": [
+											{
+												"type": "string",
+												"maxLength": 50
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"refLow": {
+										"type": [
+											"number",
+											"null"
+										]
+									},
+									"refHigh": {
+										"type": [
+											"number",
+											"null"
+										]
+									},
+									"collectedAt": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"status": {
+										"type": "string",
+										"enum": [
+											"pending",
+											"accepted",
+											"rejected"
+										]
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"operationId": "deleteApiDocumentsResultsByResultId",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Documents"
+				],
+				"summary": "Delete a lab result",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "resultId",
+						"schema": {
+							"type": "string"
+						},
+						"required": true
+					}
+				]
+			}
+		},
+		"/api/documents/{id}": {
+			"get": {
+				"operationId": "getApiDocumentsById",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Documents"
+				],
+				"summary": "Get a document",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"schema": {
+							"type": "string"
+						},
+						"required": true
+					}
+				]
+			},
+			"patch": {
+				"operationId": "patchApiDocumentsById",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Documents"
+				],
+				"summary": "Update a document",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"schema": {
+							"type": "string"
+						},
+						"required": true
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"enum": [
+											"lab",
+											"prescription",
+											"letter",
+											"vaccination",
+											"imaging",
+											"other"
+										]
+									},
+									"title": {
+										"anyOf": [
+											{
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 200
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"documentDate": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string",
+												"maxLength": 5000
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"labName": {
+										"anyOf": [
+											{
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 200
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"operationId": "deleteApiDocumentsById",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Documents"
+				],
+				"summary": "Delete a document",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"schema": {
+							"type": "string"
+						},
+						"required": true
+					}
+				]
+			}
+		},
+		"/api/documents/{id}/file": {
+			"get": {
+				"operationId": "getApiDocumentsByIdFile",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Documents"
+				],
+				"summary": "Download a document's file",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"schema": {
+							"type": "string"
+						},
+						"required": true
+					}
+				]
+			}
+		},
+		"/api/documents/{id}/retry": {
+			"post": {
+				"operationId": "postApiDocumentsByIdRetry",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Documents"
+				],
+				"summary": "Read a document again",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"schema": {
+							"type": "string"
+						},
+						"required": true
+					}
+				]
+			}
+		},
+		"/api/documents/{id}/accept": {
+			"post": {
+				"operationId": "postApiDocumentsByIdAccept",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Documents"
+				],
+				"summary": "Accept a document's results",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"schema": {
+							"type": "string"
+						},
+						"required": true
+					}
+				]
+			}
+		},
+		"/api/labs/catalogue": {
+			"get": {
+				"operationId": "getApiLabsCatalogue",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Labs"
+				],
+				"summary": "The marker catalogue"
+			}
+		},
+		"/api/labs/markers": {
+			"get": {
+				"operationId": "getApiLabsMarkers",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Labs"
+				],
+				"summary": "List blood markers"
+			}
+		},
+		"/api/labs/markers/{key}": {
+			"get": {
+				"operationId": "getApiLabsMarkersByKey",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Labs"
+				],
+				"summary": "One marker over time",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "key",
+						"schema": {
+							"type": "string"
+						},
+						"required": true
+					}
+				]
+			}
+		},
+		"/api/labs/summary": {
+			"get": {
+				"operationId": "getApiLabsSummary",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Labs"
+				],
+				"summary": "Labs summary"
+			}
+		}
+	}
+}

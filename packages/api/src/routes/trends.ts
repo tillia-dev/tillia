@@ -12,6 +12,7 @@ import {
 	sql,
 } from "drizzle-orm";
 import { Hono } from "hono";
+import { describeRoute } from "hono-openapi";
 import { db } from "../db/index.ts";
 import * as schema from "../db/schema.ts";
 import { KIND_BY_TYPE_KEY } from "../lib/garmin/constants.ts";
@@ -266,134 +267,196 @@ const listTypes = async (userId: string) => {
 };
 
 const app = new Hono()
-	.get("/", async (c) => c.json(await listTypes(c.var.user.id)))
-	.get("/:entity", async (c) => {
-		const entity = c.req.param("entity") as string;
-		if (entity in runEntities) {
-			const runs = await runsOf(
-				c.var.user.id,
-				c.req.query("startDate"),
-				c.req.query("endDate"),
-			);
-			const { label, unit } = runEntities[entity as RunEntity];
-			return c.json(
-				runSeries(runs, entity as RunEntity).map((p) => ({
-					...p,
-					label,
-					unit,
-				})),
-			);
-		}
-		// Every query below is the caller's own: tillia has more than one member.
-		const userId = c.var.user.id;
-		const mine = eq(schema.observations.userId, userId);
-		const startDate = c.req.query("startDate");
-		const endDate = c.req.query("endDate");
+	.get(
+		"/",
+		describeRoute({ tags: ["Trends"], summary: "List metric types" }),
+		async (c) => c.json(await listTypes(c.var.user.id)),
+	)
+	.get(
+		"/:entity",
+		describeRoute({ tags: ["Trends"], summary: "A metric over time" }),
+		async (c) => {
+			const entity = c.req.param("entity") as string;
+			if (entity in runEntities) {
+				const runs = await runsOf(
+					c.var.user.id,
+					c.req.query("startDate"),
+					c.req.query("endDate"),
+				);
+				const { label, unit } = runEntities[entity as RunEntity];
+				return c.json(
+					runSeries(runs, entity as RunEntity).map((p) => ({
+						...p,
+						label,
+						unit,
+					})),
+				);
+			}
+			// Every query below is the caller's own: tillia has more than one member.
+			const userId = c.var.user.id;
+			const mine = eq(schema.observations.userId, userId);
+			const startDate = c.req.query("startDate");
+			const endDate = c.req.query("endDate");
 
-		const buildDateFilter = () => {
-			// The same 30 days the responses default to below: without it, intraday
-			// heart rate came back for every hour ever recorded.
-			const conditions = [
-				mine,
-				gte(
-					schema.observations.observedAt,
-					startDate
-						? new Date(startDate)
-						: dayjs().subtract(30, "day").startOf("day").toDate(),
-				),
-			];
+			const buildDateFilter = () => {
+				// The same 30 days the responses default to below: without it, intraday
+				// heart rate came back for every hour ever recorded.
+				const conditions = [
+					mine,
+					gte(
+						schema.observations.observedAt,
+						startDate
+							? new Date(startDate)
+							: dayjs().subtract(30, "day").startOf("day").toDate(),
+					),
+				];
+				if (endDate) {
+					conditions.push(
+						lte(
+							schema.observations.observedAt,
+							new Date(`${endDate}T23:59:59.999Z`),
+						),
+					);
+				}
+				return and(...conditions);
+			};
+
+			if (entity in garminEntityMap) {
+				const dateFilter = buildDateFilter();
+				const conditions: SQL[] = [observationTypeIs(entity), mine];
+				if (dateFilter) conditions.push(dateFilter);
+
+				const data = await db
+					.select({
+						date: schema.observations.observedAt,
+						value: schema.observations.value,
+					})
+					.from(schema.observations)
+					.where(and(...conditions));
+
+				const isGranular = (granularEntities as readonly string[]).includes(
+					entity,
+				);
+
+				if (isGranular) {
+					const start = startDate
+						? dayjs(startDate)
+						: dayjs().subtract(30, "day");
+					const end = endDate ? dayjs(endDate) : dayjs();
+					const diffHours = end.diff(start, "hour");
+					const diffDays = end.diff(start, "day");
+
+					let aggregatedData: { date: string; value: number }[] = [];
+
+					if (diffHours <= 24) {
+						aggregatedData = data.map((d) => ({
+							date: dayjs(d.date).toISOString(),
+							value: d.value,
+						}));
+					} else if (diffDays <= 7) {
+						const buckets = new Map<string, number[]>();
+						for (const d of data) {
+							const time = dayjs(d.date);
+							const bucketKey = time
+								.format("YYYY-MM-DD HH:")
+								.concat(
+									String(Math.floor(time.minute() / 15) * 15).padStart(2, "0"),
+								);
+							const bucket = buckets.get(bucketKey) ?? [];
+							bucket.push(d.value);
+							buckets.set(bucketKey, bucket);
+						}
+						aggregatedData = Array.from(buckets.entries())
+							.map(([bucketKey, values]) => ({
+								date: dayjs(bucketKey, "YYYY-MM-DD HH:mm").toISOString(),
+								value: values.reduce((a, b) => a + b, 0) / values.length,
+							}))
+							.sort(
+								(a, b) =>
+									new Date(a.date).getTime() - new Date(b.date).getTime(),
+							);
+					} else {
+						const buckets = new Map<string, number[]>();
+						for (const d of data) {
+							const bucketKey = dayjs(d.date).format("YYYY-MM-DD HH:00");
+							const bucket = buckets.get(bucketKey) ?? [];
+							bucket.push(d.value);
+							buckets.set(bucketKey, bucket);
+						}
+						aggregatedData = Array.from(buckets.entries())
+							.map(([bucketKey, values]) => ({
+								date: dayjs(bucketKey, "YYYY-MM-DD HH:mm").toISOString(),
+								value: values.reduce((a, b) => a + b, 0) / values.length,
+							}))
+							.sort(
+								(a, b) =>
+									new Date(a.date).getTime() - new Date(b.date).getTime(),
+							);
+					}
+
+					return c.json(
+						aggregatedData.map((d) => ({
+							date: d.date,
+							label: entity,
+							unit: garminEntityMap[entity as keyof typeof garminEntityMap]
+								.unit,
+							value: Math.round(d.value * 10) / 10,
+						})),
+					);
+				}
+
+				const allDates: string[] = [];
+				const start = startDate
+					? dayjs(startDate)
+					: dayjs().subtract(30, "day");
+				const end = endDate ? dayjs(endDate) : dayjs();
+				let current = start;
+				while (current.isBefore(end) || current.isSame(end, "day")) {
+					allDates.push(current.format("YYYY-MM-DD"));
+					current = current.add(1, "day");
+				}
+
+				const dataByDay = byDay(data);
+				const result = allDates.map((dateStr) => {
+					const dayData = dataByDay.get(dateStr);
+					return {
+						date: dateStr,
+						label: entity,
+						unit: garminEntityMap[entity as keyof typeof garminEntityMap].unit,
+						value: dayData?.value ?? null,
+					};
+				});
+
+				return c.json(result);
+			}
+
+			// Every other observation type: Withings (weight, fat_ratio_pct, ...) and
+			// Garmin's daily totals (steps, calories, ...).
+			const obsConditions: SQL[] = [observationTypeIs(entity), mine];
+			if (startDate) {
+				obsConditions.push(
+					gte(schema.observations.observedAt, new Date(startDate)),
+				);
+			}
 			if (endDate) {
-				conditions.push(
+				obsConditions.push(
 					lte(
 						schema.observations.observedAt,
 						new Date(`${endDate}T23:59:59.999Z`),
 					),
 				);
 			}
-			return and(...conditions);
-		};
-
-		if (entity in garminEntityMap) {
-			const dateFilter = buildDateFilter();
-			const conditions: SQL[] = [observationTypeIs(entity), mine];
-			if (dateFilter) conditions.push(dateFilter);
 
 			const data = await db
 				.select({
 					date: schema.observations.observedAt,
 					value: schema.observations.value,
+					unit: schema.observations.unit,
 				})
 				.from(schema.observations)
-				.where(and(...conditions));
+				.where(and(...obsConditions));
 
-			const isGranular = (granularEntities as readonly string[]).includes(
-				entity,
-			);
-
-			if (isGranular) {
-				const start = startDate
-					? dayjs(startDate)
-					: dayjs().subtract(30, "day");
-				const end = endDate ? dayjs(endDate) : dayjs();
-				const diffHours = end.diff(start, "hour");
-				const diffDays = end.diff(start, "day");
-
-				let aggregatedData: { date: string; value: number }[] = [];
-
-				if (diffHours <= 24) {
-					aggregatedData = data.map((d) => ({
-						date: dayjs(d.date).toISOString(),
-						value: d.value,
-					}));
-				} else if (diffDays <= 7) {
-					const buckets = new Map<string, number[]>();
-					for (const d of data) {
-						const time = dayjs(d.date);
-						const bucketKey = time
-							.format("YYYY-MM-DD HH:")
-							.concat(
-								String(Math.floor(time.minute() / 15) * 15).padStart(2, "0"),
-							);
-						const bucket = buckets.get(bucketKey) ?? [];
-						bucket.push(d.value);
-						buckets.set(bucketKey, bucket);
-					}
-					aggregatedData = Array.from(buckets.entries())
-						.map(([bucketKey, values]) => ({
-							date: dayjs(bucketKey, "YYYY-MM-DD HH:mm").toISOString(),
-							value: values.reduce((a, b) => a + b, 0) / values.length,
-						}))
-						.sort(
-							(a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
-						);
-				} else {
-					const buckets = new Map<string, number[]>();
-					for (const d of data) {
-						const bucketKey = dayjs(d.date).format("YYYY-MM-DD HH:00");
-						const bucket = buckets.get(bucketKey) ?? [];
-						bucket.push(d.value);
-						buckets.set(bucketKey, bucket);
-					}
-					aggregatedData = Array.from(buckets.entries())
-						.map(([bucketKey, values]) => ({
-							date: dayjs(bucketKey, "YYYY-MM-DD HH:mm").toISOString(),
-							value: values.reduce((a, b) => a + b, 0) / values.length,
-						}))
-						.sort(
-							(a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
-						);
-				}
-
-				return c.json(
-					aggregatedData.map((d) => ({
-						date: d.date,
-						label: entity,
-						unit: garminEntityMap[entity as keyof typeof garminEntityMap].unit,
-						value: Math.round(d.value * 10) / 10,
-					})),
-				);
-			}
-
+			// Generate all dates in range
 			const allDates: string[] = [];
 			const start = startDate ? dayjs(startDate) : dayjs().subtract(30, "day");
 			const end = endDate ? dayjs(endDate) : dayjs();
@@ -403,70 +466,21 @@ const app = new Hono()
 				current = current.add(1, "day");
 			}
 
+			// Map data to dates
 			const dataByDay = byDay(data);
 			const result = allDates.map((dateStr) => {
 				const dayData = dataByDay.get(dateStr);
 				return {
 					date: dateStr,
 					label: entity,
-					unit: garminEntityMap[entity as keyof typeof garminEntityMap].unit,
+					// The unit the sync stored ("kg" for weight, "steps" for steps).
+					unit: data[0]?.unit ?? "%",
 					value: dayData?.value ?? null,
 				};
 			});
 
 			return c.json(result);
-		}
-
-		// Every other observation type: Withings (weight, fat_ratio_pct, ...) and
-		// Garmin's daily totals (steps, calories, ...).
-		const obsConditions: SQL[] = [observationTypeIs(entity), mine];
-		if (startDate) {
-			obsConditions.push(
-				gte(schema.observations.observedAt, new Date(startDate)),
-			);
-		}
-		if (endDate) {
-			obsConditions.push(
-				lte(
-					schema.observations.observedAt,
-					new Date(`${endDate}T23:59:59.999Z`),
-				),
-			);
-		}
-
-		const data = await db
-			.select({
-				date: schema.observations.observedAt,
-				value: schema.observations.value,
-				unit: schema.observations.unit,
-			})
-			.from(schema.observations)
-			.where(and(...obsConditions));
-
-		// Generate all dates in range
-		const allDates: string[] = [];
-		const start = startDate ? dayjs(startDate) : dayjs().subtract(30, "day");
-		const end = endDate ? dayjs(endDate) : dayjs();
-		let current = start;
-		while (current.isBefore(end) || current.isSame(end, "day")) {
-			allDates.push(current.format("YYYY-MM-DD"));
-			current = current.add(1, "day");
-		}
-
-		// Map data to dates
-		const dataByDay = byDay(data);
-		const result = allDates.map((dateStr) => {
-			const dayData = dataByDay.get(dateStr);
-			return {
-				date: dateStr,
-				label: entity,
-				// The unit the sync stored ("kg" for weight, "steps" for steps).
-				unit: data[0]?.unit ?? "%",
-				value: dayData?.value ?? null,
-			};
-		});
-
-		return c.json(result);
-	});
+		},
+	);
 
 export default app;

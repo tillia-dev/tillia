@@ -497,7 +497,7 @@ describe("cron (a user's personal key)", () => {
 			headers: bearer("tillia_sk_nobody"),
 		});
 		expect(unknown.status).toBe(401);
-		expect(await unknown.json()).toEqual({ error: "User not found" });
+		expect(await unknown.json()).toMatchObject({ error: "invalid_token" });
 	});
 
 	// The web app's Sync button is signed in, not keyed: with only the key's
@@ -3415,5 +3415,20 @@ describe("MCP clients sign in through tillia's own OAuth", () => {
 		});
 		expect(res.status).toBe(401);
 		expect(await res.json()).toMatchObject({ error: "invalid_client" });
+	});
+});
+
+// The docs' API reference is the committed openapi.json: Mintlify publishes it
+// as is, so a route, parameter or guard changed without `bun run openapi`
+// would leave the reference describing an API that isn't there.
+describe("API reference", () => {
+	test("the committed OpenAPI document is the routes' own", async () => {
+		const { openApiDocument } = await import("../src/openapi.ts");
+		const committed = await Bun.file(
+			join(import.meta.dir, "../../../sites/docs/api-reference/openapi.json"),
+		).json();
+		expect(JSON.parse(JSON.stringify(await openApiDocument()))).toEqual(
+			committed,
+		);
 	});
 });

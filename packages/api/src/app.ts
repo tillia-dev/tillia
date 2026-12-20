@@ -1,6 +1,7 @@
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { hc } from "hono/client";
 import { logger } from "hono/logger";
+import { describeRoute } from "hono-openapi";
 import { authRoutes, requireBearer } from "./auth";
 import { staticDir } from "./config";
 import { requireUser } from "./lib/auth";
@@ -29,8 +30,12 @@ api.use(logger());
 // Not every /api route is behind a sign-in: /cron/:vendor takes a
 // user's personal API key, /withings/callback is Withings
 // redirecting the browser back, and /import takes either.
-const routes = api
-	.get("/", (c) => c.json({ health: "ok" }))
+export const routes = api
+	.get(
+		"/",
+		describeRoute({ tags: ["Instance"], summary: "Health check" }),
+		(c) => c.json({ health: "ok" }),
+	)
 	.use("/integrations/*", requireUser)
 	.use("/trends/*", requireUser)
 	.use("/garmin/*", requireUser)

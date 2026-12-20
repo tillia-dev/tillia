@@ -305,8 +305,9 @@ function RouteComponent() {
 				<CardHeader>
 					<CardTitle>API key</CardTitle>
 					<CardDescription>
-						Your personal key, as the Authorization header of scripts and API
-						clients, such as POST /api/cron/:vendor.
+						Your personal key, for scripts: syncing an integration (POST
+						/api/cron/:vendor) or importing a WHOOP export (POST
+						/api/import/whoop). It signs in nowhere else.
 					</CardDescription>
 				</CardHeader>
 				<CardContent>

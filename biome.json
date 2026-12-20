@@ -13,6 +13,7 @@
 			"!**/drizzle",
 			"!packages/web/public",
 			"!sites/docs/logo",
+			"!sites/docs/api-reference/openapi.json",
 			"!sites/landing"
 		]
 	},

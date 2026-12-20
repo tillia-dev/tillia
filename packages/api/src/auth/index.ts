@@ -5,16 +5,15 @@
  * cookie (session.ts), and MCP clients get tillia's own OAuth tokens
  * (oauth.ts).
  *
- * A request is authenticated by, in order:
- * - `Authorization: Bearer tillia_at_…`, an access token tillia issued;
- * - in OIDC mode, `Authorization: Bearer <JWT>` from the provider, for this
- *   origin, of someone who signed in before;
- * - the session cookie, on safe methods or from tillia's own pages (Origin).
- * The personal key (`tillia_sk_…`) is none of these: it works only where a
- * route takes it (routes/cron.ts).
+ * Every guarded route names the credentials it accepts (`requireAuth`);
+ * `credentials` below is the whole list, and the presets after it are the
+ * combinations the routes use. A bearer token carries no ambient authority,
+ * so it needs no Origin check; the session cookie does.
  */
 import { type Context, Hono, type MiddlewareHandler } from "hono";
+import { uniqueSymbol } from "hono-openapi";
 import { authMode, origin } from "../config";
+import { userForApiKey } from "../lib/api-key";
 import {
 	acceptInvite,
 	ensureOwner,
@@ -58,29 +57,81 @@ const deny = (
 	message,
 });
 
-async function bearerUser(token: string) {
-	if (token.startsWith(ACCESS_PREFIX)) {
-		const id = await accessTokenUserId(token);
-		return id ? userById(id) : undefined;
-	}
-	if (provider && token.split(".").length === 3) {
-		const id = await provider.bearerUserId(token).catch(() => undefined);
-		return id ? userById(id) : undefined;
-	}
-	return undefined;
-}
+/**
+ * The credentials Tillia accepts, each with how it's sent and checked. The
+ * keys name the OpenAPI security schemes, so the API reference lists the
+ * same ones a route enforces.
+ */
+export const credentials = {
+	/** The browser's session cookie (session.ts), after sign-in. */
+	session: {
+		openapi: {
+			type: "apiKey",
+			in: "cookie",
+			name: "__Host-tillia_session",
+			description:
+				"The web app's session cookie (`tillia_session` when ORIGIN is http). Counted on safe methods, or on writes from Tillia's own pages (Origin).",
+		},
+	},
+	/** `Bearer tillia_at_…`: an access token from Tillia's OAuth server (oauth.ts). */
+	accessToken: {
+		openapi: {
+			type: "http",
+			scheme: "bearer",
+			bearerFormat: "tillia_at_…",
+			description:
+				"An access token from Tillia's own OAuth server, as MCP clients get one.",
+		},
+		userId: (token: string) =>
+			token.startsWith(ACCESS_PREFIX) ? accessTokenUserId(token) : undefined,
+	},
+	/** OIDC mode: `Bearer <JWT>` from the provider, for this origin, of a member. */
+	providerToken: {
+		openapi: {
+			type: "http",
+			scheme: "bearer",
+			bearerFormat: "JWT",
+			description:
+				"OIDC mode only: the provider's access token, with `aud` = ORIGIN, of someone who has signed in before.",
+		},
+		userId: (token: string) =>
+			provider && token.split(".").length === 3
+				? provider.bearerUserId(token).catch(() => undefined)
+				: undefined,
+	},
+	/** `Bearer tillia_sk_…`: a member's personal key (lib/api-key.ts), for scripts. */
+	personalKey: {
+		openapi: {
+			type: "http",
+			scheme: "bearer",
+			bearerFormat: "tillia_sk_…",
+			description:
+				"A member's personal key, made on the profile page and shown once.",
+		},
+		userId: async (token: string) => (await userForApiKey(token))?.id,
+	},
+} as const;
 
-async function authenticate(c: Context): Promise<User | Denied> {
+export type Credential = keyof typeof credentials;
+
+async function authenticate(
+	c: Context,
+	accept: readonly Credential[],
+): Promise<User | Denied> {
 	const authorization = c.req.header("authorization");
 	if (authorization) {
-		// Bearer tokens carry no ambient credential, so no Origin check.
 		const [scheme, token] = authorization.split(" ");
-		const user =
-			scheme?.toLowerCase() === "bearer" && token
-				? await bearerUser(token)
-				: undefined;
-		return user ?? deny(401, "invalid_token", "Invalid or expired token");
+		if (scheme?.toLowerCase() === "bearer" && token)
+			for (const name of accept) {
+				if (name === "session") continue;
+				const id = await credentials[name].userId(token);
+				const user = id ? await userById(id) : undefined;
+				if (user) return user;
+			}
+		return deny(401, "invalid_token", "Invalid or expired token");
 	}
+	if (!accept.includes("session"))
+		return deny(401, "unauthenticated", "Send a bearer token");
 	if (!sameOrigin(c))
 		return deny(403, "bad_origin", "Cross-origin request refused");
 	return (
@@ -118,33 +169,68 @@ function respond(c: Context, { status, error, message }: Denied) {
 	);
 }
 
-export const requireUser: MiddlewareHandler<AuthEnv> = async (c, next) => {
-	const result = await authenticate(c);
-	if ("status" in result) return respond(c, result);
-	c.set("user", result);
-	return next();
-};
+/**
+ * The guard for a route: the caller must hold one of `accept`, and with
+ * `owner`, be local mode's owner (403 otherwise). Sets `c.var.user`. It
+ * also tells the API reference (hono-openapi) which schemes the route takes.
+ */
+export function requireAuth(
+	accept: readonly Credential[],
+	{ owner = false }: { owner?: boolean } = {},
+): MiddlewareHandler<AuthEnv> {
+	const guard: MiddlewareHandler<AuthEnv> = async (c, next) => {
+		const result = await authenticate(c, accept);
+		if ("status" in result) return respond(c, result);
+		if (owner && !result.owner)
+			return respond(c, deny(403, "forbidden", "The owner only"));
+		c.set("user", result);
+		return next();
+	};
+	return Object.assign(guard, {
+		[uniqueSymbol]: {
+			spec: {
+				security: accept.map((name) => ({ [name]: [] })),
+				responses: {
+					401: { description: "No credential, or not a valid one" },
+					...(owner || accept.includes("session")
+						? { 403: { description: "Not allowed (Origin, or not the owner)" } }
+						: {}),
+				},
+			},
+		},
+	});
+}
+
+/** A member, from the web app, an MCP client or a provider token. */
+export const requireUser = requireAuth([
+	"session",
+	"accessToken",
+	"providerToken",
+]);
 
 /**
  * requireUser for /mcp: a bearer token only. The session cookie doesn't
  * count, so a page can't drive someone's MCP tools, and a request with no
  * token gets the 401 an MCP client starts OAuth from.
  */
-export const requireBearer: MiddlewareHandler<AuthEnv> = async (c, next) => {
-	if (!c.req.header("authorization"))
-		return respond(c, deny(401, "unauthenticated", "Sign in with OAuth"));
-	return requireUser(c, next);
-};
+export const requireBearer = requireAuth(["accessToken", "providerToken"]);
 
 /** requireUser, then local mode's owner only (403). */
-export const requireOwner: MiddlewareHandler<AuthEnv> = async (c, next) => {
-	const result = await authenticate(c);
-	if ("status" in result) return respond(c, result);
-	if (!result.owner)
-		return respond(c, deny(403, "forbidden", "The owner only"));
-	c.set("user", result);
-	return next();
-};
+export const requireOwner = requireAuth(
+	["session", "accessToken", "providerToken"],
+	{ owner: true },
+);
+
+/** A script with a member's personal key: their own integrations only. */
+export const requirePersonalKey = requireAuth(["personalKey"]);
+
+/** Uploads: from the web app, or a script with the personal key. */
+export const requireUserOrPersonalKey = requireAuth([
+	"session",
+	"accessToken",
+	"providerToken",
+	"personalKey",
+]);
 
 const notHere = (c: Context) => c.json({ error: "Not found" }, 404);
 

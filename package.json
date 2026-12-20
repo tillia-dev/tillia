@@ -13,7 +13,6 @@
 		"catalog": {
 			"@base-ui/react": "^1.8.0",
 			"@biomejs/biome": "2.5.14",
-			"@hono/zod-validator": "^0.9.1",
 			"@modelcontextprotocol/core": "^2.6.0",
 			"@modelcontextprotocol/server": "^2.6.0",
 			"@tailwindcss/vite": "^4.3.3",
@@ -40,6 +39,7 @@
 			"embla-carousel-react": "^8.6.0",
 			"fflate": "^0.8.4",
 			"hono": "^4.13.9",
+			"hono-openapi": "^1.6.1",
 			"jose": "^6.2.12",
 			"leaflet": "^1.9.4",
 			"lucide-react": "^1.48.0",

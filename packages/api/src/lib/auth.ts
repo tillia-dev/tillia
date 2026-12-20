@@ -6,4 +6,9 @@ declare module "hono" {
 	}
 }
 
-export { requireOwner, requireUser } from "../auth";
+export {
+	requireOwner,
+	requirePersonalKey,
+	requireUser,
+	requireUserOrPersonalKey,
+} from "../auth";

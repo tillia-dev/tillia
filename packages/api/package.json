@@ -14,7 +14,8 @@
 		"typecheck": "tsc --noEmit",
 		"db:gen": "bunx drizzle-kit generate",
 		"db:studio": "bunx drizzle-kit studio",
-		"test": "bun test"
+		"test": "bun test",
+		"openapi": "bun scripts/openapi.ts"
 	},
 	"devDependencies": {
 		"@types/bun": "catalog:",
@@ -22,13 +23,13 @@
 		"drizzle-kit": "catalog:"
 	},
 	"dependencies": {
-		"@hono/zod-validator": "catalog:",
 		"@modelcontextprotocol/core": "catalog:",
 		"@modelcontextprotocol/server": "catalog:",
 		"dayjs": "catalog:",
 		"drizzle-orm": "catalog:",
 		"fflate": "catalog:",
 		"hono": "catalog:",
+		"hono-openapi": "catalog:",
 		"jose": "catalog:",
 		"nanoid": "catalog:",
 		"neverthrow": "catalog:",
