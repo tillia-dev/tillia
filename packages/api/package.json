@@ -14,7 +14,7 @@
 		"typecheck": "tsc --noEmit",
 		"db:gen": "bunx drizzle-kit generate",
 		"db:studio": "bunx drizzle-kit studio",
-		"test": "bun test",
+		"test": "bun test --isolate",
 		"openapi": "bun scripts/openapi.ts"
 	},
 	"devDependencies": {
