@@ -7,6 +7,13 @@
 }
 
 @font-face {
+  font-family: "Crimson Text";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/crimson-text-400-v1.woff2") format("woff2");
+}
+
+@font-face {
   font-family: "DM Sans";
   font-weight: 100 1000;
   font-display: swap;
@@ -19,6 +26,9 @@
   --cream: #f6f1e4;
   --card: #fffaf1;
   --line: #e6dcc5;
+  /* The one accent: only on buttons that install Tillia. */
+  --accent: #2f7d4b;
+  --accent-hover: #276a3f;
   font-family: "DM Sans", system-ui, sans-serif;
   color: var(--ink);
   background: var(--cream);
@@ -160,6 +170,8 @@ li {
   position: relative;
   z-index: 1;
   background: var(--cream);
+  /* Keeps the showcase's negative margin from pulling this layer up with it. */
+  display: flow-root;
 }
 
 /* A plain header over the top of the painting; it scrolls away with the page. */
@@ -216,8 +228,8 @@ li {
   font-size: 16px;
 }
 
-.btn-dark {
-  background: var(--ink);
+.btn-accent {
+  background: var(--accent);
   color: #fff;
 }
 
@@ -236,11 +248,11 @@ li {
 }
 
 .hero-copy h1 {
-  font-weight: 600;
+  font-weight: 400;
   /* Scales with height too, so the headline stays in the painting's sky. */
-  font-size: clamp(40px, min(6vw, 8.5svh), 84px);
+  font-size: clamp(44px, min(6.8vw, 9.6svh), 100px);
   line-height: 0.95;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 
 .hero-copy p {
@@ -262,7 +274,7 @@ li {
 .feature {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 120px 32px;
+  padding: 144px 32px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -294,11 +306,11 @@ li {
 
 .feature h2,
 .cta h2 {
-  margin: 14px 0 18px;
-  font-weight: 600;
-  font-size: clamp(34px, 4vw, 52px);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+  margin: 16px 0 20px;
+  font-weight: 400;
+  font-size: clamp(36px, 4.6vw, 60px);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
 }
 
 .feature-text > p:not(.eyebrow) {
@@ -351,8 +363,6 @@ li {
 
 /* Shared card look for the pictures */
 .flow,
-.panel,
-.doc,
 .chat,
 .house {
   background: var(--card);
@@ -360,24 +370,6 @@ li {
   border-radius: 24px;
   padding: 32px;
   box-shadow: 0 30px 60px -30px rgb(21 48 31 / 0.25);
-}
-
-.pill {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-
-.pill.ok {
-  background: #d6e6c3;
-  color: #1f4a2c;
-}
-
-.pill.wait {
-  background: #f6e3bf;
-  color: #6b4a12;
 }
 
 /* 1. Devices: sources flow into tiles */
@@ -501,205 +493,6 @@ li {
   }
   80% {
     transform: translateY(-4px) scale(1.04);
-  }
-}
-
-/* 2. Cycle: temperature chart draws itself */
-.panel-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  font-weight: 600;
-  margin-bottom: 16px;
-}
-
-.chart {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.period {
-  fill: #f3d5cb;
-}
-
-.coverline {
-  stroke: #b4532a;
-  stroke-width: 2;
-  stroke-dasharray: 6 6;
-}
-
-.temp {
-  fill: none;
-  stroke: #1f5f63;
-  stroke-width: 3;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  stroke-dasharray: 600;
-  animation: draw 3.5s ease-out infinite;
-}
-
-@keyframes draw {
-  from {
-    stroke-dashoffset: 600;
-  }
-  70%,
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.ov {
-  fill: #b4532a;
-  transform-origin: 192px 140px;
-  animation: pulse 2s ease-in-out infinite;
-}
-
-@keyframes pulse {
-  50% {
-    transform: scale(1.5);
-    opacity: 0.6;
-  }
-}
-
-.legend {
-  margin-top: 14px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px;
-  font-size: 13px;
-  color: var(--ink-soft);
-}
-
-.sw {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  margin-right: 6px;
-  vertical-align: -1px;
-}
-
-.period-sw {
-  background: #f3d5cb;
-}
-.ov-sw {
-  background: #b4532a;
-  border-radius: 50%;
-}
-.line-sw {
-  height: 2px;
-  vertical-align: 3px;
-  background: #b4532a;
-}
-
-/* 3. Documents: a scan line reads the page, results appear */
-.doc {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: 24px;
-  align-items: start;
-}
-
-.paper {
-  position: relative;
-  overflow: hidden;
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 18px;
-  display: grid;
-  gap: 10px;
-}
-
-.paper b {
-  font-size: 14px;
-  margin-bottom: 4px;
-}
-
-.ln {
-  display: block;
-  height: 8px;
-  border-radius: 4px;
-  background: #ece5d4;
-}
-
-.w90 {
-  width: 90%;
-}
-.w80 {
-  width: 80%;
-}
-.w70 {
-  width: 70%;
-}
-.w60 {
-  width: 60%;
-}
-.w50 {
-  width: 50%;
-}
-
-.scan {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 28px;
-  background: linear-gradient(180deg, transparent, rgb(31 95 99 / 0.25), transparent);
-  animation: scan 3s ease-in-out infinite;
-}
-
-@keyframes scan {
-  from {
-    transform: translateY(-30px);
-  }
-  to {
-    transform: translateY(200px);
-  }
-}
-
-.results {
-  display: grid;
-  gap: 10px;
-}
-
-.row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #fff;
-  border: 1px solid var(--line);
-  font-weight: 500;
-  animation: slide-in 6s ease-out infinite both;
-}
-
-.r2 {
-  animation-delay: 0.3s;
-}
-.r3 {
-  animation-delay: 0.6s;
-}
-.r4 {
-  animation-delay: 0.9s;
-}
-
-@keyframes slide-in {
-  from {
-    opacity: 0;
-    transform: translateX(16px);
-  }
-  12%,
-  90% {
-    opacity: 1;
-    transform: none;
-  }
-  to {
-    opacity: 0;
   }
 }
 
@@ -969,7 +762,7 @@ li {
 .cta {
   max-width: 760px;
   margin: 0 auto;
-  padding: 120px 32px;
+  padding: 144px 32px 168px;
   text-align: center;
 }
 
@@ -1004,10 +797,6 @@ li {
   .reveal,
   .wire i,
   .tile,
-  .temp,
-  .ov,
-  .scan,
-  .row,
   .ai,
   .typing i,
   .member,
@@ -1089,8 +878,8 @@ summary {
     opacity: 0.8;
   }
 
-  .btn-dark:hover {
-    background: #234a33;
+  .btn-accent:hover {
+    background: var(--accent-hover);
   }
 
   .btn-light:hover {
@@ -1297,8 +1086,6 @@ summary {
   }
 
   .flow,
-  .panel,
-  .doc,
   .chat,
   .house {
     padding: 20px;
@@ -1345,24 +1132,6 @@ summary {
   .tile {
     padding: 10px 8px;
     font-size: 14px;
-  }
-
-  .pill {
-    font-size: 13px;
-  }
-
-  .legend {
-    font-size: 14px;
-  }
-
-  /* Documents: the page above its results, so each row gets the full width. */
-  .doc {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-
-  .paper .ln:nth-of-type(n + 5) {
-    display: none;
   }
 
   .bubble {
@@ -1428,34 +1197,34 @@ summary {
 
 /* Copy-paste prompt for a coding agent, under the closing call to action. */
 .agent {
-  margin-top: 40px;
+  margin-top: 28px;
 }
 
-.cta .agent-label {
-  margin-bottom: 10px;
-  font-size: 15px;
+.agent-label {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #a9c79a;
 }
 
 .agent-box {
   display: flex;
   align-items: center;
   gap: 12px;
-  max-width: 680px;
-  margin: 0 auto;
   padding: 8px 8px 8px 20px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--card);
+  border: 1px solid #2c4535;
+  border-radius: 18px;
+  background: #0d2016;
   text-align: left;
 }
 
 .agent-box code {
   flex: 1;
   min-width: 0;
-  overflow-x: auto;
-  white-space: nowrap;
-  font: 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: var(--ink);
+  /* Wraps, so the whole prompt is visible before it's copied. */
+  overflow-wrap: anywhere;
+  font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #d8e8c8;
   scrollbar-width: none;
 }
 
@@ -1464,10 +1233,605 @@ summary {
   padding: 8px 16px;
   border: 0;
   border-radius: 999px;
-  background: var(--ink);
-  color: #fff;
+  background: var(--cream);
+  color: var(--ink);
   font-family: inherit;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* ---------- Hero proof line ---------- */
+.proof {
+  width: fit-content;
+  margin: 2.2svh auto 0;
+  padding: 8px 18px;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 20px;
+  /* A soft panel, so the line stays readable over the mountains. */
+  border-radius: 999px;
+  background: rgb(255 250 241 / 0.72);
+  backdrop-filter: blur(8px);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.proof li + li::before {
+  content: "·";
+  margin-right: 20px;
+  color: #6f8a77;
+}
+
+/* ---------- The app, rising out of the painting ---------- */
+.showcase {
+  max-width: 1200px;
+  margin: -160px auto 0;
+  padding-inline: 32px;
+}
+
+.window {
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow:
+    0 50px 100px -40px rgb(21 48 31 / 0.45),
+    0 20px 40px -20px rgb(21 48 31 / 0.2);
+}
+
+.window-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.window-bar i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.window-bar span {
+  margin: 0 auto;
+  padding: 3px 14px;
+  border-radius: 999px;
+  background: var(--cream);
+  font-size: 12px;
+  color: #6f7f70;
+  /* Centre the address despite the dots on the left. */
+  transform: translateX(-26px);
+}
+
+.window img,
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Feature screenshots: the same card look as the illustrations. */
+.shot {
+  margin: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: 0 30px 60px -30px rgb(21 48 31 / 0.25);
+}
+
+/* ---------- Section heads shared by Why, Home and FAQ ---------- */
+.why-head {
+  max-width: 760px;
+  margin: 0 auto 64px;
+  text-align: center;
+}
+
+.why-head h2,
+.bento-section h2,
+.faq h2 {
+  margin: 16px 0 0;
+  font-weight: 400;
+  font-size: clamp(36px, 4.6vw, 60px);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+}
+
+/* ---------- Why: today vs with Tillia ---------- */
+.why {
+  padding-block: 168px 24px;
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+}
+
+.compare-col {
+  height: 100%;
+  border-radius: 24px;
+  padding: 32px;
+}
+
+.compare-col ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 14px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.compare-title {
+  margin: 0 0 20px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.before {
+  border: 1px dashed #cdbf9f;
+  color: #6b6a5c;
+}
+
+.before li {
+  padding-left: 22px;
+  position: relative;
+}
+
+/* Scattered: each silo its own colour dot. */
+.before li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #b5a88a;
+}
+
+.before li:nth-child(2)::before {
+  background: #a9573a;
+}
+.before li:nth-child(3)::before {
+  background: #9a7d32;
+}
+.before li:nth-child(4)::before {
+  background: #6b5fa8;
+}
+.before li:nth-child(5)::before {
+  background: #2f5d68;
+}
+
+.before b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.after {
+  background: var(--ink);
+  color: var(--cream);
+  box-shadow: 0 30px 60px -30px rgb(21 48 31 / 0.45);
+}
+
+.after .compare-title {
+  color: #a9c79a;
+}
+
+.after li {
+  position: relative;
+  padding-left: 30px;
+}
+
+.after li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: #2d5a3c
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.5l2.5 2.5L13 6.5' fill='none' stroke='%23f6f1e4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 18px no-repeat;
+}
+
+.compare-arrow {
+  font-size: 28px;
+  color: #6f8a77;
+}
+
+/* ---------- Made to run at home: a grid of small cards ---------- */
+.bento-section {
+  padding-block: 144px 168px;
+}
+
+.bento {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card h3 {
+  margin: 0;
+  font-family: "Crimson Text", Georgia, serif;
+  font-weight: 400;
+  font-size: 25px;
+  line-height: 1.15;
+}
+
+.card p {
+  margin: 0;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.card code,
+.faq code {
+  font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #efe8d6;
+}
+
+.card-link {
+  margin-top: auto;
+  padding-top: 8px;
+  font-weight: 600;
+  align-self: flex-start;
+  border-bottom: 2px solid #b9cfa4;
+}
+
+.card-wide {
+  grid-column: span 3;
+  flex-direction: row;
+  align-items: center;
+  gap: 40px;
+}
+
+.card-wide .card-text {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card-wide h3 {
+  font-size: 32px;
+}
+
+/* The household picture, without its own card frame inside this card. */
+.card-wide .house {
+  flex: 1 1 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.tags {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tags li {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #e5eed9;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* ---------- FAQ ---------- */
+.faq {
+  padding-block: 168px 0;
+}
+
+.faq-list {
+  max-width: 820px;
+  margin: 0 auto;
+  border-top: 1px solid var(--line);
+}
+
+.faq details {
+  border-bottom: 1px solid var(--line);
+}
+
+.faq summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 4px;
+  font-size: 19px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq summary::after {
+  content: "+";
+  flex: none;
+  font-size: 24px;
+  font-weight: 400;
+  color: #6f8a77;
+  transition: transform 0.2s ease;
+}
+
+.faq details[open] summary::after {
+  transform: rotate(45deg);
+}
+
+.faq details p {
+  margin: 0;
+  padding: 0 4px 24px;
+  max-width: 680px;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.faq details a {
+  font-weight: 600;
+  border-bottom: 2px solid #b9cfa4;
+}
+
+@media (hover: hover) {
+  .card-link:hover,
+  .faq details a:hover {
+    border-color: var(--ink);
+  }
+
+  .faq summary:hover {
+    color: #2d5a3c;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faq summary::after {
+    transition: none;
+  }
+}
+
+/* ---------- Phones: the new sections ---------- */
+@media (max-width: 760px) {
+  .proof {
+    font-size: 13px;
+    gap: 2px 16px;
+  }
+
+  /* The line wraps here, so no dot would be left dangling at a line start. */
+  .proof li + li::before {
+    display: none;
+  }
+
+  .showcase {
+    margin-top: -64px;
+    padding-inline: 16px;
+  }
+
+  .window {
+    border-radius: 12px;
+  }
+
+  /* The phone screenshot is tall: show its top, like a phone screen. */
+  .window img {
+    max-height: 560px;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .window-bar {
+    padding: 9px 12px;
+  }
+
+  .why,
+  .bento-section,
+  .faq {
+    padding-inline: 20px;
+  }
+
+  .why {
+    padding-top: 80px;
+  }
+
+  .why-head {
+    margin-bottom: 32px;
+  }
+
+  .why-head h2,
+  .bento-section h2,
+  .faq h2 {
+    font-size: 34px;
+  }
+
+  .compare {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .compare-arrow {
+    justify-self: center;
+    transform: rotate(90deg);
+  }
+
+  .compare-col {
+    padding: 24px;
+  }
+
+  .bento-section {
+    padding-block: 72px 88px;
+  }
+
+  .bento {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .card-wide {
+    grid-column: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 24px;
+  }
+
+  .card-wide h3 {
+    font-size: 27px;
+  }
+
+  .faq {
+    padding-top: 88px;
+  }
+
+  .faq summary {
+    font-size: 17px;
+  }
+
+  .agent-box code {
+    font-size: 13px;
+  }
+}
+
+/* ---------- How it compares ---------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.versus {
+  padding-block: 168px 0;
+}
+
+/* The table keeps its columns on phones and scrolls sideways inside its box. */
+.versus-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--card);
+}
+
+.versus-table {
+  width: 100%;
+  min-width: 760px;
+  /* Even columns, so no company looks bigger than another. */
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.versus-table th,
+.versus-table td {
+  padding: 20px 22px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+.versus-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.versus-table thead th {
+  font-family: "Crimson Text", Georgia, serif;
+  font-weight: 400;
+  font-size: 22px;
+}
+
+.versus-table tbody th {
+  width: 18%;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.versus-table td {
+  color: var(--ink-soft);
+}
+
+/* Tillia's column: tinted, so it reads as the one being described. */
+.versus-table .us {
+  background: #e9f0df;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.versus-table thead .us {
+  font-weight: 600;
+}
+
+.versus-table .us.no {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.versus-note {
+  max-width: 680px;
+  margin: 20px auto 0;
+  text-align: center;
+  font-size: 14px;
+  color: #6b6a5c;
+}
+
+@media (max-width: 760px) {
+  .versus {
+    padding: 88px 20px 0;
+  }
+
+  .versus-scroll {
+    border-radius: 18px;
+  }
+
+  .versus-table {
+    min-width: 620px;
+    font-size: 15px;
+  }
+
+  .versus-table th,
+  .versus-table td {
+    padding: 14px;
+  }
+
+  /* The row labels stay put while the companies scroll past. */
+  .versus-table tbody th,
+  .versus-table thead th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: 112px;
+    background: var(--card);
+    box-shadow: 1px 0 0 var(--line);
+  }
 }

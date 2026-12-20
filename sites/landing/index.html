@@ -51,6 +51,7 @@
       }
     </script>
     <!-- Self-hosted fonts, preloaded so the first paint already uses them. -->
+    <link rel="preload" href="/fonts/crimson-text-400-v1.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/crimson-text-600-v1.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/dm-sans-v1.woff2" as="font" type="font/woff2" crossorigin />
     <script>
@@ -88,16 +89,18 @@
         <div class="nav-links">
           <a href="#devices">Features</a>
           <a href="#self-hosting">Self-hosting</a>
+          <a href="#faq">FAQ</a>
           <a href="%VITE_DOCS_URL%">Docs</a>
           <a href="%VITE_GITHUB_URL%">GitHub</a>
         </div>
-        <a href="%VITE_DOCS_URL%/quickstart" class="btn btn-dark">Get started</a>
+        <a href="%VITE_DOCS_URL%/quickstart" class="btn btn-accent">Get started</a>
         <!-- Phones: the links fold into a menu. -->
         <details class="menu">
           <summary aria-label="Menu"><i></i><i></i></summary>
           <div class="menu-panel">
             <a href="#devices">Features</a>
             <a href="#self-hosting">Self-hosting</a>
+            <a href="#faq">FAQ</a>
             <a href="%VITE_DOCS_URL%">Docs</a>
             <a href="%VITE_GITHUB_URL%">GitHub</a>
           </div>
@@ -110,13 +113,67 @@
           yourself, and lets your AI assistant read it only when you say so.
         </p>
         <div class="actions">
-          <a href="%VITE_DOCS_URL%/quickstart" class="btn btn-dark btn-lg">Deploy with Docker →</a>
+          <a href="%VITE_DOCS_URL%/quickstart" class="btn btn-accent btn-lg">Deploy with Docker →</a>
           <a href="#devices" class="btn btn-light btn-lg">See what it does</a>
         </div>
+        <ul class="proof">
+          <li>Open source, AGPL-3.0</li>
+          <li>One Docker image</li>
+          <li>amd64 &amp; arm64</li>
+        </ul>
       </div>
     </section>
 
     <main class="over-hero">
+      <!-- The app itself, rising out of the painting. -->
+      <figure class="showcase">
+        <div class="window">
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>tillia.local</span></div>
+          <picture>
+            <!-- Phones get the phone layout: the desktop one is unreadable at that size. -->
+            <source media="(max-width: 760px)" srcset="/screens/dashboard-phone.webp" width="702" height="1519" />
+            <img
+              src="/screens/dashboard.webp"
+              width="1440"
+              height="900"
+              alt="The Tillia dashboard: last night's sleep, resting heart rate, HRV, weight and recent activities for one member."
+              decoding="async"
+            />
+          </picture>
+        </div>
+      </figure>
+
+      <!-- Why: the objection a visitor arrives with. -->
+      <section id="why" class="why wrap">
+        <div class="why-head reveal">
+          <p class="eyebrow">Why Tillia</p>
+          <h2>Five apps each know a piece of you. None of them is yours.</h2>
+        </div>
+        <div class="compare reveal">
+          <div class="compare-col before">
+            <p class="compare-title">Today</p>
+            <ul>
+              <li><b>Sleep and runs</b> in Garmin Connect</li>
+              <li><b>Weight</b> in Withings</li>
+              <li><b>Recovery</b> in WHOOP</li>
+              <li><b>Cycle</b> in yet another app</li>
+              <li><b>Blood tests</b> as PDFs in your inbox</li>
+            </ul>
+          </div>
+          <div class="compare-arrow" aria-hidden="true">→</div>
+          <div class="compare-col after">
+            <p class="compare-title">With Tillia</p>
+            <ul>
+              <li>One timeline, on a server you run</li>
+              <li>Your own copy, kept when an app changes or closes</li>
+              <li>Lab markers you can follow year after year</li>
+              <li>An AI assistant that sees the whole picture, as you</li>
+              <li>No account with us: there is no "us" in the loop</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
       <!-- 1. Devices -->
       <section id="devices" class="feature">
         <div class="feature-text reveal">
@@ -180,27 +237,16 @@
             <a href="%VITE_DOCS_URL%/features/cycle">Learn more in the docs →</a>
           </div>
         </div>
-        <div class="feature-visual reveal" aria-hidden="true">
-          <div class="panel">
-            <div class="panel-head">
-              <span>Waking temperature</span><span class="pill ok">Shift detected</span>
-            </div>
-            <svg class="chart" viewBox="0 0 400 180">
-              <rect x="0" y="0" width="64" height="180" class="period" />
-              <line x1="0" y1="110" x2="400" y2="110" class="coverline" />
-              <polyline
-                class="temp"
-                points="10,130 36,122 62,134 88,126 114,138 140,128 166,132 192,140 218,96 244,78 270,70 296,74 322,66 348,72 374,68"
-              />
-              <circle cx="192" cy="140" r="7" class="ov" />
-            </svg>
-            <div class="legend">
-              <span><i class="sw period-sw"></i>Period</span>
-              <span><i class="sw ov-sw"></i>Ovulation</span>
-              <span><i class="sw line-sw"></i>Coverline</span>
-            </div>
-          </div>
-        </div>
+        <figure class="feature-visual shot reveal">
+          <img
+            src="/screens/cycle-detail.webp"
+            width="1176"
+            height="636"
+            alt="Tillia's cycle view: a waking temperature chart with the shift after ovulation marked, and the next period predicted."
+            loading="lazy"
+            decoding="async"
+          />
+        </figure>
       </section>
 
       <!-- 3. Documents -->
@@ -221,26 +267,16 @@
             <a href="%VITE_DOCS_URL%/features/documents">Learn more in the docs →</a>
           </div>
         </div>
-        <div class="feature-visual reveal" aria-hidden="true">
-          <div class="doc">
-            <div class="paper">
-              <span class="scan"></span>
-              <b>Lab report.pdf</b>
-              <span class="ln w90"></span><span class="ln w70"></span><span class="ln w80"></span>
-              <span class="ln w60"></span><span class="ln w90"></span><span class="ln w50"></span>
-            </div>
-            <div class="results">
-              <div class="row r1"><span>Ferritin</span><span class="pill ok">Accepted</span></div>
-              <div class="row r2">
-                <span>Haemoglobin</span><span class="pill ok">Accepted</span>
-              </div>
-              <div class="row r3">
-                <span>Vitamin D</span><span class="pill wait">To review</span>
-              </div>
-              <div class="row r4"><span>TSH</span><span class="pill wait">To review</span></div>
-            </div>
-          </div>
-        </div>
+        <figure class="feature-visual shot reveal">
+          <img
+            src="/screens/labs-detail.webp"
+            width="1176"
+            height="576"
+            alt="Tillia's blood tests: each marker's latest value, its trend and where it sits in the lab's range, with those outside the range listed first."
+            loading="lazy"
+            decoding="async"
+          />
+        </figure>
       </section>
 
       <!-- 4. MCP -->
@@ -274,64 +310,106 @@
         </div>
       </section>
 
-      <!-- 5. Household -->
-      <section id="household" class="feature">
-        <div class="feature-text reveal">
-          <p class="eyebrow">For the whole household</p>
-          <h2>One server for everyone you live with.</h2>
-          <p>
-            Invite the people at home. Every member signs in to their own space and only ever sees
-            their own records.
-          </p>
-          <ul class="ticks">
-            <li>Local accounts with invites</li>
-            <li>Or any OpenID Connect provider: Authelia, Authentik, Pocket ID, Keycloak…</li>
-            <li>Every query scoped to the person asking</li>
-          </ul>
-          <div class="links">
-            <a href="%VITE_DOCS_URL%/authentication">Learn more in the docs →</a>
-          </div>
+      <!-- 5. Built for home: what used to be two more alternating sections, as one grid. -->
+      <section id="home" class="bento-section wrap">
+        <div class="why-head reveal">
+          <p class="eyebrow">Made to run at home</p>
+          <h2>Built for a household, not a data centre.</h2>
         </div>
-        <div class="feature-visual reveal" aria-hidden="true">
-          <div class="house">
-            <div class="member m1">
-              <span class="avatar">A</span><span class="bars"><i></i><i></i><i></i></span>
+        <div class="bento">
+          <article class="card card-wide reveal">
+            <div class="card-text">
+              <h3>One server for everyone you live with</h3>
+              <p>
+                Invite the people at home. Every member signs in to their own space and only ever
+                sees their own records. Every query is scoped to the person asking.
+              </p>
+              <a class="card-link" href="%VITE_DOCS_URL%/authentication">Members &amp; sign-in →</a>
             </div>
-            <div class="member m2">
-              <span class="avatar">J</span><span class="bars"><i></i><i></i><i></i></span>
+            <div class="house" aria-hidden="true">
+              <div class="member m1">
+                <span class="avatar">A</span><span class="bars"><i></i><i></i><i></i></span>
+              </div>
+              <div class="member m2">
+                <span class="avatar">J</span><span class="bars"><i></i><i></i><i></i></span>
+              </div>
+              <div class="member m3">
+                <span class="avatar">S</span><span class="bars"><i></i><i></i><i></i></span>
+              </div>
             </div>
-            <div class="member m3">
-              <span class="avatar">S</span><span class="bars"><i></i><i></i><i></i></span>
-            </div>
-          </div>
+          </article>
+          <article class="card reveal">
+            <h3>Your sign-in, your choice</h3>
+            <p>Local accounts with invites, or any OpenID Connect provider.</p>
+            <ul class="tags" aria-label="Works with">
+              <li>Authelia</li>
+              <li>Authentik</li>
+              <li>Pocket ID</li>
+              <li>Keycloak</li>
+            </ul>
+          </article>
+          <article class="card reveal">
+            <h3>Secrets stay put</h3>
+            <p>
+              Stored credentials are encrypted with a key only you hold. Tokens and keys are kept
+              as hashes and never returned by the API.
+            </p>
+            <a class="card-link" href="%VITE_DOCS_URL%/security">Security →</a>
+          </article>
+          <article class="card reveal">
+            <h3>One container, one database</h3>
+            <p>
+              API, web app, sync scheduler and MCP server in one image, on SQLite. Configured
+              entirely by environment variables.
+            </p>
+          </article>
+          <article class="card reveal">
+            <h3>Back up one directory</h3>
+            <p>Copy <code>/data</code> and keep your key somewhere safe. That's everything.</p>
+            <a class="card-link" href="%VITE_DOCS_URL%/operations">Operations →</a>
+          </article>
+          <article class="card reveal">
+            <h3>On your phone, too</h3>
+            <p>The web app installs to your home screen like any other app. No app store.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Syncs by itself</h3>
+            <p>
+              Withings and Garmin sync every hour with no cron to set up. Change the interval, or
+              start a sync from a script with a personal key.
+            </p>
+            <a class="card-link" href="%VITE_DOCS_URL%/sync">How sync works →</a>
+          </article>
         </div>
       </section>
 
-      <!-- 6. Self-hosting -->
+      <!-- 6. Getting it running: two ways in. -->
       <section id="self-hosting" class="dark">
         <div class="feature reverse">
           <div class="feature-text reveal">
-            <p class="eyebrow">Self-hosted &amp; secure</p>
-            <h2>One container. Your hardware. Your keys.</h2>
+            <p class="eyebrow">Self-hosted in minutes</p>
+            <h2>Two ways in. Both take about five minutes.</h2>
             <p>
-              API, web app, sync scheduler and MCP server in a single image for amd64 and arm64, on
-              one SQLite database. Configured entirely by environment variables.
+              Download the compose file, add a key and an owner account, start it. Or hand the
+              job to the coding agent already on your server.
             </p>
-            <ul class="ticks">
-              <li>Stored credentials encrypted with a key only you hold</li>
-              <li>Tokens and keys kept as hashes, never returned by the API</li>
-              <li>Back up one directory and you have everything</li>
-            </ul>
+            <!-- For coding agents (Claude Code, Codex, Cursor...): setup.md walks them through it. -->
+            <div class="agent">
+              <p class="agent-label">Have your AI agent set it up</p>
+              <div class="agent-box">
+                <code id="agent-prompt">Follow https://tillia.dev/setup.md to set up Tillia on this server.</code>
+                <button type="button" class="agent-copy" data-copy="agent-prompt">Copy</button>
+              </div>
+            </div>
             <div class="links">
               <a href="%VITE_DOCS_URL%/quickstart">Quickstart →</a>
-              <a href="%VITE_DOCS_URL%/operations">Operations →</a>
-              <a href="%VITE_DOCS_URL%/security">Security →</a>
+              <a href="/setup.md">The agent's guide →</a>
             </div>
           </div>
           <div class="feature-visual reveal" aria-hidden="true">
             <div class="term">
               <div class="term-bar"><i></i><i></i><i></i></div>
-              <pre><span class="l l1"><b>$</b> cp .env.example .env</span>
+              <pre><span class="l l1"><b>$</b> curl -fsSLO …/docker-compose.yml</span>
 <span class="l l2"><b>$</b> openssl rand -hex 32  <em># ENCRYPTION_KEY</em></span>
 <span class="l l3"><b>$</b> docker compose up -d</span>
 <span class="l l4"><u>✓</u> migrations applied</span>
@@ -342,20 +420,129 @@
         </div>
       </section>
 
+      <!-- How it compares with paid services. Facts from each company's site, December 2026. -->
+      <section id="compare" class="versus wrap">
+        <div class="why-head reveal">
+          <p class="eyebrow">How it compares</p>
+          <h2>They sell tests. Tillia keeps what you already have.</h2>
+        </div>
+        <div class="versus-scroll reveal">
+          <table class="versus-table">
+            <thead>
+              <tr>
+                <th scope="col"><span class="sr-only">Feature</span></th>
+                <th scope="col" class="us">Tillia</th>
+                <th scope="col">Superpower</th>
+                <th scope="col">Function Health</th>
+                <th scope="col">Neko Health</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">What you get</th>
+                <td class="us">Your wearables, lab reports and cycle in one place</td>
+                <td>100+ biomarkers from a blood draw</td>
+                <td>160+ lab tests, twice a year</td>
+                <td>A one-hour body scan in a clinic</td>
+              </tr>
+              <tr>
+                <th scope="row">Price</th>
+                <td class="us">Free</td>
+                <td>$199 a year</td>
+                <td>$365 a year</td>
+                <td>£299 a scan</td>
+              </tr>
+              <tr>
+                <th scope="row">Where your data lives</th>
+                <td class="us">On your server</td>
+                <td>With Superpower</td>
+                <td>With Function</td>
+                <td>With Neko</td>
+              </tr>
+              <tr>
+                <th scope="row">Blood draws &amp; clinicians</th>
+                <td class="us no">No: it reads the reports you already have</td>
+                <td>Yes</td>
+                <td>Yes</td>
+                <td>Yes</td>
+              </tr>
+              <tr>
+                <th scope="row">Source code</th>
+                <td class="us">Open, AGPL-3.0</td>
+                <td>Closed</td>
+                <td>Closed</td>
+                <td>Closed</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="versus-note">
+          Prices from each company's website, December 2026. They run labs, clinics and
+          clinicians; Tillia doesn't.
+        </p>
+      </section>
+
+      <!-- Questions a visitor has before they install. -->
+      <section id="faq" class="faq wrap">
+        <div class="why-head reveal">
+          <p class="eyebrow">Questions</p>
+          <h2>Before you install.</h2>
+        </div>
+        <div class="faq-list reveal">
+          <details>
+            <summary>What do I need to run it?</summary>
+            <p>
+              Docker with the Compose plugin, on any Linux machine or VM: amd64 or arm64. A home
+              server, a NAS that runs containers or a small VPS all work.
+            </p>
+          </details>
+          <details>
+            <summary>Does my data go anywhere else?</summary>
+            <p>
+              It stays in one SQLite database on your server. Tillia talks to the services you
+              connect, to fetch your data, and to the AI model you configure for reading
+              documents. Point that at a local model and documents never leave your machine.
+            </p>
+          </details>
+          <details>
+            <summary>Is the Garmin integration official?</summary>
+            <p>
+              No. Garmin has no public API for personal use, so Tillia signs in as you through the
+              community <code>garminconnect</code> library. It can break when Garmin changes
+              things, and two-factor accounts aren't supported. Withings uses its official API.
+              <a href="%VITE_DOCS_URL%/integrations/garmin">Details →</a>
+            </p>
+          </details>
+          <details>
+            <summary>Do I need an AI model?</summary>
+            <p>
+              Only for reading documents. Without one, uploads wait until you configure an
+              OpenAI-compatible endpoint, hosted or local. Everything else works without AI.
+            </p>
+          </details>
+          <details>
+            <summary>Is it medical advice?</summary>
+            <p>
+              No. Tillia keeps and charts your records. It doesn't diagnose anything, and its cycle
+              predictions are not contraception.
+            </p>
+          </details>
+          <details>
+            <summary>What does it cost?</summary>
+            <p>
+              Nothing. It's open source under the AGPL-3.0, and there is no hosted version or paid
+              tier.
+            </p>
+          </details>
+        </div>
+      </section>
+
       <section class="cta reveal">
         <h2>Bring your health home.</h2>
         <p>About five minutes with Docker Compose.</p>
         <div class="actions">
-          <a href="%VITE_DOCS_URL%/quickstart" class="btn btn-dark btn-lg">Get started →</a>
+          <a href="%VITE_DOCS_URL%/quickstart" class="btn btn-accent btn-lg">Get started →</a>
           <a href="%VITE_GITHUB_URL%" class="btn btn-light btn-lg">View on GitHub</a>
-        </div>
-        <!-- For coding agents (Claude Code, Codex, Cursor...): setup.md walks them through it. -->
-        <div class="agent">
-          <p class="agent-label">Or have your AI agent set it up</p>
-          <div class="agent-box">
-            <code id="agent-prompt">Follow https://tillia.dev/setup.md to set up Tillia on this server.</code>
-            <button type="button" class="agent-copy" data-copy="agent-prompt">Copy</button>
-          </div>
         </div>
       </section>
 
