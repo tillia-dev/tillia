@@ -97,8 +97,10 @@ doesn't do.
   (what agents follow to install Tillia), `sites/landing/public/llms.txt`,
   the landing page copy if it states the fact, `.env.example` and `README.md`.
   Grep for the old value before committing.
-- **Docs** (docs.tillia.dev): Mintlify deploys `sites/docs` from `main` on
-  every push. Pushing is deploying; there is no other step.
+- **Docs** (tillia.dev/docs): Mintlify deploys `sites/docs` from `main` on
+  every push. Pushing is deploying; there is no other step. The landing
+  Worker (`sites/landing/worker/index.ts`) proxies `/docs*` to Mintlify and
+  redirects `docs.tillia.dev`; Mintlify's "Host at /docs" setting must stay on.
 - **Landing** (tillia.dev): Cloudflare Worker `tillia-landing` on the "Tillia"
   account. After pushing: `cd sites/landing && bun run build && npx wrangler
   deploy`, then check the live page. Its links come from `sites/landing/.env`

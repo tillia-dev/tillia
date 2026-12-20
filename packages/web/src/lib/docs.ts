@@ -7,7 +7,7 @@
  * extension (sites/docs/integrations/garmin.mdx is /integrations/garmin),
  * so a page's URL is DOCS_URL/<page>.
  */
-export const DOCS_URL = "https://docs.tillia.dev";
+export const DOCS_URL = "https://tillia.dev/docs";
 
 /** The pages the app links to: each is a page in sites/docs/docs.json. */
 export type DocsPage =

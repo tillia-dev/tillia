@@ -4,9 +4,9 @@
 	"name": "Tillia",
 	"description": "Self-hosted health and training data: Withings, Garmin, WHOOP, cycle tracking, lab results and an MCP server.",
 	"colors": {
-		"primary": "#8047e1",
-		"light": "#a37aff",
-		"dark": "#8047e1"
+		"primary": "#2d5a3c",
+		"light": "#7fb88f",
+		"dark": "#2d5a3c"
 	},
 	"logo": {
 		"light": "/logo/tillia.svg",

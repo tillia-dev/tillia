@@ -74,5 +74,5 @@ Out of scope, or limited:
 - Uploaded documents are served sandboxed (`Content-Security-Policy: sandbox`,
   `nosniff`). The image runs as an unprivileged user.
 
-Details: the [security page](https://docs.tillia.dev/security)
+Details: the [security page](https://tillia.dev/docs/security)
 of the documentation (`sites/docs/security.mdx`).

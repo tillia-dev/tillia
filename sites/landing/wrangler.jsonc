@@ -1,8 +1,18 @@
 // Static site on Cloudflare Workers: `bun run build && npx wrangler deploy`.
+// worker/index.ts serves /docs (proxied to Mintlify) and redirects
+// docs.tillia.dev; everything else is the static build.
 {
   "name": "tillia-landing",
   "account_id": "a7dc6e6fc5de6bbf7e2208ae248c5d2a",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist" },
-  "routes": [{ "pattern": "tillia.dev", "custom_domain": true }]
+  "main": "./worker/index.ts",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/docs", "/docs/*"]
+  },
+  "routes": [
+    { "pattern": "tillia.dev", "custom_domain": true },
+    { "pattern": "docs.tillia.dev", "custom_domain": true }
+  ]
 }

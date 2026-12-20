@@ -58,7 +58,7 @@ docker compose up -d
 Open http://localhost:3000 and sign in. To use an OpenID Connect provider
 instead of local accounts, put Tillia behind a reverse proxy with TLS, or
 connect Withings, Garmin, document reading and MCP clients, see the
-[documentation](https://docs.tillia.dev).
+[documentation](https://tillia.dev/docs).
 
 ## Screenshots
 
@@ -66,7 +66,7 @@ TODO: add screenshots once the UI is final.
 
 ## Documentation
 
-https://docs.tillia.dev (source in [`sites/docs`](sites/docs)):
+https://tillia.dev/docs (source in [`sites/docs`](sites/docs)):
 quickstart, configuration, authentication, integrations, MCP, operations and
 security.
 

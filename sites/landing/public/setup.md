@@ -1,6 +1,6 @@
 # Set up Tillia
 
-> Instructions for an AI agent installing Tillia, a self-hosted health data app, on a server for a human. Follow the steps in order. Each one ends with a check: don't move on until it passes. Full documentation: https://docs.tillia.dev (every page is also available as Markdown at `<page>.md`, index at https://docs.tillia.dev/llms.txt).
+> Instructions for an AI agent installing Tillia, a self-hosted health data app, on a server for a human. Follow the steps in order. Each one ends with a check: don't move on until it passes. Full documentation: https://tillia.dev/docs (every page is also available as Markdown at `<page>.md`, index at https://tillia.dev/docs/llms.txt).
 
 Tillia is one Docker container (web app, API, sync scheduler, MCP server and an unofficial Garmin service) with one SQLite database on a volume. It is configured entirely by environment variables in a `.env` file. License: AGPL-3.0. Source: https://github.com/tillia-dev/tillia
 
@@ -115,7 +115,7 @@ health.example.com {
 }
 ```
 
-If the proxy runs in Docker on the same network, use `tillia:3000` instead of `localhost:3000`. For Traefik and nginx, see https://docs.tillia.dev/operations.md
+If the proxy runs in Docker on the same network, use `tillia:3000` instead of `localhost:3000`. For Traefik and nginx, see https://tillia.dev/docs/operations.md
 
 Check: `curl -fsS https://<domain>/health` answers from another machine, and the sign-in page loads at `https://<domain>`.
 
@@ -125,15 +125,15 @@ Once a proxy is in front, stop publishing port 3000 on all interfaces: in `docke
 
 Each needs a line or two in `.env`, then `docker compose up -d`.
 
-- **Withings**: `WITHINGS_CLIENT_ID` and `WITHINGS_CLIENT_SECRET` from https://developer.withings.com, with the callback `<ORIGIN>/api/withings/callback` registered there. https://docs.tillia.dev/integrations/withings.md
-- **Garmin (unofficial)**: on by default, each member signs in with their own Garmin account. `TILLIA_GARMIN=off` disables it. https://docs.tillia.dev/integrations/garmin.md
-- **WHOOP / NOOP**: nothing to configure; members upload an export. https://docs.tillia.dev/integrations/whoop.md
-- **Reading lab reports**: `AI_BASE_URL`, `AI_TOKEN` and optionally `AI_MODEL`, for any OpenAI-compatible endpoint that accepts images and PDFs. Uploaded documents are sent there. https://docs.tillia.dev/features/documents.md
-- **MCP for AI assistants**: nothing to configure. Add `<ORIGIN>/mcp` as a remote MCP server in the client; it signs in with OAuth. The address must be reachable from where the client runs. https://docs.tillia.dev/features/mcp.md
+- **Withings**: `WITHINGS_CLIENT_ID` and `WITHINGS_CLIENT_SECRET` from https://developer.withings.com, with the callback `<ORIGIN>/api/withings/callback` registered there. https://tillia.dev/docs/integrations/withings.md
+- **Garmin (unofficial)**: on by default, each member signs in with their own Garmin account. `TILLIA_GARMIN=off` disables it. https://tillia.dev/docs/integrations/garmin.md
+- **WHOOP / NOOP**: nothing to configure; members upload an export. https://tillia.dev/docs/integrations/whoop.md
+- **Reading lab reports**: `AI_BASE_URL`, `AI_TOKEN` and optionally `AI_MODEL`, for any OpenAI-compatible endpoint that accepts images and PDFs. Uploaded documents are sent there. https://tillia.dev/docs/features/documents.md
+- **MCP for AI assistants**: nothing to configure. Add `<ORIGIN>/mcp` as a remote MCP server in the client; it signs in with OAuth. The address must be reachable from where the client runs. https://tillia.dev/docs/features/mcp.md
 
 ## Operating it
 
 - **Data**: everything is in the `tillia-data` volume (`/data`: the database, uploaded documents, Garmin sessions). Back up that volume and `.env`.
 - **Update**: `docker compose pull && docker compose up -d`. Migrations run at start; back up the volume first.
 - **Logs**: `docker compose logs -f tillia`.
-- More: https://docs.tillia.dev/operations.md and https://docs.tillia.dev/configuration.md (every variable).
+- More: https://tillia.dev/docs/operations.md and https://tillia.dev/docs/configuration.md (every variable).

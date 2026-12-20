@@ -7,16 +7,16 @@ Integrations: Withings (official API), Garmin Connect (unofficial), WHOOP and NO
 ## Set up
 
 - [Agent setup guide](https://tillia.dev/setup.md): step-by-step instructions for an AI agent installing Tillia on a server, with the questions to ask and a check after each step
-- [Quickstart](https://docs.tillia.dev/quickstart.md): Docker Compose install for a human, about five minutes
-- [Configuration](https://docs.tillia.dev/configuration.md): every environment variable
+- [Quickstart](https://tillia.dev/docs/quickstart.md): Docker Compose install for a human, about five minutes
+- [Configuration](https://tillia.dev/docs/configuration.md): every environment variable
 
 ## Docs
 
-- [Full documentation index](https://docs.tillia.dev/llms.txt): every docs page, as Markdown
-- [Authentication](https://docs.tillia.dev/authentication.md): local accounts or OpenID Connect
-- [Operations](https://docs.tillia.dev/operations.md): data layout, backups, upgrades, reverse proxies
-- [MCP](https://docs.tillia.dev/features/mcp.md): connecting Claude and other MCP clients, with OAuth
-- [Security](https://docs.tillia.dev/security.md): what is encrypted and hashed, reporting vulnerabilities
+- [Full documentation index](https://tillia.dev/docs/llms.txt): every docs page, as Markdown
+- [Authentication](https://tillia.dev/docs/authentication.md): local accounts or OpenID Connect
+- [Operations](https://tillia.dev/docs/operations.md): data layout, backups, upgrades, reverse proxies
+- [MCP](https://tillia.dev/docs/features/mcp.md): connecting Claude and other MCP clients, with OAuth
+- [Security](https://tillia.dev/docs/security.md): what is encrypted and hashed, reporting vulnerabilities
 
 ## Source
 
