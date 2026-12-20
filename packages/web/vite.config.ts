@@ -59,11 +59,23 @@ const config = defineConfig(({ mode }) => ({
 				scope: "/",
 				display: "standalone",
 				lang: "en",
+				dir: "ltr",
+				categories: ["health", "fitness", "lifestyle"],
 				theme_color: "#fafafa",
 				background_color: "#fafafa",
 				icons: [
-					{ src: "/icon-192.png", sizes: "192x192", type: "image/png" },
-					{ src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+					{
+						src: "/icon-192.png",
+						sizes: "192x192",
+						type: "image/png",
+						purpose: "any",
+					},
+					{
+						src: "/icon-512.png",
+						sizes: "512x512",
+						type: "image/png",
+						purpose: "any",
+					},
 					{
 						src: "/icon-512-maskable.png",
 						sizes: "512x512",
@@ -71,8 +83,27 @@ const config = defineConfig(({ mode }) => ({
 						purpose: "maskable",
 					},
 				],
+				// Chrome shows these in its install dialog.
+				screenshots: [
+					{
+						src: "/screenshots/dashboard-wide.webp",
+						sizes: "1440x900",
+						type: "image/webp",
+						form_factor: "wide",
+						label: "The dashboard",
+					},
+					{
+						src: "/screenshots/dashboard-narrow.webp",
+						sizes: "702x1519",
+						type: "image/webp",
+						form_factor: "narrow",
+						label: "The dashboard on a phone",
+					},
+				],
 			},
 			workbox: {
+				// The fonts too, so the app keeps its type offline.
+				globPatterns: ["**/*.{js,css,html,woff2}"],
 				// Only the built app is precached; these are the server's and
 				// always go to the network, never to index.html.
 				navigateFallbackDenylist: [
