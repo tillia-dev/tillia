@@ -1,0 +1,52 @@
+{
+	"name": "@tillia/web",
+	"private": true,
+	"license": "AGPL-3.0-only",
+	"type": "module",
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"check": "biome check .",
+		"typecheck": "tsc --noEmit",
+		"test": "bun test --pass-with-no-tests",
+		"preview": "vite preview"
+	},
+	"dependencies": {
+		"@base-ui/react": "catalog:",
+		"@tanstack/react-devtools": "catalog:",
+		"@tanstack/react-form": "catalog:",
+		"@tanstack/react-query": "catalog:",
+		"@tanstack/react-router": "catalog:",
+		"@tanstack/react-router-devtools": "catalog:",
+		"class-variance-authority": "catalog:",
+		"cn": "catalog:",
+		"date-fns": "catalog:",
+		"embla-carousel-react": "catalog:",
+		"hono": "catalog:",
+		"leaflet": "catalog:",
+		"lucide-react": "catalog:",
+		"react": "catalog:",
+		"react-day-picker": "catalog:",
+		"react-dom": "catalog:",
+		"react-leaflet": "catalog:",
+		"recharts": "catalog:",
+		"shadcn": "catalog:",
+		"tw-animate-css": "catalog:"
+	},
+	"devDependencies": {
+		"@tailwindcss/vite": "catalog:",
+		"@tanstack/devtools-vite": "catalog:",
+		"@tanstack/router-plugin": "catalog:",
+		"@tillia/api": "workspace:*",
+		"@types/bun": "catalog:",
+		"@types/leaflet": "catalog:",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"@vitejs/plugin-react": "catalog:",
+		"tailwindcss": "catalog:",
+		"vite": "catalog:",
+		"vite-plugin-pwa": "catalog:",
+		"vite-tsconfig-paths": "catalog:"
+	}
+}

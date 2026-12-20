@@ -1,0 +1,2 @@
+# Lint tools for the garmin service, CI only (not in the image).
+ruff==0.15.17

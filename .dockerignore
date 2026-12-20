@@ -1,0 +1,25 @@
+**/node_modules
+**/dist
+**/dev-dist
+.git
+.github
+**/.env*
+**/*.db
+**/*.db-*
+**/*.sqlite
+**/*.sqlite-*
+data
+**/__pycache__
+**/.venv
+**/venv
+packages/garmin/.garminconnect
+**/.tanstack
+**/.cache
+**/*.log
+.DS_Store
+Dockerfile
+docker-compose.yml
+# The public sites never go in the image; their manifests do, because
+# `bun install --frozen-lockfile` needs every workspace's package.json.
+sites/**
+!sites/*/package.json

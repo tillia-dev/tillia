@@ -1,0 +1,18 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"include": ["**/*.ts", "**/*.tsx"],
+	"compilerOptions": {
+		// ESNext, as the API's own tsconfig: its source is checked here too (see
+		// `types`).
+		"lib": ["ESNext", "DOM", "DOM.Iterable"],
+		// bun: the API's source is type-checked here too, through the AppType
+		// import the hono client is built from.
+		"types": ["vite/client", "bun"],
+		"jsx": "react-jsx",
+		"allowImportingTsExtensions": true,
+		"noEmit": true,
+		"paths": {
+			"@/*": ["./src/*"]
+		}
+	}
+}

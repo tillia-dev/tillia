@@ -1,0 +1,64 @@
+---
+title: WHOOP
+description: Import daily metrics and sleep from a WHOOP data export, from WHOOP's own app or from NOOP.
+---
+
+WHOOP has no API for personal use that Tillia connects to. Instead, a member uploads the data export WHOOP's app makes, or the same format exported by [NOOP](https://github.com/ryanbr/noop). There is nothing for whoever runs Tillia to set up.
+
+## Get the export
+
+- **WHOOP app**: in App Settings, open Data Export and request an export. WHOOP emails a link to a zip (`my_whoop_data_….zip`).
+- **NOOP**: Settings, Backup & restore, Export CSV. It saves a zip in WHOOP's format.
+
+Upload the zip as it is, in Tillia's Profile: Available Integrations, WHOOP, Import. The file can be up to 10 MB. The first import adds WHOOP to the member's connected integrations.
+
+Only English-language WHOOP exports can be read: an export from a WHOOP app set to another language has translated file names and columns, and is refused.
+
+## Import from a script
+
+The same upload takes a member's personal key, from Profile:
+
+```sh
+curl -H "Authorization: Bearer tillia_sk_…" \
+  -F "file=@my_whoop_data.zip" \
+  https://tillia.example.com/api/import/whoop
+```
+
+The answer sums up what came in: days and sleeps imported, the date range, and the rows left out with the reason for each.
+
+## What is imported
+
+From `physiological_cycles.csv`, one day per WHOOP cycle:
+
+| WHOOP column | Tillia type | Unit |
+| --- | --- | --- |
+| Recovery score % | `recovery_score` | % |
+| Day Strain | `strain` | WHOOP's 0–21 scale |
+| Resting heart rate (bpm) | `resting_heart_rate` | bpm |
+| Heart rate variability (ms) | `hrv_last_night_avg` | ms (RMSSD, like Garmin's) |
+| Skin temp (celsius) | `skin_temp` | °C (a Fahrenheit export is converted) |
+| Skin temp (celsius), in a NOOP export | `skin_temp_deviation` | °C from the wearer's baseline |
+| Blood oxygen % | `sleep_spo2_avg` | % |
+| Respiratory rate (rpm) | `sleep_respiration_avg` | breaths per minute |
+| Asleep, light, deep (SWS), REM and awake duration (min) | `sleep_total_hours`, `sleep_light_hours`, `sleep_deep_hours`, `sleep_rem_hours`, `sleep_awake_hours` | hours |
+| Sleep efficiency % | `sleep_efficiency` | % |
+| Energy burned (cal) | `calories_total` | kcal |
+| Max HR, Average HR (bpm) | `heart_rate_max`, `heart_rate_avg` | bpm |
+
+From `sleeps.csv`, each main sleep becomes a night on the Sleep page, with its bedtime, wake time and minutes in each stage.
+
+A WHOOP cycle runs from one sleep onset to the next, so its recovery and strain are stored on the **day you woke up**, in the timezone WHOOP recorded for that cycle. Nights are keyed the same way, as Garmin's are. NOOP states the day itself, and is followed.
+
+## What isn't
+
+- **Sleep stage timeline**: the export has only each sleep's minutes per stage, not when each stage happened. Nights from WHOOP show their totals and their bedtime to wake time, without a hypnogram.
+- **Naps**: only main sleeps are nights; naps are counted as skipped.
+- **Workouts** (`workouts.csv`) and the **journal** (`journal_entries.csv`).
+- WHOOP's sleep performance, need, debt and consistency.
+- A night a Garmin sync already stored for the same day keeps Garmin's copy, which has the timeline.
+
+## Importing again
+
+Importing the same export again, or a newer one that overlaps it, is safe: each day and night is updated in place, never duplicated. An upload is stored whole or not at all: a file that isn't a WHOOP-format zip is refused and changes nothing.
+
+Removing WHOOP from Profile deletes everything it imported.

@@ -1,0 +1,19 @@
+# One container: the web app, API, MCP, the periodic sync and the Garmin
+# service. Settings are in .env (see .env.example); data is in the
+# `tillia-data` volume (the database, uploaded documents, Garmin sessions).
+#
+#   cp .env.example .env   # then fill it in
+#   docker compose up -d
+services:
+  tillia:
+    build: .
+    image: tillia
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "3000:3000"
+    volumes:
+      - tillia-data:/data
+
+volumes:
+  tillia-data:

@@ -1,0 +1,61 @@
+---
+title: Cycle tracking
+description: Log periods, waking temperature, cervical mucus and LH tests, and see ovulation and predictions worked out from your own history.
+---
+
+Members log their cycle by hand, day by day. Tillia works out where each cycle starts, when ovulation happened and what is likely next, from that member's own logs and, when a wearable provides them, their overnight resting heart rate and HRV.
+
+<Warning>
+These are estimates from your own history. They are not medical advice, and not a method of contraception or of planning a pregnancy. The app and the MCP tools say so too.
+</Warning>
+
+The **Cycle** tab shows for members whose profile sex is female. Set it on the Profile page; until it is set, the tab is hidden. Nothing about cycles is synced from an integration: every day is logged in Tillia, from the Cycle tab or through the [MCP server](/features/mcp).
+
+## What you log
+
+Each day can hold any of these. Logging one field leaves the others alone, so a temperature in the morning and the flow later in the day end up on the same day. Clearing every field removes the day.
+
+| Field | Values |
+| --- | --- |
+| Temperature | Oral temperature taken on waking, before getting up, in °C (34–42). |
+| Flow | none, spotting, light, medium, heavy |
+| Cervical mucus | dry, sticky, creamy, watery, egg-white |
+| LH test | negative, positive |
+| Notes | Free text, up to 1,000 characters. |
+
+## Cycles and periods
+
+- A **cycle starts** on the first day of light, medium or heavy flow after more than a week without any. Spotting never starts a cycle.
+- The **period** is the bleeding days from that start, allowing a single day's gap.
+- A cycle's **length** runs from its start to the next one's. The current cycle has no length yet.
+
+## How ovulation is detected
+
+Each cycle gets at most one ovulation date, from the most reliable signal it has, in this order:
+
+1. **A positive LH test.** Ovulation is the day after the first positive test in the cycle, give or take a day.
+2. **The temperature shift.** After ovulation, waking temperature rises and stays up. Tillia uses the **3-over-6 rule**: three temperatures in a row above the highest of the six before them (the *coverline*), the third at least 0.2 °C above it. Ovulation is the day before the first of the three, give or take a day. The chart on the Cycle tab draws the coverline.
+3. **A resting-heart-rate shift**, when Garmin or WHOOP provide nightly resting heart rate. Tillia looks for a step up in the cycle's nights: the split into a lower and a higher stretch that fits best, with the higher stretch at least 1 bpm up, clearly larger than the night-to-night noise, and starting on cycle day 8 or later. It needs 5 nights before the step and 5 after (4 after for the current cycle). Ovulation is the day before the first high night. If HRV falls over the same split, the shift counts as corroborated and the margin is 2 days either side; without that, 3.
+
+Only logged days count: temperatures you skipped are left out, not guessed. Other signals within 2 days of the chosen date are listed as agreeing, including the last egg-white mucus day. Mucus is never used on its own to set the date. The Cycle tab says what the date is based on, for example "From your temperature shift, confirmed by your LH test."
+
+## Predictions
+
+Two averages come from your history:
+
+- **Cycle length**: the mean of your last 6 complete cycles, or 28 days until you have one.
+- **Luteal phase**: the days from ovulation to the end of the cycle, averaged over your last 6 complete cycles with a detected ovulation, or 14 days until you have one.
+
+For the current cycle:
+
+- **Next period**: if ovulation has been detected, ovulation plus the luteal phase plus one day. Otherwise, the cycle start plus your average length.
+- **Ovulation**: the detected date, or else the predicted next period minus the luteal phase and one day.
+- **Fertile window**: the 5 days before that ovulation date, the day itself and the day after.
+
+Detecting ovulation updates the predictions for the rest of the cycle, so they get firmer after the shift. The less you log, and the less regular your cycles are, the rougher the estimates.
+
+## Elsewhere in Tillia
+
+- The **illness flag** (resting heart rate up, HRV down, breathing rate up) allows for a cycle's own resting-heart-rate rise after ovulation, so the luteal phase isn't mistaken for getting ill.
+- Through MCP, an assistant can log days (`log_cycle_day`), read your cycles and predictions (`cycle_overview`) and remove a day (`delete_cycle_day`). See [MCP](/features/mcp).
+- Cycle days are scoped to the member who logged them, like all member data: other members can't read them through the app, the API or MCP.

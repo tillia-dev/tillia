@@ -1,0 +1,40 @@
+---
+title: Withings
+description: Register a Withings developer app so members can connect their Withings account.
+---
+
+Tillia reads weight and body composition (fat, muscle and bone mass, hydration, visceral fat and similar) from Withings' official public API. Each member connects their own Withings account; the instance needs one Withings developer app.
+
+Until `WITHINGS_CLIENT_ID` and `WITHINGS_CLIENT_SECRET` are set, the app shows Withings as not set up and links to this page.
+
+## Register an app
+
+1. Sign in at [developer.withings.com](https://developer.withings.com) and open the developer dashboard.
+2. Create an application for the **public API** (OAuth 2.0).
+3. Set the **callback URL** to:
+
+   ```text
+   https://tillia.example.com/api/withings/callback
+   ```
+
+   That is `<ORIGIN>/api/withings/callback`. It must match exactly, scheme included.
+4. Copy the app's **client ID** and **client secret**.
+
+## Configure Tillia
+
+```sh
+WITHINGS_CLIENT_ID=...
+WITHINGS_CLIENT_SECRET=...
+# Only if the callback URL you registered isn't <ORIGIN>/api/withings/callback,
+# e.g. another host that proxies to Tillia:
+# WITHINGS_REDIRECT_URI=https://other.example.com/api/withings/callback
+```
+
+Restart the container. Members can now connect Withings from the app.
+
+## How it works
+
+- Connecting sends the member to Withings to sign in and allow access (scope `user.metrics`), then back to the callback URL.
+- The callback needs no Tillia session: the OAuth `state` is signed with `ENCRYPTION_KEY` and names the member who started the connection. It is valid for 10 minutes, to leave time for Withings' own two-factor step.
+- Withings' tokens are stored encrypted (AES-256-GCM) and refreshed as needed. They are never returned by the API.
+- Measurements sync with the other integrations: see [Sync](/sync).

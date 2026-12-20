@@ -1,0 +1,41 @@
+# The docs (sites/docs) are a Mintlify site: Mintlify's GitHub app builds and
+# deploys them from main, so nothing here deploys. Pull requests and pushes
+# that change them are checked: docs.json and every page parse, and no
+# internal link is broken.
+name: Docs
+
+on:
+  pull_request:
+    paths:
+      - sites/docs/**
+      - .github/workflows/docs.yml
+  push:
+    branches: [main]
+    paths:
+      - sites/docs/**
+      - .github/workflows/docs.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: sites/docs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: npx --yes mint@4.3.202 validate
+      - run: npx --yes mint@4.3.202 broken-links

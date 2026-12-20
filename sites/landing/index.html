@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Tillia brings your sleep, training, cycle and lab results into one place you run yourself."
+    />
+    <title>Tillia: your health, on home ground</title>
+    <!-- Self-hosted fonts, preloaded so the first paint already uses them. -->
+    <link rel="preload" href="/fonts/crimson-text-600-v1.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/dm-sans-v1.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      document.documentElement.classList.add("js");
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <section class="hero">
+      <div class="hero-bg" aria-hidden="true">
+        <picture>
+          <source
+            type="image/avif"
+            srcset="/hero/meadow-960.avif 960w, /hero/meadow-1672.avif 1672w"
+            sizes="100vw"
+          />
+          <source
+            type="image/webp"
+            srcset="/hero/meadow-960.webp 960w, /hero/meadow-1672.webp 1672w"
+            sizes="100vw"
+          />
+          <img class="hero-img" src="/hero/meadow-1280.jpg" alt="" fetchpriority="high" />
+        </picture>
+      </div>
+      <nav class="nav">
+        <a href="/" class="brand">
+          <svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28">
+            <rect x="1" y="1" width="12" height="12" rx="3" fill="#15301f" />
+            <rect x="15" y="1" width="12" height="12" rx="3" fill="#2d5a3c" />
+            <rect x="1" y="15" width="12" height="12" rx="3" fill="#2d5a3c" />
+            <rect x="15" y="15" width="12" height="12" rx="6" fill="#15301f" />
+          </svg>
+          Tillia
+        </a>
+        <div class="nav-links">
+          <a href="#devices">Features</a>
+          <a href="#self-hosting">Self-hosting</a>
+          <a href="%VITE_DOCS_URL%">Docs</a>
+          <a href="%VITE_GITHUB_URL%">GitHub</a>
+        </div>
+        <a href="%VITE_DOCS_URL%/quickstart" class="btn btn-dark">Get started</a>
+        <!-- Phones: the links fold into a menu. -->
+        <details class="menu">
+          <summary aria-label="Menu"><i></i><i></i></summary>
+          <div class="menu-panel">
+            <a href="#devices">Features</a>
+            <a href="#self-hosting">Self-hosting</a>
+            <a href="%VITE_DOCS_URL%">Docs</a>
+            <a href="%VITE_GITHUB_URL%">GitHub</a>
+          </div>
+        </details>
+      </nav>
+      <div class="hero-copy">
+        <h1>Your health,<br />on home ground.</h1>
+        <p>
+          Tillia brings your sleep, training, cycle and lab results into one place you run
+          yourself, and lets your AI assistant read it only when you say so.
+        </p>
+        <div class="actions">
+          <a href="%VITE_DOCS_URL%/quickstart" class="btn btn-dark btn-lg">Deploy with Docker →</a>
+          <a href="#devices" class="btn btn-light btn-lg">See what it does</a>
+        </div>
+      </div>
+    </section>
+
+    <main class="over-hero">
+      <!-- 1. Devices -->
+      <section id="devices" class="feature">
+        <div class="feature-text reveal">
+          <p class="eyebrow">Wearables &amp; scales</p>
+          <h2>Every device you own, in one field.</h2>
+          <p>
+            Tillia pulls from the services you already use and keeps a copy on your own server,
+            synced on a schedule you choose.
+          </p>
+          <ul class="ticks">
+            <li><strong>Garmin</strong>: sleep, resting heart rate, HRV, activities with routes</li>
+            <li><strong>Withings</strong>: weight and body composition, via the official API</li>
+            <li><strong>WHOOP</strong>: recovery, strain and sleep, imported from an export</li>
+          </ul>
+          <div class="links">
+            <a href="%VITE_DOCS_URL%/integrations/garmin">Garmin docs →</a>
+            <a href="%VITE_DOCS_URL%/integrations/withings">Withings docs →</a>
+            <a href="%VITE_DOCS_URL%/integrations/whoop">WHOOP docs →</a>
+            <a href="%VITE_DOCS_URL%/sync">How sync works →</a>
+          </div>
+        </div>
+        <div class="feature-visual reveal" aria-hidden="true">
+          <div class="flow">
+            <div class="sources">
+              <span class="chip">Garmin</span>
+              <span class="chip">Withings</span>
+              <span class="chip">WHOOP</span>
+            </div>
+            <div class="wires">
+              <span class="wire"><i></i></span>
+              <span class="wire"><i></i></span>
+              <span class="wire"><i></i></span>
+            </div>
+            <div class="stack">
+              <span class="tile t1">Sleep</span>
+              <span class="tile t2">HRV</span>
+              <span class="tile t3">Resting HR</span>
+              <span class="tile t4">Weight</span>
+              <span class="tile t5">Activities</span>
+              <span class="tile t6">Recovery</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Cycle -->
+      <section id="cycle" class="feature reverse">
+        <div class="feature-text reveal">
+          <p class="eyebrow">Cycle tracking</p>
+          <h2>Your cycle, read from your own temperature.</h2>
+          <p>
+            Log your period, waking temperature, cervical mucus and LH tests. Tillia finds the
+            temperature shift, marks ovulation and predicts what comes next.
+          </p>
+          <ul class="ticks">
+            <li>One entry a morning, or log it through your AI assistant</li>
+            <li>Past cycles and predictions side by side</li>
+            <li>A record for you, not medical advice or contraception</li>
+          </ul>
+          <div class="links">
+            <a href="%VITE_DOCS_URL%/features/cycle">Learn more in the docs →</a>
+          </div>
+        </div>
+        <div class="feature-visual reveal" aria-hidden="true">
+          <div class="panel">
+            <div class="panel-head">
+              <span>Waking temperature</span><span class="pill ok">Shift detected</span>
+            </div>
+            <svg class="chart" viewBox="0 0 400 180">
+              <rect x="0" y="0" width="64" height="180" class="period" />
+              <line x1="0" y1="110" x2="400" y2="110" class="coverline" />
+              <polyline
+                class="temp"
+                points="10,130 36,122 62,134 88,126 114,138 140,128 166,132 192,140 218,96 244,78 270,70 296,74 322,66 348,72 374,68"
+              />
+              <circle cx="192" cy="140" r="7" class="ov" />
+            </svg>
+            <div class="legend">
+              <span><i class="sw period-sw"></i>Period</span>
+              <span><i class="sw ov-sw"></i>Ovulation</span>
+              <span><i class="sw line-sw"></i>Coverline</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Documents -->
+      <section id="documents" class="feature">
+        <div class="feature-text reveal">
+          <p class="eyebrow">Lab results &amp; documents</p>
+          <h2>Drop in a lab report. Get your results back as data.</h2>
+          <p>
+            Upload lab reports, prescriptions, letters and vaccination records. A model you choose,
+            hosted or local, reads each one, and you review every result before it counts.
+          </p>
+          <ul class="ticks">
+            <li>Any OpenAI-compatible model, including one on your own machine</li>
+            <li>Each blood test marker tracked over time, with its reference range</li>
+            <li>Nothing is accepted until you say so</li>
+          </ul>
+          <div class="links">
+            <a href="%VITE_DOCS_URL%/features/documents">Learn more in the docs →</a>
+          </div>
+        </div>
+        <div class="feature-visual reveal" aria-hidden="true">
+          <div class="doc">
+            <div class="paper">
+              <span class="scan"></span>
+              <b>Lab report.pdf</b>
+              <span class="ln w90"></span><span class="ln w70"></span><span class="ln w80"></span>
+              <span class="ln w60"></span><span class="ln w90"></span><span class="ln w50"></span>
+            </div>
+            <div class="results">
+              <div class="row r1"><span>Ferritin</span><span class="pill ok">Accepted</span></div>
+              <div class="row r2">
+                <span>Haemoglobin</span><span class="pill ok">Accepted</span>
+              </div>
+              <div class="row r3">
+                <span>Vitamin D</span><span class="pill wait">To review</span>
+              </div>
+              <div class="row r4"><span>TSH</span><span class="pill wait">To review</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. MCP -->
+      <section id="mcp" class="feature reverse">
+        <div class="feature-text reveal">
+          <p class="eyebrow">Your AI, invited in</p>
+          <h2>Ask Claude about the whole picture.</h2>
+          <p>
+            Tillia runs an OAuth-protected MCP server. Connect Claude or any MCP client and it
+            reads your data as you: nobody else's, and never a stored password or token.
+          </p>
+          <ul class="ticks">
+            <li>Sleep, recovery, activities, body metrics, cycle and lab results</li>
+            <li>Log a cycle day just by saying it</li>
+            <li>Personal keys for your own scripts</li>
+          </ul>
+          <div class="links">
+            <a href="%VITE_DOCS_URL%/features/mcp">Learn more in the docs →</a>
+          </div>
+        </div>
+        <div class="feature-visual reveal" aria-hidden="true">
+          <div class="chat">
+            <p class="bubble me">How did I sleep in the weeks I ran the most?</p>
+            <p class="tool"><span>recovery</span><span>list_activities</span></p>
+            <p class="typing"><i></i><i></i><i></i></p>
+            <p class="bubble ai">
+              Here are your three biggest running weeks, next to your sleep and HRV for the same
+              nights…
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Household -->
+      <section id="household" class="feature">
+        <div class="feature-text reveal">
+          <p class="eyebrow">For the whole household</p>
+          <h2>One server for everyone you live with.</h2>
+          <p>
+            Invite the people at home. Every member signs in to their own space and only ever sees
+            their own records.
+          </p>
+          <ul class="ticks">
+            <li>Local accounts with invites</li>
+            <li>Or any OpenID Connect provider: Authelia, Authentik, Pocket ID, Keycloak…</li>
+            <li>Every query scoped to the person asking</li>
+          </ul>
+          <div class="links">
+            <a href="%VITE_DOCS_URL%/authentication">Learn more in the docs →</a>
+          </div>
+        </div>
+        <div class="feature-visual reveal" aria-hidden="true">
+          <div class="house">
+            <div class="member m1">
+              <span class="avatar">A</span><span class="bars"><i></i><i></i><i></i></span>
+            </div>
+            <div class="member m2">
+              <span class="avatar">J</span><span class="bars"><i></i><i></i><i></i></span>
+            </div>
+            <div class="member m3">
+              <span class="avatar">S</span><span class="bars"><i></i><i></i><i></i></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Self-hosting -->
+      <section id="self-hosting" class="dark">
+        <div class="feature reverse">
+          <div class="feature-text reveal">
+            <p class="eyebrow">Self-hosted &amp; secure</p>
+            <h2>One container. Your hardware. Your keys.</h2>
+            <p>
+              API, web app, sync scheduler and MCP server in a single image for amd64 and arm64, on
+              one SQLite database. Configured entirely by environment variables.
+            </p>
+            <ul class="ticks">
+              <li>Stored credentials encrypted with a key only you hold</li>
+              <li>Tokens and keys kept as hashes, never returned by the API</li>
+              <li>Back up one directory and you have everything</li>
+            </ul>
+            <div class="links">
+              <a href="%VITE_DOCS_URL%/quickstart">Quickstart →</a>
+              <a href="%VITE_DOCS_URL%/operations">Operations →</a>
+              <a href="%VITE_DOCS_URL%/security">Security →</a>
+            </div>
+          </div>
+          <div class="feature-visual reveal" aria-hidden="true">
+            <div class="term">
+              <div class="term-bar"><i></i><i></i><i></i></div>
+              <pre><span class="l l1"><b>$</b> cp .env.example .env</span>
+<span class="l l2"><b>$</b> openssl rand -hex 32  <em># ENCRYPTION_KEY</em></span>
+<span class="l l3"><b>$</b> docker compose up -d</span>
+<span class="l l4"><u>✓</u> migrations applied</span>
+<span class="l l5"><u>✓</u> sync scheduler started</span>
+<span class="l l6"><u>✓</u> listening on :3010</span></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="cta reveal">
+        <h2>Bring your health home.</h2>
+        <p>About five minutes with Docker Compose.</p>
+        <div class="actions">
+          <a href="%VITE_DOCS_URL%/quickstart" class="btn btn-dark btn-lg">Get started →</a>
+          <a href="%VITE_GITHUB_URL%" class="btn btn-light btn-lg">View on GitHub</a>
+        </div>
+      </section>
+
+      <footer class="wrap footer">
+        <span>Tillia is open source. Nothing it shows is medical advice.</span>
+        <span class="footer-links">
+          <a href="%VITE_DOCS_URL%">Docs</a><a href="%VITE_GITHUB_URL%">GitHub</a>
+        </span>
+      </footer>
+    </main>
+  </body>
+</html>

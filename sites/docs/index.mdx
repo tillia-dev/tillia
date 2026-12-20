@@ -1,0 +1,27 @@
+---
+title: Introduction
+description: A self-hosted home for your health and training data, with an MCP server for your AI assistant.
+---
+
+Tillia collects health and training data from the services you already use into one database you run yourself, and shows it in a web app (an installable PWA). An [MCP server](/features/mcp) lets an AI assistant read it, scoped to the person who signed in.
+
+It is one container: a Bun server for the API, the web app and MCP, a built-in sync scheduler, and the Python service it uses for Garmin. Data lives in a single SQLite file and a directory beside it.
+
+## Features
+
+- **Withings**: weight and body composition, through Withings' official API. See [Withings](/integrations/withings).
+- **Garmin** (unofficial): sleep, resting heart rate, HRV, activities with routes. See [Garmin](/integrations/garmin).
+- **WHOOP**: recovery, strain, HRV, skin temperature and sleep, imported from WHOOP's data export or NOOP's. See [WHOOP](/integrations/whoop).
+- **Cycle tracking**: period, basal temperature, cervical mucus and LH tests logged by hand, with ovulation detection from the temperature shift and predictions. The Cycle tab shows for members whose profile sex is female.
+- **Records and blood tests**: upload lab reports and other documents; an OpenAI-compatible model of your choice reads them and extracts results for review. See [Documents](/features/documents).
+- **Early-warning flags**: illness and training-strain flags compared with your own baseline.
+- **MCP**: an OAuth-protected MCP server for Claude and other clients. See [MCP](/features/mcp).
+- **Multi-user**: every query is scoped to the signed-in member. Sign-in is either Tillia's own accounts with invites, or any OpenID Connect provider. See [Authentication](/authentication).
+
+<Note>
+Screenshots will be added here. None of the figures Tillia shows is medical advice, and nothing it does is a diagnosis.
+</Note>
+
+## Next
+
+Start with the [Quickstart](/quickstart): a running instance with Docker Compose in about five minutes.

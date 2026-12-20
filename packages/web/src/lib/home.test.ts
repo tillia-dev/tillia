@@ -1,0 +1,84 @@
+import { describe, expect, test } from "bun:test";
+import { dayLabel, flagWords, hrvBand, statsOf, vsUsual } from "./home";
+import type { Reading } from "./metrics";
+
+const today = new Date("2026-11-22T10:00:00");
+const day = (ago: number) => new Date(2026, 10, 22 - ago);
+const series = (values: number[]): Reading[] =>
+	values.map((value, i) => ({ date: day(values.length - 1 - i), value }));
+const rhr = (values: number[]) =>
+	statsOf(new Map([["resting_heart_rate", series(values)]]), today).find(
+		(s) => s.key === "resting-heart-rate",
+	);
+
+describe("a reading against your own usual", () => {
+	test("usual is the median of the earlier readings; the latest one is not part of it", () => {
+		const s = rhr([50, 52, 54, 60]);
+		expect(s?.usual).toBe(52);
+		expect(s?.delta).toBe(8);
+	});
+
+	test("with fewer than three earlier readings there is no usual, so no verdict", () => {
+		const s = rhr([50, 52, 60]);
+		expect(s?.usual).toBeNull();
+		expect(vsUsual(s as NonNullable<typeof s>)).toBeNull();
+	});
+
+	test("readings older than 30 days do not make up your usual", () => {
+		const old = Array.from({ length: 5 }, (_, i) => ({
+			date: day(60 + i),
+			value: 90,
+		}));
+		const recent = series([50, 52, 54, 56]);
+		const s = statsOf(
+			new Map([["resting_heart_rate", [...old, ...recent]]]),
+			today,
+		).find((x) => x.key === "resting-heart-rate");
+		expect(s?.usual).toBe(52);
+	});
+
+	test("a change that rounds to nothing reads as in line, never '+0 bpm'", () => {
+		const s = rhr([52, 52, 52, 52.2]);
+		expect(vsUsual(s as NonNullable<typeof s>)).toBe("In line with usual");
+	});
+
+	test("the wording carries the sign and the unit", () => {
+		const s = rhr([50, 52, 54, 60]);
+		expect(vsUsual(s as NonNullable<typeof s>)).toBe("+8 bpm vs usual");
+	});
+});
+
+describe("HRV against the balanced range", () => {
+	const hrv = (value: number) =>
+		new Map<string, Reading[]>([
+			["hrv_last_night_avg", series([value])],
+			["hrv_balanced_low", series([55])],
+			["hrv_balanced_upper", series([70])],
+		]);
+	test("below, within and above are told apart", () => {
+		expect(hrvBand(hrv(50))?.state).toBe("below");
+		expect(hrvBand(hrv(60))?.state).toBe("within");
+		expect(hrvBand(hrv(75))?.state).toBe("above");
+	});
+	test("no range from the watch means no statement", () => {
+		expect(hrvBand(new Map([["hrv_last_night_avg", series([60])]]))).toBeNull();
+	});
+});
+
+test("days are today, yesterday, then day-month", () => {
+	expect(dayLabel(new Date())).toBe("Today");
+	expect(dayLabel(new Date(Date.now() - 86_400_000))).toBe("Yesterday");
+	expect(dayLabel(new Date(2020, 0, 5))).toBe("5 Jan 2020");
+});
+
+describe("early-warning wording", () => {
+	test("it suggests rest and never names an illness: it is an estimate, not a diagnosis", () => {
+		for (const kind of ["illness", "strain"] as const) {
+			const w = flagWords(kind);
+			expect(w.advice).toStartWith("Worth ");
+			expect(`${w.label} ${w.advice}`).not.toMatch(
+				/\b(sick|ill|infection|disease)\b/i,
+			);
+		}
+	});
+});

@@ -1,0 +1,130 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { authConfigOptions } from "@/api/session.query";
+import { SignInScreen } from "@/components/app-shell";
+import { BrandMark } from "@/components/brand-mark";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { signIn, signInWithPassword, wantsAutoSignIn } from "@/lib/auth";
+import { APP_NAME } from "@/lib/brand";
+
+/** A labelled input, as every sign-in form here lays them out. */
+export function Field({
+	id,
+	label,
+	...props
+}: { id: string; label: ReactNode } & React.ComponentProps<typeof Input>) {
+	return (
+		<div className="flex flex-col gap-2">
+			<Label htmlFor={id}>{label}</Label>
+			<Input id={id} name={id} {...props} />
+		</div>
+	);
+}
+
+export function FormError({ children }: { children: ReactNode }) {
+	return children ? (
+		<p role="alert" className="text-sm text-destructive">
+			{children}
+		</p>
+	) : null;
+}
+
+/** Local mode: email and password; signed in, the session query refetches. */
+function PasswordForm() {
+	const queryClient = useQueryClient();
+	const [error, setError] = useState<string>();
+	const [pending, setPending] = useState(false);
+
+	const submit = async (e: FormEvent<HTMLFormElement>) => {
+		e.preventDefault();
+		const form = new FormData(e.currentTarget);
+		setPending(true);
+		setError(undefined);
+		try {
+			await signInWithPassword(
+				String(form.get("email")),
+				String(form.get("password")),
+			);
+			await queryClient.invalidateQueries({ queryKey: ["session"] });
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Couldn't sign in");
+		} finally {
+			setPending(false);
+		}
+	};
+
+	return (
+		<form onSubmit={submit} className="flex flex-col gap-4">
+			<Field
+				id="email"
+				label="Email"
+				type="email"
+				autoComplete="username"
+				required
+			/>
+			<Field
+				id="password"
+				label="Password"
+				type="password"
+				autoComplete="current-password"
+				required
+			/>
+			<FormError>{error}</FormError>
+			<Button type="submit" className="w-full" size="lg" disabled={pending}>
+				{pending ? "Signing in…" : "Sign in"}
+			</Button>
+		</form>
+	);
+}
+
+/** OIDC mode: one button to the provider (straight away with `?auto=1`). */
+function ProviderButton({ name }: { name: string }) {
+	const auto = wantsAutoSignIn();
+	const [pending, setPending] = useState(auto);
+	useEffect(() => {
+		if (auto) signIn();
+	}, [auto]);
+	return (
+		<Button
+			className="w-full"
+			size="lg"
+			disabled={pending}
+			onClick={() => {
+				setPending(true);
+				signIn();
+			}}
+		>
+			{pending ? "Redirecting…" : `Continue with ${name}`}
+		</Button>
+	);
+}
+
+/** The sign-in screen for whichever mode this install runs. */
+export function SignIn({ description }: { description?: ReactNode }) {
+	const { data: config, isError } = useQuery(authConfigOptions);
+	return (
+		<SignInScreen
+			app={APP_NAME}
+			icon={BrandMark}
+			title="Sign in"
+			description={
+				description ??
+				(config?.mode === "oidc"
+					? `${APP_NAME} on this server uses ${config.name} for accounts.`
+					: config?.mode === "local"
+						? "With the account the owner of this server made for you."
+						: undefined)
+			}
+		>
+			{isError ? (
+				<FormError>Can't reach {APP_NAME}. Try again in a moment.</FormError>
+			) : config?.mode === "local" ? (
+				<PasswordForm />
+			) : config?.mode === "oidc" ? (
+				<ProviderButton name={config.name} />
+			) : null}
+		</SignInScreen>
+	);
+}

@@ -1,0 +1,59 @@
+---
+title: Configuration
+description: Every environment variable Tillia reads.
+---
+
+Tillia is configured entirely by environment variables, usually from `.env` through `env_file` in `docker-compose.yml`. `.env.example` in the repository lists them with comments.
+
+Every variable is checked at start, before the database is opened. A missing or invalid value stops the start with a message naming it, and leaves the database untouched.
+
+## Required
+
+| Variable | Description |
+| --- | --- |
+| `ORIGIN` | Where people reach Tillia, as a bare origin with no path: `https://tillia.example.com`. It is the session cookie's scope, the OAuth issuer for MCP, the base of every redirect and the audience of every access token. `http` works for a LAN install; see [cookies](/authentication#session-cookies). |
+| `ENCRYPTION_KEY` | Encrypts stored Garmin credentials and Withings tokens, and signs Withings' OAuth state. Exactly 64 hex characters (32 bytes): `openssl rand -hex 32`. Values that look typed rather than random are refused. See [Security](/security). |
+| `DB_FILE_NAME` | The SQLite file. Set to `/data/tillia.db` by the image. Uploaded documents and Garmin sessions are stored in the same directory. |
+
+Plus exactly one sign-in mode, below.
+
+## Sign-in
+
+Set the variables of **one** mode. Setting variables of both modes, or of neither, stops the start with a message saying which to keep. See [Authentication](/authentication).
+
+| Variable | Mode | Description |
+| --- | --- | --- |
+| `TILLIA_ADMIN_EMAIL` | local | The owner's email. The owner account is created at start if missing. |
+| `TILLIA_ADMIN_PASSWORD` | local | The owner's password, at least 10 characters. Reapplied at every start. |
+| `TILLIA_OIDC_ISSUER` | OIDC | The provider's issuer URL (its discovery document is read from it). |
+| `TILLIA_OIDC_CLIENT_ID` | OIDC | Tillia's client ID at the provider. |
+| `TILLIA_OIDC_CLIENT_SECRET` | OIDC | Tillia's client secret at the provider. |
+| `TILLIA_OIDC_SCOPES` | OIDC | Optional. Default `openid profile email`. |
+| `TILLIA_OIDC_NAME` | OIDC | Optional. The sign-in button reads "Continue with" followed by this name. Default `SSO`. |
+
+`TILLIA_OIDC_SCOPES` and `TILLIA_OIDC_NAME` count as OIDC variables: setting either alongside the local ones is also an error.
+
+## Optional
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `TILLIA_SYNC_INTERVAL_MINUTES` | `60` | How often every member's integrations sync. `0` turns the periodic sync off. See [Sync](/sync). |
+| `WITHINGS_CLIENT_ID` | | Your Withings app's client ID. Without it and the secret, Withings can't be connected. See [Withings](/integrations/withings). |
+| `WITHINGS_CLIENT_SECRET` | | Your Withings app's secret. |
+| `WITHINGS_REDIRECT_URI` | `<ORIGIN>/api/withings/callback` | Exactly as registered with Withings. Set it only when the registered URL differs. |
+| `TILLIA_GARMIN` | | `off` disables Garmin entirely: the Garmin service isn't started. See [Garmin](/integrations/garmin). |
+| `GARMIN_API_URL` | | The URL of a Garmin service you run separately. When set, Tillia doesn't start its own. |
+| `GARMIN_ADMIN_KEY` | random per start | The key the separately run Garmin service was started with. |
+| `AI_BASE_URL` | | An OpenAI-compatible endpoint that reads uploaded documents, e.g. `https://api.openai.com/v1`. Unset, uploads are kept and wait. See [Documents](/features/documents). |
+| `AI_TOKEN` | | Bearer token for `AI_BASE_URL`. None is sent when empty. |
+| `AI_MODEL` | `claude-opus-5-5` | The model name sent to `AI_BASE_URL`. |
+
+## Set by the image
+
+Change these only if you know why.
+
+| Variable | Image value | Description |
+| --- | --- | --- |
+| `PORT` | `3000` | The port the server listens on inside the container (`3010` outside the image). |
+| `DB_FILE_NAME` | `/data/tillia.db` | See above. Keep it on the data volume. |
+| `STATIC_DIR` | `/app/static` | The built web app. Unset in development, where Vite serves it. |

@@ -1,0 +1,90 @@
+---
+title: Documents
+description: Upload lab reports and other records, and have an OpenAI-compatible model read them.
+---
+
+Members upload documents (lab reports, prescriptions, letters, vaccination records, imaging reports). A model reads each one for its text, kind, title, date and lab, and for a lab report every numeric result, which then appears under Blood tests once accepted.
+
+Reading needs an AI endpoint. Without one, uploads are kept with status "uploaded" and are read at the first start that has one configured; the app links to this page.
+
+## Uploads
+
+- PDF, JPEG, PNG or WebP, up to 10 MB. HEIC is refused, with a hint to export as JPEG.
+- The type is decided by the file's content, never its name.
+- Files are stored beside the database, in `documents/<userId>/` (`/data/documents` in the image). Deleting a document deletes its file and results.
+- Files are served back sandboxed (`Content-Security-Policy: sandbox`, `nosniff`).
+
+## Configure an AI endpoint
+
+Any OpenAI-compatible Chat Completions endpoint works if it supports:
+
+- image inputs (`image_url` parts);
+- PDFs as `file` content parts;
+- structured output with `response_format: { type: "json_schema" }`.
+
+```sh
+AI_BASE_URL=https://api.openai.com/v1   # Tillia calls <AI_BASE_URL>/chat/completions
+AI_TOKEN=sk-...                         # sent as a bearer token; none when empty
+AI_MODEL=gpt-4.1                        # default claude-opus-5-5
+```
+
+Any gateway or proxy that speaks this API (for example LiteLLM in front of another provider) works the same way. Restart the container after changing these.
+
+### Example: Ollama
+
+Run a vision model on your own hardware, and nothing leaves your network:
+
+```yaml
+# docker-compose.yml
+services:
+  tillia:
+    # ...
+  ollama:
+    image: ollama/ollama
+    volumes:
+      - ollama:/root/.ollama
+
+volumes:
+  tillia-data:
+  ollama:
+```
+
+```sh
+docker compose exec ollama ollama pull qwen2.5vl
+```
+
+```sh
+AI_BASE_URL=http://ollama:11434/v1
+AI_TOKEN=
+AI_MODEL=qwen2.5vl
+```
+
+<Note>
+Tillia sends PDFs as OpenAI `file` parts. Servers that only accept images, Ollama among them at the time of writing, can read JPEG, PNG and WebP uploads but fail on PDFs. Upload photos or exports of the pages instead, or put a gateway in front that converts PDFs to images.
+</Note>
+
+## Reading and review
+
+Documents are read in the background, one at a time. Statuses:
+
+| Status | Meaning |
+| --- | --- |
+| `uploaded` | Waiting to be read (or no AI endpoint is configured). |
+| `reading` | Being read. |
+| `needs-review` | Read; some results wait for a person. |
+| `done` | Read; every result was accepted. |
+| `failed` | Reading failed. The file is kept; retry reads it again. |
+
+A result is accepted automatically only when it maps to a known marker, the model's confidence is at least 0.85, its unit converts to the marker's unit and it has a date. Everything else waits for review in the app. What a person typed or reviewed is never overwritten when a document is read again.
+
+A result the catalogue doesn't know can be tracked under its own name from the review ("Track as …"): it becomes one of the member's own markers, charted in the unit it was printed in. A name the model suggested is never charted until a person confirms it.
+
+A document that was already read can be read again from its page (**Read again**), for example after changing `AI_MODEL`: reviewed results stay as they are, the rest is replaced.
+
+Values and units are kept as printed; conversion is Tillia's, not the model's. A flag means only "outside the lab's reference range". Tillia never diagnoses.
+
+## Privacy
+
+<Warning>
+Every page of every uploaded document is sent to the endpoint in `AI_BASE_URL`. These are medical records. If you use a hosted provider, its data handling and retention apply to them. To keep them on your own hardware, run a local model as above.
+</Warning>

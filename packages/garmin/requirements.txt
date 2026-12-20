@@ -1,0 +1,13 @@
+# Pinned, transitive dependencies included: a set known to work in production
+# (2026-12-19). Installed from wheels only (the image has no compiler); each
+# has one for linux amd64 and arm64.
+garminconnect==0.3.21
+curl_cffi==0.17.0
+requests==2.34.2
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+idna==3.20
+pycparser==3.12
+ua-generator==2.1.10
+urllib3==2.8.0

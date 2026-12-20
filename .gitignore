@@ -1,0 +1,41 @@
+# dependencies
+node_modules
+
+# build output
+dist
+dist-ssr
+dev-dist
+.wrangler
+*.tsbuildinfo
+
+# tool caches
+.cache
+.tanstack
+
+# env and secrets: every .env* file, except examples
+.env*
+!.env.example
+
+# local data
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+data/
+
+# garmin (Python)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+/packages/garmin/.garminconnect/
+
+# logs, coverage, editors, OS
+logs
+*.log
+coverage
+*.lcov
+*.local
+.idea
+.claude/settings.local.json
+.DS_Store

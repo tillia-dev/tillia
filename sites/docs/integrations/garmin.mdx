@@ -1,0 +1,59 @@
+---
+title: Garmin (unofficial)
+description: How the unofficial Garmin Connect integration works, its risks, and how to disable or run it separately.
+---
+
+<Warning>
+This integration is **unofficial**. Garmin offers no public API for personal use, so Tillia signs in to Garmin Connect as the member, with their own email and password, through the community [`garminconnect`](https://github.com/cyberjunky/python-garminconnect) Python library. It isn't affiliated with or endorsed by Garmin, and it can stop working whenever Garmin changes its sign-in or endpoints, until the library catches up.
+</Warning>
+
+Tillia reads sleep, resting heart rate, HRV, stress and body battery, and activities (with GPS routes and series) from Garmin Connect.
+
+## How it works
+
+- A small Python service (`packages/garmin`) talks to Garmin Connect. The image includes it, and the server runs it as a child process on `127.0.0.1` inside the container, on a free port, with a new admin key at each start. Its log lines appear in the server's log, prefixed `garmin:`. If it dies it is restarted, after 1 second and then up to a minute between attempts.
+- A member connects by entering their Garmin email and password in Tillia. They are stored encrypted (AES-256-GCM) in the database, never returned by the API, and used to sign in again when Garmin's session expires.
+- The service keeps one Garmin session per member's account, in `garmin/` beside the database: `/data/garmin` in the image.
+- Two-factor authentication on the Garmin account isn't supported: the service has no way to ask for the code.
+
+If the Python dependencies can't be loaded, Garmin is unavailable: the app says so, and connecting returns `503`.
+
+## Disable Garmin
+
+```sh
+TILLIA_GARMIN=off
+```
+
+The service isn't started, and the app shows Garmin as unavailable.
+
+## Run the service separately
+
+To run the Garmin service in its own container or on another host, point Tillia at it. Tillia then doesn't start its own.
+
+```sh
+GARMIN_API_URL=http://garmin:3011
+GARMIN_ADMIN_KEY=a-long-random-string
+```
+
+The service reads:
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `GARMIN_ADMIN_KEY` | | Required on every call except `/health`. Use the same value in Tillia. |
+| `GARMINTOKENS` | `/data/.garminconnect` | Where Garmin sessions are stored, one directory per account under `accounts/`. |
+| `HOST` | every interface | The address to listen on. |
+| `PORT` | `3011` | The port to listen on. |
+
+It needs Python 3 and `packages/garmin/requirements.txt`:
+
+```sh
+cd packages/garmin
+pip install -r requirements.txt
+GARMIN_ADMIN_KEY=... GARMINTOKENS=/srv/garmin python main.py
+```
+
+Keep it on a private network: it holds live Garmin sessions, and the admin key is its only protection.
+
+## When it breaks
+
+Garmin changes break the library from time to time. Fixes come upstream in `garminconnect`; update Tillia to pick up a release that pins the fixed version. Meanwhile, Garmin syncs fail and are logged; other integrations keep syncing.

@@ -1,0 +1,112 @@
+@import "./styles/globals.css";
+
+/* The landing page's fonts: the sign-in screens, and Crimson Text for page
+   titles. Self-hosted in public/fonts; DM Sans is variable. */
+@font-face {
+	font-family: "Crimson Text";
+	font-weight: 600;
+	font-display: swap;
+	src: url("/fonts/crimson-text-600-v1.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "DM Sans";
+	font-weight: 100 1000;
+	font-display: swap;
+	src: url("/fonts/dm-sans-v1.woff2") format("woff2");
+}
+
+@theme {
+	--font-landing: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+	--font-display: "Crimson Text", Georgia, serif;
+}
+
+@theme inline {
+	--color-sport-running: var(--sport-running);
+	--color-sport-trail: var(--sport-trail);
+	--color-sport-strength: var(--sport-strength);
+}
+
+/* Tillia's own colours on top of the base theme: its green accent, the
+   landing page's (set through --primary and --ring), the chart
+   ramp in the same hue, and one colour per sport. --primary also draws
+   chart lines, so it's a mid green rather than the landing's near-black
+   ink, which would sit too close to --foreground. */
+:root {
+	--primary: oklch(0.45 0.09 152);
+	--ring: oklch(0.72 0.08 145);
+	--chart-1: oklch(0.84 0.07 140);
+	--chart-2: oklch(0.72 0.1 145);
+	--chart-3: oklch(0.6 0.11 150);
+	--chart-4: oklch(0.48 0.1 152);
+	--chart-5: oklch(0.38 0.08 152);
+	/* One hue per sport, so a stacked month reads at a glance. The --chart-*
+     ramp above is a single hue at five lightnesses, which is right for
+     magnitude and useless for identity - adjacent steps are
+     indistinguishable when stacked.
+
+     Blue/orange/aqua, validated as a set against this surface: every pair
+     stays separated under deuteranopia, protanopia and tritanopia (worst
+     ΔE 9.2). The obvious "trail = green" fails that test - green and
+     orange collapse into each other for protanopes. Dark-mode steps below
+     are chosen for the dark surface, not derived from these. */
+	--sport-running: #2a78d6;
+	--sport-trail: #eb6834;
+	--sport-strength: #1baf7a;
+	/* Sleep stages in tillia's own hues: depth is the purple ramp (light is a
+     lavender, deep an indigo), REM a teal against it, awake a quiet sand.
+     Their heights in the chart carry the order too. */
+	--sleep-deep: oklch(0.4 0.16 285);
+	--sleep-light: oklch(0.76 0.1 292);
+	--sleep-rem: oklch(0.7 0.12 190);
+	--sleep-awake: oklch(0.8 0.03 80);
+}
+
+.dark {
+	--primary: oklch(0.78 0.09 142);
+	--ring: oklch(0.5 0.08 150);
+	--chart-1: oklch(0.84 0.07 140);
+	--chart-2: oklch(0.72 0.1 145);
+	--chart-3: oklch(0.6 0.11 150);
+	--chart-4: oklch(0.48 0.1 152);
+	--chart-5: oklch(0.38 0.08 152);
+	/* The same three hues stepped for the dark card surface. */
+	--sport-running: #3987e5;
+	--sport-trail: #d95926;
+	--sport-strength: #199e70;
+	--sleep-deep: oklch(0.5 0.17 285);
+	--sleep-light: oklch(0.72 0.1 292);
+	--sleep-rem: oklch(0.74 0.12 190);
+	--sleep-awake: oklch(0.64 0.03 80);
+}
+
+/* The sign-in screens (SignInScreen): the landing page's cream and ink,
+   light in either theme. Set after .dark so they win inside the frame. */
+.sign-in {
+	--background: #f6f1e4;
+	--foreground: #15301f;
+	--card: #fffaf1;
+	--card-foreground: #15301f;
+	--muted-foreground: #3d5245;
+	--primary: #15301f;
+	--primary-foreground: #ffffff;
+	--border: #e6dcc5;
+	--input: #d9cdb2;
+	--ring: #a9c79a;
+	--destructive: #a1301f;
+	color-scheme: light;
+	-webkit-font-smoothing: antialiased;
+}
+
+.sign-in [data-slot="input"] {
+	height: 3rem;
+	padding-inline: 1.25rem;
+	background: #ffffff;
+	font-size: 15px;
+}
+
+.sign-in [data-slot="button"] {
+	height: 52px;
+	font-size: 16px;
+	font-weight: 600;
+}

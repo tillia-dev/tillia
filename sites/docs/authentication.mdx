@@ -1,0 +1,143 @@
+---
+title: Authentication
+description: Local accounts with invites, or any OpenID Connect provider. Session cookies and bearer tokens.
+---
+
+Tillia signs people in itself, in one of two modes chosen by the environment: **local** or **OIDC**. Setting the variables of both modes, or of neither, stops the start with a message saying which to keep.
+
+Whatever the mode, each member sees only their own data: every query is scoped to the signed-in person.
+
+## Local mode
+
+Tillia's own accounts, with email and password (hashed with argon2id).
+
+```sh
+TILLIA_ADMIN_EMAIL=you@example.com
+TILLIA_ADMIN_PASSWORD=at-least-10-characters
+```
+
+### The owner
+
+The owner is the account whose email is `TILLIA_ADMIN_EMAIL`. There are no roles beyond that.
+
+- At every start the owner's account is created if it doesn't exist.
+- If `TILLIA_ADMIN_PASSWORD` no longer matches the owner's password, the password is set from the variable and the owner's sessions end. The variable *is* the owner's password: to reset a forgotten one, change it and restart.
+- Changing `TILLIA_ADMIN_EMAIL` makes a new owner. The old account stays, as an ordinary member.
+
+### Invites
+
+On the profile page, the owner invites people by email. Tillia shows an invite link (it sends no email): share it yourself. A link is for one email, single-use and valid for 7 days. The invitee picks a name and a password of at least 10 characters.
+
+### Removing a member
+
+The owner can remove a member from the profile page.
+
+<Warning>
+Removing a member deletes everything of theirs: sessions, MCP grants, integrations, every reading, and their uploaded documents and files. It can't be undone except from a backup.
+</Warning>
+
+### Sign-in rate limit
+
+Failed sign-ins are limited in memory: 5 per email and 20 per client address per 15 minutes, then `429` with `Retry-After`. The client address is the first `X-Forwarded-For` entry when a proxy sets one, otherwise the socket's address. Behind a reverse proxy, make sure it sets `X-Forwarded-For`, or every client shares the proxy's limit.
+
+## OIDC mode
+
+Any OpenID Connect provider, through its discovery document (`<issuer>/.well-known/openid-configuration`).
+
+```sh
+TILLIA_OIDC_ISSUER=https://auth.example.com
+TILLIA_OIDC_CLIENT_ID=tillia
+TILLIA_OIDC_CLIENT_SECRET=...
+# Optional:
+# TILLIA_OIDC_SCOPES=openid profile email
+# TILLIA_OIDC_NAME=Authelia
+```
+
+Register Tillia with the provider as a **confidential** client:
+
+| Setting | Value |
+| --- | --- |
+| Redirect URI | `<ORIGIN>/auth/callback`, e.g. `https://tillia.example.com/auth/callback` |
+| Grant type | Authorization code, with PKCE (S256) |
+| Scopes | `openid profile email` (or what you set in `TILLIA_OIDC_SCOPES`) |
+| Client authentication | `client_secret_basic`; `client_secret_post` is used if that's all the provider supports |
+
+How it behaves:
+
+- **The provider decides who may sign in.** Restrict access to Tillia there (groups, policies).
+- A first sign-in creates the member, keyed by the provider's `sub`. Later sign-ins refresh email and name from the provider.
+- Tillia keeps none of the provider's tokens. Its own session lasts 30 days, renewed while used. Removing someone at the provider stops new sign-ins, not a session already open.
+- There are no passwords, invites or owner in this mode.
+
+`TILLIA_OIDC_ISSUER` must be exactly the `issuer` your provider's discovery document reports, including any trailing slash.
+
+### Authelia
+
+In Authelia's configuration (`identity_providers.oidc.clients`):
+
+```yaml
+- client_id: tillia
+  client_name: Tillia
+  client_secret: '$pbkdf2-sha512$...'   # a digest of the secret: authelia crypto hash generate
+  public: false
+  authorization_policy: two_factor
+  require_pkce: true
+  pkce_challenge_method: S256
+  redirect_uris:
+    - https://tillia.example.com/auth/callback
+  scopes: [openid, profile, email]
+  token_endpoint_auth_method: client_secret_basic
+```
+
+Then `TILLIA_OIDC_ISSUER=https://auth.example.com` (your Authelia URL) and the plain-text secret in `TILLIA_OIDC_CLIENT_SECRET`.
+
+### Authentik
+
+1. Create an **OAuth2/OpenID Provider**: client type **Confidential**, redirect URI `https://tillia.example.com/auth/callback` (strict), scopes `openid`, `profile`, `email`.
+2. Create an **Application** that uses this provider, and bind the users or groups who may sign in.
+3. Set `TILLIA_OIDC_ISSUER` to the provider's **OpenID Configuration Issuer**, of the form `https://authentik.example.com/application/o/<application-slug>/`.
+
+### Pocket ID
+
+1. In **OIDC Clients**, add a client named Tillia with callback URL `https://tillia.example.com/auth/callback`. Leave it a confidential (non-public) client.
+2. Optionally restrict it to user groups.
+3. Set `TILLIA_OIDC_ISSUER` to your Pocket ID URL, e.g. `https://id.example.com`, and copy the client ID and secret.
+
+### Keycloak
+
+1. In your realm, **Clients → Create client**: type OpenID Connect, client ID `tillia`.
+2. Turn on **Client authentication**, keep **Standard flow** enabled.
+3. **Valid redirect URIs**: `https://tillia.example.com/auth/callback`.
+4. Copy the secret from the **Credentials** tab.
+5. Set `TILLIA_OIDC_ISSUER=https://keycloak.example.com/realms/<realm>`.
+
+### Provider access tokens on /mcp and /api
+
+In OIDC mode Tillia also accepts the provider's own access tokens as `Authorization: Bearer <token>` on `/mcp` and `/api`. This is for an MCP gateway or tool that already holds a token from your provider. A token is accepted when:
+
+- it is a JWT that verifies against the provider's JWKS, from its issuer;
+- its `aud` is exactly `ORIGIN`;
+- it has `sub` and `exp`, and the `sub` is someone who has signed in to Tillia before.
+
+Many providers issue opaque access tokens, or JWTs for another audience, by default. Configure your provider to issue JWT access tokens with `ORIGIN` as audience for the client that requests them (in Keycloak, an audience mapper). MCP clients that sign in through Tillia's own [OAuth server](/features/mcp) don't need any of this.
+
+## Session cookies
+
+Signing in in the browser sets a random session cookie, stored server-side as its SHA-256. It is `HttpOnly`, `SameSite=Lax`, lasts 30 days and is renewed in its second half.
+
+| `ORIGIN` | Cookie |
+| --- | --- |
+| `https://…` | `__Host-tillia_session`, `Secure` |
+| `http://…` | `tillia_session`, without `Secure` |
+
+With an `http` origin (a LAN install without TLS) the cookie works, but anyone on that network can read it in transit. Use `https` for anything reachable beyond your own network.
+
+State-changing requests that carry the cookie must come from `ORIGIN` (their `Origin` header is checked). If the browser's address doesn't match `ORIGIN` exactly, scheme and port included, sign-in and changes fail: see [reverse proxy](/operations#reverse-proxy).
+
+## Bearer tokens
+
+| Credential | Where | For |
+| --- | --- | --- |
+| `Bearer tillia_at_…` | `/mcp`, `/api` | Access tokens from Tillia's OAuth server (MCP clients). See [MCP](/features/mcp). |
+| `Bearer <provider JWT>` | `/mcp`, `/api` | OIDC mode only, as above. |
+| `Bearer tillia_sk_…` | `POST /api/cron/withings`, `POST /api/cron/garmin` | A member's personal key, for scripts. See [Sync](/sync#from-a-script). |

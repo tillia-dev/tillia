@@ -1,0 +1,84 @@
+---
+title: Quickstart
+description: Run Tillia with Docker Compose and sign in, in about five minutes.
+---
+
+You need Docker with the Compose plugin, and `openssl` to make a key.
+
+<Steps>
+<Step title="Get the compose file and settings">
+
+Clone the repository and copy the example settings:
+
+```sh
+git clone https://github.com/tillia-dev/tillia.git
+cd tillia
+cp .env.example .env
+```
+
+The repository's `docker-compose.yml` builds the image from the clone. To use the published image instead, replace `build: .` and `image: tillia` with:
+
+```yaml
+    image: ghcr.io/tillia-dev/tillia:latest
+```
+
+The image is also tagged `X.Y.Z` and `X.Y` (release `vX.Y.Z`, without the `v`); pin one of those to control upgrades. Images are built for linux/amd64 and linux/arm64.
+
+</Step>
+<Step title="Generate the encryption key">
+
+`ENCRYPTION_KEY` encrypts stored Garmin passwords and Withings tokens. It must be 64 hex characters; the server refuses to start with anything else.
+
+```sh
+openssl rand -hex 32
+```
+
+Put the output in `.env` as `ENCRYPTION_KEY=...` and keep a copy somewhere safe: losing it means members have to reconnect Withings and Garmin.
+
+</Step>
+<Step title="Create the owner account">
+
+The quickest sign-in mode is local: Tillia's own accounts. In `.env`, set the owner's email and a password of at least 10 characters:
+
+```sh
+TILLIA_ADMIN_EMAIL=you@example.com
+TILLIA_ADMIN_PASSWORD=a-long-password
+```
+
+Leave the `TILLIA_OIDC_*` lines commented out: setting both modes stops the start. To use an OpenID Connect provider instead, see [Authentication](/authentication).
+
+</Step>
+<Step title="Set the origin">
+
+`ORIGIN` is the address people use to reach Tillia, with no path. For a first try on this machine, keep the default:
+
+```sh
+ORIGIN=http://localhost:3000
+```
+
+Behind a reverse proxy with TLS it is your public URL, e.g. `https://tillia.example.com`. See [Operations](/operations#reverse-proxy).
+
+</Step>
+<Step title="Start it">
+
+```sh
+docker compose up -d
+docker compose logs -f tillia
+```
+
+The database is created and migrated at the first start. A configuration mistake stops the start with a message naming the variable.
+
+</Step>
+<Step title="Sign in">
+
+Open `http://localhost:3000` and sign in with the owner's email and password. From the profile page you can invite other people and connect integrations.
+
+</Step>
+</Steps>
+
+## What next
+
+- Connect [Withings](/integrations/withings) or [Garmin](/integrations/garmin).
+- Configure [document reading](/features/documents).
+- Connect an [MCP client](/features/mcp).
+- Put it behind a [reverse proxy](/operations#reverse-proxy) with TLS before using it beyond your own machine.

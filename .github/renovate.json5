@@ -1,0 +1,47 @@
+// Renovate, not Dependabot: it updates the Bun catalog in the root
+// package.json and bun.lock, and the digest-pinned base image the Dockerfile
+// names through `ARG BUN_IMAGE=...`. Nothing merges on its own.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: [
+    "config:recommended",
+    // GitHub Actions stay pinned to a full commit SHA with a version comment.
+    "helpers:pinGitHubActionDigests",
+    ":semanticCommits",
+  ],
+  timezone: "Etc/UTC",
+  schedule: ["before 6am on monday"],
+  labels: ["dependencies"],
+  automerge: false,
+  packageRules: [
+    {
+      groupName: "npm minor and patch",
+      matchDatasources: ["npm"],
+      matchUpdateTypes: ["minor", "patch"],
+    },
+    {
+      groupName: "GitHub Actions",
+      matchManagers: ["github-actions"],
+    },
+    {
+      // The image's Bun and the Bun CI and development use move together.
+      groupName: "Bun",
+      matchPackageNames: ["oven/bun", "bun"],
+    },
+    {
+      groupName: "Python minor and patch",
+      matchManagers: ["pip_requirements"],
+      matchUpdateTypes: ["minor", "patch"],
+    },
+    {
+      // Garmin breakages get fixed upstream: take garminconnect as soon as it
+      // is out, alone, at any time. requirements.txt pins its whole tree and
+      // the image installs it with --no-deps, so a release that needs new
+      // dependencies fails CI's `pip check` until they are pinned too.
+      groupName: "garminconnect",
+      matchPackageNames: ["garminconnect"],
+      schedule: ["at any time"],
+      prPriority: 10,
+    },
+  ],
+}

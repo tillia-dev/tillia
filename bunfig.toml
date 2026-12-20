@@ -1,0 +1,4 @@
+[install]
+# Each package sees only the dependencies it declares, so an import that works
+# only because a sibling package installed it fails here.
+linker = "isolated"

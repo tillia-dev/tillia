@@ -1,0 +1,53 @@
+{
+	"$schema": "https://mintlify.com/docs.json",
+	"theme": "aspen",
+	"name": "Tillia",
+	"description": "Self-hosted health and training data: Withings, Garmin, WHOOP, cycle tracking, lab results and an MCP server.",
+	"colors": {
+		"primary": "#8047e1",
+		"light": "#a37aff",
+		"dark": "#8047e1"
+	},
+	"logo": {
+		"light": "/logo/tillia.svg",
+		"dark": "/logo/tillia.svg"
+	},
+	"favicon": "/logo/tillia.svg",
+	"appearance": {
+		"default": "system"
+	},
+	"navigation": {
+		"groups": [
+			{
+				"group": "Getting started",
+				"pages": ["index", "quickstart"]
+			},
+			{
+				"group": "Setup",
+				"pages": ["configuration", "authentication", "sync"]
+			},
+			{
+				"group": "Integrations",
+				"pages": [
+					"integrations/withings",
+					"integrations/garmin",
+					"integrations/whoop"
+				]
+			},
+			{
+				"group": "Features",
+				"pages": ["features/cycle", "features/documents", "features/mcp"]
+			},
+			{
+				"group": "Running it",
+				"pages": ["operations", "security"]
+			}
+		]
+	},
+	"icons": {
+		"library": "lucide"
+	},
+	"contextual": {
+		"options": ["copy", "view", "claude"]
+	}
+}

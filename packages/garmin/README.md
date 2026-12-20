@@ -1,0 +1,42 @@
+# garmin
+
+A small Python HTTP service that talks to Garmin Connect through the community
+[`garminconnect`](https://github.com/cyberjunky/python-garminconnect) library.
+**Unofficial**: not affiliated with or endorsed by Garmin, and it breaks when
+Garmin changes its sign-in or endpoints until the library catches up.
+
+`packages/api` normally runs it as a child process on 127.0.0.1 with a fresh
+admin key at each start (`src/lib/garmin/service.ts`); the image includes it.
+It can also run on its own, with the server's `GARMIN_API_URL` and
+`GARMIN_ADMIN_KEY` pointing at it (see the docs' Garmin page,
+`sites/docs/integrations/garmin.mdx`).
+
+## Run
+
+```sh
+pip install -r requirements.txt
+GARMIN_ADMIN_KEY=... python main.py
+```
+
+| Variable | Default | |
+| --- | --- | --- |
+| `GARMIN_ADMIN_KEY` | | Checked on every call except `/health`, as `Authorization: Bearer <key>` or `X-API-Key: <key>`. **Unset, every call is allowed**: always set it when running the service yourself |
+| `GARMINTOKENS` | `/data/.garminconnect` | Garmin sessions, one directory per account under `accounts/` |
+| `HOST` | every interface | |
+| `PORT` | `3011` | |
+
+There is no `.env` loading: set the variables in the environment. Keep it on
+a private network: it holds live Garmin sessions, and the admin key is its
+only protection.
+
+## Develop
+
+```sh
+pip install -r requirements.txt -r requirements-dev.txt
+python -m py_compile main.py
+ruff check .
+```
+
+`requirements.txt` pins the whole dependency tree (the image installs it with
+`--no-deps`; CI runs `pip check`). The endpoints are listed in
+[`docs/documentation.md`](docs/documentation.md).

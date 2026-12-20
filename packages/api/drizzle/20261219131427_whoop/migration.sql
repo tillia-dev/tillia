@@ -1,0 +1,1 @@
+ALTER TABLE `sleep_nights` ADD `totals` text;

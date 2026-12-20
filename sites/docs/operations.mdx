@@ -1,0 +1,111 @@
+---
+title: Operations
+description: Data layout, backups, upgrades, reverse proxies and health checks.
+---
+
+## Data volume
+
+Everything Tillia writes is under `/data`, the `tillia-data` volume in `docker-compose.yml`:
+
+```text
+/data
+├── tillia.db          # SQLite: members, readings, integrations, sessions
+├── tillia.db-wal      # SQLite write-ahead log (when present)
+├── tillia.db-shm
+├── documents/          # uploaded files, documents/<userId>/<id>.<ext>
+└── garmin/             # Garmin sessions, one per connected account
+```
+
+The container runs as the `bun` user (uid 1000). If you bind-mount a host directory instead of the named volume, make it writable by uid 1000.
+
+## Backups
+
+Back up the whole `/data` directory, and keep `ENCRYPTION_KEY` (from `.env`) somewhere separate and safe. Without the key, a backup's stored Garmin passwords and Withings tokens can't be decrypted, and members have to reconnect; everything else is readable.
+
+SQLite must not be copied mid-write. Either stop the container while copying:
+
+```sh
+docker compose stop tillia
+docker run --rm -v tillia_tillia-data:/data -v "$PWD":/backup alpine \
+  tar czf /backup/tillia-$(date +%F).tar.gz -C /data .
+docker compose start tillia
+```
+
+or take a consistent copy of the database while it runs, then copy `documents/` and `garmin/` as files:
+
+```sh
+sqlite3 /path/to/data/tillia.db ".backup '/backups/tillia.db'"
+```
+
+The volume's full name depends on your Compose project name; `docker volume ls` shows it. `garmin/` holds only sessions, which are recreated from the stored credentials if lost.
+
+## Upgrades
+
+```sh
+docker compose pull     # with the published image; or `git pull` then `docker compose build`
+docker compose up -d
+```
+
+Database migrations run automatically at start, after the configuration is checked. Take a backup first. Read the release notes for anything that needs a new variable.
+
+## Reverse proxy
+
+Tillia serves everything on one port (`3000` in the container): the web app, `/api`, `/auth`, `/oauth`, `/mcp` and `/.well-known`. Proxy the whole host to it; don't serve it under a subpath.
+
+`ORIGIN` must be exactly the URL people type, scheme and port included: it is the cookie's scope, the OAuth issuer, the base of every redirect, and state-changing requests are rejected unless their `Origin` header matches it. Forward `X-Forwarded-For` so the sign-in rate limit sees real client addresses.
+
+MCP responses can stream: don't buffer them.
+
+### Caddy
+
+```text
+tillia.example.com {
+	reverse_proxy tillia:3000
+}
+```
+
+Caddy sets `X-Forwarded-For` and streams responses by default.
+
+### Traefik
+
+Labels on the `tillia` service:
+
+```yaml
+labels:
+  - traefik.enable=true
+  - traefik.http.routers.tillia.rule=Host(`tillia.example.com`)
+  - traefik.http.routers.tillia.entrypoints=websecure
+  - traefik.http.routers.tillia.tls.certresolver=letsencrypt
+  - traefik.http.services.tillia.loadbalancer.server.port=3000
+```
+
+### nginx
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name tillia.example.com;
+    # ssl_certificate ...;
+
+    client_max_body_size 12m;   # document uploads are up to 10 MB
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_http_version 1.1;
+        proxy_buffering off;    # MCP streams
+    }
+}
+```
+
+When the proxy runs on the host rather than in Compose, bind the port to localhost only: `ports: ["127.0.0.1:3000:3000"]`.
+
+## Health check
+
+`GET /health` returns `200` with `{"ok":true}` without signing in. The image's Docker `HEALTHCHECK` calls it every 30 seconds; `docker compose ps` shows the status. Use the same path for your proxy or monitoring.
+
+## Logs
+
+Everything goes to stdout: `docker compose logs -f tillia`. Garmin service lines are prefixed `garmin:`.

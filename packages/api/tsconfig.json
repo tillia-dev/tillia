@@ -1,0 +1,12 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"lib": ["ESNext"],
+		"types": ["bun"],
+		"module": "Preserve",
+		"jsx": "react-jsx",
+		"allowJs": true,
+		"allowImportingTsExtensions": true,
+		"noEmit": true
+	}
+}

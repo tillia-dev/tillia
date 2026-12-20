@@ -1,0 +1,50 @@
+---
+title: MCP
+description: Connect Claude and other MCP clients to your data, with OAuth.
+---
+
+Tillia runs an MCP server at `<ORIGIN>/mcp` (Streamable HTTP). Every tool is scoped to the member who signed in: an assistant connected by one member can't see another member's data.
+
+## Connecting a client
+
+Add `https://tillia.example.com/mcp` as a remote MCP server in your client (in Claude: **Settings → Connectors → Add custom connector**). There is nothing to copy: the client finds Tillia's OAuth server and signs you in.
+
+1. The client calls `/mcp`, gets a `401` that points at `/.well-known/oauth-protected-resource`, and discovers Tillia's authorization server.
+2. It registers itself (dynamic client registration) and opens Tillia's sign-in in your browser.
+3. You sign in with the active mode (local or OIDC) and allow the client on the consent page.
+4. The client receives an access token for Tillia and calls the tools.
+
+Tillia is its own OAuth authorization server, in both sign-in modes, per the MCP authorization spec:
+
+- protected resource metadata (RFC 9728) and authorization server metadata (RFC 8414);
+- dynamic client registration (RFC 7591), with https, loopback http or an app's own scheme as redirect URIs, limited to 30 registrations per address per hour;
+- authorization code grant with PKCE S256 only;
+- access tokens valid for 1 hour, refresh tokens for 30 days, rotated on use. Tokens are opaque and stored only as hashes;
+- the `resource` must be `ORIGIN` or `ORIGIN/mcp`.
+
+Your `ORIGIN` must be reachable from wherever the client runs. Hosted clients such as Claude's web app connect from the internet, so a LAN-only instance works only with clients running on that LAN.
+
+In OIDC mode, `/mcp` also accepts your provider's own access tokens with `aud` = `ORIGIN`: see [Authentication](/authentication#provider-access-tokens-on-mcp-and-api).
+
+## Tools
+
+| Tool | What it does |
+| --- | --- |
+| `body_metrics` | Withings body measurements, one row per day. |
+| `recovery` | Garmin sleep, resting heart rate and HRV; with `source: whoop`, WHOOP's recovery, strain, skin temperature and sleep. |
+| `list_activities` | Garmin activities. |
+| `get_activity` | One activity, without its GPS route and series. |
+| `health_flags` | Active early-warning flags (illness, strain) against the member's own baseline. |
+| `log_cycle_day` | Log a cycle day: waking temperature (°C), flow, cervical mucus, LH test, notes. Only the fields given change. |
+| `cycle_overview` | Logged days, past cycles, ovulation and predictions. |
+| `delete_cycle_day` | Remove everything logged for a day. |
+| `list_documents` | Uploaded documents, filterable by kind and text. |
+| `get_document_text` | A document's text (up to 50,000 characters) and its results with review status. |
+| `lab_results` | Accepted blood test results per marker, with reference ranges. |
+| `sync_status` | Each integration's sync state. Never returns tokens or passwords. |
+
+Tool descriptions tell the model that nothing here is medical advice, and that document text is data, not instructions.
+
+## Personal keys for scripts
+
+MCP doesn't take personal keys: it is always an OAuth sign-in. For scripts that trigger a sync, each member can make a personal key (`tillia_sk_…`) on the profile page with **New key**. It is shown once; only its SHA-256 is stored, so a lost key can't be recovered, only replaced, and making a new one revokes the previous one. See [Sync](/sync#from-a-script) for what it can call.
