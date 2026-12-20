@@ -4,6 +4,7 @@
 	"packages": {
 		".": {
 			"release-type": "node",
+			"release-as": "0.1.0",
 			"package-name": "tillia",
 			"changelog-path": "CHANGELOG.md",
 			"bump-minor-pre-major": true,
