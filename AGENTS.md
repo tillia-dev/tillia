@@ -34,6 +34,7 @@ bun run --filter @tillia/web build
 cd sites/docs && npx mint dev     # preview; `npx mint validate` + `npx mint broken-links` check
 cd packages/garmin && ruff check . && python -m py_compile main.py
 cd packages/api && bun run db:gen --name <name>   # migration from schema.ts
+cd packages/api && bun run openapi   # the docs' API reference, after any /api route change
 ```
 
 Run `check`, `typecheck` and `test` before saying a change is done.
@@ -79,7 +80,9 @@ Run `check`, `typecheck` and `test` before saying a change is done.
   over when they're next changed.
 - **Docs move with behaviour.** A new env var goes in `src/config.ts`,
   `.env.example` and `sites/docs/configuration.mdx`; a new MCP tool in
-  `sites/docs/features/mcp.mdx`.
+  `sites/docs/features/mcp.mdx`. A new or changed `/api` route gets a
+  `describeRoute`, a `validator` for its input and a guard from
+  `src/auth` (`requireAuth`), then `bun run openapi`.
 - Nothing is medical advice: no diagnoses in UI copy or tool descriptions.
 
 ## Deploying: GitHub, docs and code stay in sync

@@ -1,5 +1,5 @@
-import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
+import { describeRoute, validator } from "hono-openapi";
 import { z } from "zod";
 import {
 	catalogue,
@@ -17,14 +17,27 @@ const app = new Hono();
  */
 export default app
 	/** The catalogue, then the caller's own markers (`custom: true`). */
-	.get("/catalogue", (c) => c.json(catalogue(c.var.user.id)))
-	.get("/markers", (c) => c.json(listMarkers(c.var.user.id)))
+	.get(
+		"/catalogue",
+		describeRoute({ tags: ["Labs"], summary: "The marker catalogue" }),
+		(c) => c.json(catalogue(c.var.user.id)),
+	)
+	.get(
+		"/markers",
+		describeRoute({ tags: ["Labs"], summary: "List blood markers" }),
+		(c) => c.json(listMarkers(c.var.user.id)),
+	)
 	.get(
 		"/markers/:key",
-		zValidator("param", z.object({ key: z.string() })),
+		describeRoute({ tags: ["Labs"], summary: "One marker over time" }),
+		validator("param", z.object({ key: z.string() })),
 		(c) => {
 			const series = markerSeries(c.var.user.id, c.req.valid("param").key);
 			return series ? c.json(series) : c.json({ error: "Not found" }, 404);
 		},
 	)
-	.get("/summary", (c) => c.json(labsSummary(c.var.user.id)));
+	.get(
+		"/summary",
+		describeRoute({ tags: ["Labs"], summary: "Labs summary" }),
+		(c) => c.json(labsSummary(c.var.user.id)),
+	);

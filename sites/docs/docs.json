@@ -17,30 +17,48 @@
 		"default": "system"
 	},
 	"navigation": {
-		"groups": [
+		"tabs": [
 			{
-				"group": "Getting started",
-				"pages": ["index", "quickstart"]
-			},
-			{
-				"group": "Setup",
-				"pages": ["configuration", "authentication", "sync"]
-			},
-			{
-				"group": "Integrations",
-				"pages": [
-					"integrations/withings",
-					"integrations/garmin",
-					"integrations/whoop"
+				"tab": "Documentation",
+				"groups": [
+					{
+						"group": "Getting started",
+						"pages": ["index", "quickstart"]
+					},
+					{
+						"group": "Setup",
+						"pages": ["configuration", "authentication", "sync"]
+					},
+					{
+						"group": "Integrations",
+						"pages": [
+							"integrations/withings",
+							"integrations/garmin",
+							"integrations/whoop"
+						]
+					},
+					{
+						"group": "Features",
+						"pages": ["features/cycle", "features/documents", "features/mcp"]
+					},
+					{
+						"group": "Running it",
+						"pages": ["operations", "security"]
+					}
 				]
 			},
 			{
-				"group": "Features",
-				"pages": ["features/cycle", "features/documents", "features/mcp"]
-			},
-			{
-				"group": "Running it",
-				"pages": ["operations", "security"]
+				"tab": "API reference",
+				"groups": [
+					{
+						"group": "Overview",
+						"pages": ["api-reference/introduction"]
+					},
+					{
+						"group": "Endpoints",
+						"openapi": "api-reference/openapi.json"
+					}
+				]
 			}
 		]
 	},

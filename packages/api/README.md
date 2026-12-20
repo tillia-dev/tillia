@@ -37,7 +37,7 @@ the docs: `sites/docs`, starting with `configuration.mdx`.
 | the browser, signing in | `/auth/login`, `/auth/callback` (OIDC), `POST /auth/login` (local), `/auth/invites/:token` (local) | none yet |
 | MCP clients, signing in | `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `POST /oauth/register`, `/oauth/authorize` → the web app's `/consent`, `POST /oauth/token` | none, then the person's session on `/consent` |
 | local mode's owner | `/api/members` (list, `POST /invites`, `DELETE /invites/:id`, `DELETE /:id`) | the session cookie, owner only |
-| scripts | `POST /api/cron/withings`, `/api/cron/garmin` | `Bearer <personal key>`: that member's own integrations |
+| scripts | `POST /api/cron/withings`, `/api/cron/garmin`, `/api/import/whoop` | `Bearer <personal key>`: that member's own integrations |
 | Withings | `GET /api/withings/callback` | none (OAuth redirect; the `state` is signed) |
 
 Each member sees only their own data: every query is scoped to the caller,
@@ -48,6 +48,15 @@ Garmin session per member's account.
 
 Behaviour that the docs describe from the outside, and where it lives:
 
+- **Guards** (`src/auth/index.ts`): `credentials` lists every way in
+  (session cookie, `tillia_at_` token, provider JWT, personal key);
+  `requireAuth(accept, { owner })` is a route's guard, and `requireUser`,
+  `requireBearer`, `requireOwner`, `requirePersonalKey` and
+  `requireUserOrPersonalKey` are the combinations in use. A guard also
+  declares its OpenAPI security, so the API reference can't drift from it.
+- **API reference** (`src/openapi.ts`): hono-openapi generates it from the
+  routes (validators, guards, `describeRoute`). `bun run openapi` writes
+  `sites/docs/api-reference/openapi.json`; a test fails when it's stale.
 - **Personal keys** (`tillia_sk_…`, `src/lib/api-key.ts`): only the SHA-256 is
   stored (`users.api_key`, schema field `apiKeyHash`), compared in constant
   time. A first sign-in stores a key nobody is shown; `POST /api/me/api-key`

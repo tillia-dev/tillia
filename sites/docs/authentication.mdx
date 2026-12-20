@@ -140,4 +140,6 @@ State-changing requests that carry the cookie must come from `ORIGIN` (their `Or
 | --- | --- | --- |
 | `Bearer tillia_at_…` | `/mcp`, `/api` | Access tokens from Tillia's OAuth server (MCP clients). See [MCP](/features/mcp). |
 | `Bearer <provider JWT>` | `/mcp`, `/api` | OIDC mode only, as above. |
-| `Bearer tillia_sk_…` | `POST /api/cron/withings`, `POST /api/cron/garmin` | A member's personal key, for scripts. See [Sync](/sync#from-a-script). |
+| `Bearer tillia_sk_…` | `POST /api/cron/withings`, `POST /api/cron/garmin`, `POST /api/import/whoop` | A member's personal key, for scripts. See [Sync](/sync#from-a-script). Refused everywhere else. |
+
+The [API reference](/api-reference/introduction) lists which of these each route accepts.

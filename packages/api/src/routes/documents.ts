@@ -1,5 +1,5 @@
-import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
+import { describeRoute, validator } from "hono-openapi";
 import { z } from "zod";
 import { DOCUMENT_KINDS, isDate } from "../lib/document-reader";
 import {
@@ -92,7 +92,8 @@ const app = new Hono();
 export default app
 	.get(
 		"/",
-		zValidator(
+		describeRoute({ tags: ["Documents"], summary: "List documents" }),
+		validator(
 			"query",
 			z.object({
 				kind: z.enum(DOCUMENT_KINDS).optional(),
@@ -104,15 +105,16 @@ export default app
 	/** Multipart: `file` (PDF, JPEG, PNG or WebP, up to 10 MB), optional `kind` and `title`. */
 	.post(
 		"/",
-		zValidator("form", upload, (result, c) =>
+		describeRoute({ tags: ["Documents"], summary: "Upload a document" }),
+		validator("form", upload, (result, c) =>
 			result.success
 				? undefined
 				: c.json(
 						{
-							error: result.error.issues
+							error: result.error
 								.map((i) =>
-									i.path.length > 0
-										? `${i.path.join(".")}: ${i.message}`
+									i.path?.length
+										? `${i.path.map((p) => (typeof p === "object" ? p.key : p)).join(".")}: ${i.message}`
 										: i.message,
 								)
 								.join("; "),
@@ -153,8 +155,9 @@ export default app
 	)
 	.patch(
 		"/results/:resultId",
-		zValidator("param", z.object({ resultId: z.string() })),
-		zValidator("json", resultInput),
+		describeRoute({ tags: ["Documents"], summary: "Correct a lab result" }),
+		validator("param", z.object({ resultId: z.string() })),
+		validator("json", resultInput),
 		(c) => {
 			const result = updateResult(
 				c.var.user.id,
@@ -168,46 +171,61 @@ export default app
 	)
 	.delete(
 		"/results/:resultId",
-		zValidator("param", z.object({ resultId: z.string() })),
+		describeRoute({ tags: ["Documents"], summary: "Delete a lab result" }),
+		validator("param", z.object({ resultId: z.string() })),
 		// Another member's result is not found, like their document.
 		(c) =>
 			deleteResult(c.var.user.id, c.req.valid("param").resultId)
 				? c.json({ deleted: true })
 				: c.json(notFound, 404),
 	)
-	.get("/:id", zValidator("param", id), (c) => {
-		const d = getDocument(c.var.user.id, c.req.valid("param").id);
-		return d ? c.json(d) : c.json(notFound, 404);
-	})
+	.get(
+		"/:id",
+		describeRoute({ tags: ["Documents"], summary: "Get a document" }),
+		validator("param", id),
+		(c) => {
+			const d = getDocument(c.var.user.id, c.req.valid("param").id);
+			return d ? c.json(d) : c.json(notFound, 404);
+		},
+	)
 	/**
 	 * The file as uploaded. Never rendered as a page of this origin: it is
 	 * anyone's content, with no scripts and no sniffing, and a photo is also
 	 * sandboxed. A PDF is not: Chromium's PDF viewer won't open one served
 	 * with `sandbox` (it is a PDF, never HTML, so nosniff and the type hold).
 	 */
-	.get("/:id/file", zValidator("param", id), async (c) => {
-		const f = documentFile(c.var.user.id, c.req.valid("param").id);
-		const bytes = f
-			? await Bun.file(f.path)
-					.bytes()
-					.catch(() => null)
-			: null;
-		if (!f || !bytes) return c.json(notFound, 404);
-		return c.body(bytes, 200, {
-			"Content-Type": f.mime,
-			"Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(f.filename)}`,
-			"X-Content-Type-Options": "nosniff",
-			"Content-Security-Policy":
-				f.mime === "application/pdf"
-					? "default-src 'none'"
-					: "sandbox; default-src 'none'",
-			"Cache-Control": "private, max-age=3600",
-		});
-	})
+	.get(
+		"/:id/file",
+		describeRoute({
+			tags: ["Documents"],
+			summary: "Download a document's file",
+		}),
+		validator("param", id),
+		async (c) => {
+			const f = documentFile(c.var.user.id, c.req.valid("param").id);
+			const bytes = f
+				? await Bun.file(f.path)
+						.bytes()
+						.catch(() => null)
+				: null;
+			if (!f || !bytes) return c.json(notFound, 404);
+			return c.body(bytes, 200, {
+				"Content-Type": f.mime,
+				"Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(f.filename)}`,
+				"X-Content-Type-Options": "nosniff",
+				"Content-Security-Policy":
+					f.mime === "application/pdf"
+						? "default-src 'none'"
+						: "sandbox; default-src 'none'",
+				"Cache-Control": "private, max-age=3600",
+			});
+		},
+	)
 	.patch(
 		"/:id",
-		zValidator("param", id),
-		zValidator("json", documentInput),
+		describeRoute({ tags: ["Documents"], summary: "Update a document" }),
+		validator("param", id),
+		validator("json", documentInput),
 		(c) => {
 			const d = updateDocument(
 				c.var.user.id,
@@ -217,22 +235,39 @@ export default app
 			return d ? c.json(d) : c.json(notFound, 404);
 		},
 	)
-	.delete("/:id", zValidator("param", id), async (c) =>
-		(await deleteDocument(c.var.user.id, c.req.valid("param").id))
-			? c.json({ deleted: true })
-			: c.json(notFound, 404),
+	.delete(
+		"/:id",
+		describeRoute({ tags: ["Documents"], summary: "Delete a document" }),
+		validator("param", id),
+		async (c) =>
+			(await deleteDocument(c.var.user.id, c.req.valid("param").id))
+				? c.json({ deleted: true })
+				: c.json(notFound, 404),
 	)
 	/** Reads it again: costs a model call. */
-	.post("/:id/retry", zValidator("param", id), (c) => {
-		const outcome = retryDocument(c.var.user.id, c.req.valid("param").id);
-		if (outcome === null) return c.json(notFound, 404);
-		if (outcome === "busy")
-			return c.json({ error: "It is already being read" }, 409);
-		if (outcome === "unconfigured") return c.json({ error: NO_READER }, 503);
-		return c.json({ ok: true as const });
-	})
+	.post(
+		"/:id/retry",
+		describeRoute({ tags: ["Documents"], summary: "Read a document again" }),
+		validator("param", id),
+		(c) => {
+			const outcome = retryDocument(c.var.user.id, c.req.valid("param").id);
+			if (outcome === null) return c.json(notFound, 404);
+			if (outcome === "busy")
+				return c.json({ error: "It is already being read" }, 409);
+			if (outcome === "unconfigured") return c.json({ error: NO_READER }, 503);
+			return c.json({ ok: true as const });
+		},
+	)
 	/** Accepts every pending result that has a marker and a date. */
-	.post("/:id/accept", zValidator("param", id), (c) => {
-		const d = acceptDocument(c.var.user.id, c.req.valid("param").id);
-		return d ? c.json(d) : c.json(notFound, 404);
-	});
+	.post(
+		"/:id/accept",
+		describeRoute({
+			tags: ["Documents"],
+			summary: "Accept a document's results",
+		}),
+		validator("param", id),
+		(c) => {
+			const d = acceptDocument(c.var.user.id, c.req.valid("param").id);
+			return d ? c.json(d) : c.json(notFound, 404);
+		},
+	);

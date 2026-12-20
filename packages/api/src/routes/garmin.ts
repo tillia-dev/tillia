@@ -1,12 +1,11 @@
-import { zValidator } from "@hono/zod-validator";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
+import { describeRoute, validator } from "hono-openapi";
 import { z } from "zod";
 import { db } from "../db";
 import * as schema from "../db/schema";
-import { requireUser } from "../lib/auth";
 import { GarminClient } from "../lib/garmin/sdk";
 import { garminAvailable } from "../lib/garmin/service";
 import { enqueueImport } from "../lib/jobs";
@@ -19,15 +18,16 @@ const app = new Hono();
 export default app
 	.post(
 		"/connect",
-		requireUser,
-		zValidator(
+		describeRoute({ tags: ["Garmin"], summary: "Connect Garmin" }),
+		validator(
 			"json",
 			z.object({
 				email: z.email(),
 				password: z.string().min(1),
 				startDate: z
 					.string()
-					.default(dayjs.utc().subtract(1, "month").toISOString()),
+					.optional()
+					.describe("Import from this date; without it, the last month"),
 			}),
 		),
 		async (c) => {
@@ -79,55 +79,65 @@ export default app
 
 			// The history import runs in the background (lib/jobs.ts): it can
 			// take minutes, and connecting shouldn't wait for it.
-			await enqueueImport(created, dayjs(data.startDate).format("YYYY-MM-DD"));
+			// Defaulted per request: a default in the schema is fixed at boot.
+			const from = data.startDate ?? dayjs.utc().subtract(1, "month");
+			await enqueueImport(created, dayjs(from).format("YYYY-MM-DD"));
 
 			return c.json({ message: "Garmin connected" }, 201);
 		},
 	)
 	// `available`: whether this server runs (or reaches) a garmin service at
 	// all; without one, Garmin can't be connected or synced.
-	.get("/status", requireUser, async (c) => {
-		const userId = c.var.user.id;
-		const available = garminAvailable();
+	.get(
+		"/status",
+		describeRoute({ tags: ["Garmin"], summary: "Garmin connection status" }),
+		async (c) => {
+			const userId = c.var.user.id;
+			const available = garminAvailable();
 
-		const [integration] = await db
-			.select()
-			.from(schema.integrations)
-			.where(
-				and(
-					eq(schema.integrations.vendor, "garmin"),
-					eq(schema.integrations.userId, userId),
-				),
-			)
-			.limit(1);
+			const [integration] = await db
+				.select()
+				.from(schema.integrations)
+				.where(
+					and(
+						eq(schema.integrations.vendor, "garmin"),
+						eq(schema.integrations.userId, userId),
+					),
+				)
+				.limit(1);
 
-		if (!integration) {
-			return c.json({ available, connected: false });
-		}
+			if (!integration) {
+				return c.json({ available, connected: false });
+			}
 
-		try {
-			if (!integration.garminEmail) throw new Error("no Garmin email stored");
-			const email = decrypt(integration.garminEmail);
-			return c.json({
-				available,
-				connected: true,
-				email: `${email.slice(0, 3)}***${email.slice(email.indexOf("@"))}`,
-			});
-		} catch {
-			return c.json({ available, connected: true, email: "***" });
-		}
-	})
-	.delete("/disconnect", requireUser, async (c) => {
-		const userId = c.var.user.id;
+			try {
+				if (!integration.garminEmail) throw new Error("no Garmin email stored");
+				const email = decrypt(integration.garminEmail);
+				return c.json({
+					available,
+					connected: true,
+					email: `${email.slice(0, 3)}***${email.slice(email.indexOf("@"))}`,
+				});
+			} catch {
+				return c.json({ available, connected: true, email: "***" });
+			}
+		},
+	)
+	.delete(
+		"/disconnect",
+		describeRoute({ tags: ["Garmin"], summary: "Disconnect Garmin" }),
+		async (c) => {
+			const userId = c.var.user.id;
 
-		await db
-			.delete(schema.integrations)
-			.where(
-				and(
-					eq(schema.integrations.vendor, "garmin"),
-					eq(schema.integrations.userId, userId),
-				),
-			);
+			await db
+				.delete(schema.integrations)
+				.where(
+					and(
+						eq(schema.integrations.vendor, "garmin"),
+						eq(schema.integrations.userId, userId),
+					),
+				);
 
-		return c.json({ message: "Garmin disconnected" });
-	});
+			return c.json({ message: "Garmin disconnected" });
+		},
+	);

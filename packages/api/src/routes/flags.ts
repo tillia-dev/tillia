@@ -1,5 +1,5 @@
-import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
+import { describeRoute, validator } from "hono-openapi";
 import { z } from "zod";
 import { loadFlags } from "../lib/flags-store";
 
@@ -14,7 +14,8 @@ const date = z
  */
 export default new Hono().get(
 	"/",
-	zValidator("query", z.object({ today: date.optional() })),
+	describeRoute({ tags: ["Flags"], summary: "List flags" }),
+	validator("query", z.object({ today: date.optional() })),
 	async (c) => {
 		const today =
 			c.req.valid("query").today ?? new Date().toISOString().slice(0, 10);
