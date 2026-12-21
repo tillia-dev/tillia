@@ -144,11 +144,11 @@ function RouteHeader({ actions }: { actions: boolean }) {
 
 	// A single activity, metric, area or record has its own title and periods;
 	// Documents draws its own header (search, filters and Add document), and
-	// Exercise its own section headers.
+	// Exercise its own section headers; a settings page titles itself as its way back.
 	if (
 		location.pathname === "/records" ||
 		location.pathname === "/exercise" ||
-		/^\/(exercise|metric|area|records)\/./.test(location.pathname)
+		/^\/(exercise|metric|area|records|settings)\/./.test(location.pathname)
 	)
 		return null;
 

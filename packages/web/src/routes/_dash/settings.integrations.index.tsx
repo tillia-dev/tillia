@@ -4,7 +4,7 @@ import { SettingsPage } from "@/components/settings";
 
 export const Route = createFileRoute("/_dash/settings/integrations/")({
 	component: () => (
-		<SettingsPage>
+		<SettingsPage title="Integrations">
 			<Integrations />
 		</SettingsPage>
 	),

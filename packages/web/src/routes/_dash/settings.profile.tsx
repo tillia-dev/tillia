@@ -89,7 +89,7 @@ function RouteComponent() {
 	const { data: me } = useQuery(meOptions);
 
 	return (
-		<SettingsPage>
+		<SettingsPage title="Profile">
 			<Group label="Account">
 				<Row label="Name">
 					{me ? me.name : <Skeleton className="h-4 w-40" />}

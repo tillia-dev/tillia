@@ -14,7 +14,7 @@ function RouteComponent() {
 	if (session?.status !== "signed-in") return null;
 	if (!session.user.owner) return <Navigate to="/settings" replace />;
 	return (
-		<SettingsPage>
+		<SettingsPage title="Members">
 			<MembersCard />
 		</SettingsPage>
 	);

@@ -516,7 +516,7 @@ export function AvailableIntegration({
 const formatDate = (date: Date | string | null) =>
 	date ? format(new Date(date), "d MMM yyyy") : "N/A";
 
-const vendorName = (vendor: string) =>
+export const vendorName = (vendor: string) =>
 	availableIntegrations.find((a) => a.vendor === vendor)?.name ?? vendor;
 
 /** The connected data sources and the ones to connect, as a Settings page. */

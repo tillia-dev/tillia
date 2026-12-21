@@ -158,7 +158,7 @@ function ApiKey() {
 
 function RouteComponent() {
 	return (
-		<SettingsPage>
+		<SettingsPage title="Access">
 			<ApiKey />
 		</SettingsPage>
 	);

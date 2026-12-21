@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
+import { PageHeader } from "@/components/app-shell";
 
 // A section's page is the frame, so a card inside it would be one frame too
 // many: cards that sections share (Integrations, Members) lose their box,
@@ -8,24 +9,32 @@ import type { ReactNode } from "react";
 const FLAT =
 	"[&_[data-slot=card]]:rounded-none [&_[data-slot=card]]:bg-transparent [&_[data-slot=card]]:py-0 [&_[data-slot=card]]:ring-0 [&_[data-slot=card]>*]:px-0 [&_[data-slot=card-title]]:text-sm [&_[data-slot=card-title]]:font-normal [&_[data-slot=card-title]]:text-muted-foreground";
 
-/** A settings page: its groups under a link back up. */
+/**
+ * A settings page under its own title, which is the way back up: "‹ Garmin"
+ * returns to Integrations, as a phone's settings do.
+ */
 export function SettingsPage({
-	back,
+	title,
+	up = "/settings",
 	children,
 }: {
-	/** One level up when that isn't the list: a vendor goes back to Integrations. */
-	back?: "integrations";
+	title: string;
+	up?: "/settings" | "/settings/integrations";
 	children: ReactNode;
 }) {
 	return (
 		<div className={`max-w-xl space-y-8 ${FLAT}`}>
-			<Link
-				to={back ? "/settings/integrations" : "/settings"}
-				className="-ml-1 flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-			>
-				<ChevronLeft className="size-4" />
-				{back ? "Integrations" : "Settings"}
-			</Link>
+			<PageHeader
+				title={
+					<Link
+						to={up}
+						className="-ml-2 inline-flex items-center gap-1 hover:opacity-70"
+					>
+						<ChevronLeft aria-hidden className="size-7" />
+						{title}
+					</Link>
+				}
+			/>
 			{children}
 		</div>
 	);
