@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0](https://github.com/tillia-dev/tillia/compare/v0.2.0...v0.3.0) (2026-12-21)
+
+
+### Features
+
+* Walk-back history import for Garmin and Withings, and a Settings redesign ([#9](https://github.com/tillia-dev/tillia/issues/9)) ([5a3e4a3](https://github.com/tillia-dev/tillia/commit/5a3e4a359b6b7c16ec8f0065bd39c3cf91682fee))
+* **web:** Full-colour mark and serif name in the sidebar ([#6](https://github.com/tillia-dev/tillia/issues/6)) ([1b6f262](https://github.com/tillia-dev/tillia/commit/1b6f262f090700b9059e0c29252f525205cb3371))
+
+
+### Bug Fixes
+
+* **web:** Group activities by month name, without column headings ([#8](https://github.com/tillia-dev/tillia/issues/8)) ([d4bf42e](https://github.com/tillia-dev/tillia/commit/d4bf42e781d0f5e08155d325146214e6b3d97c8b))
+
 ## [0.2.0](https://github.com/tillia-dev/tillia/compare/v0.1.0...v0.2.0) (2026-12-20)
 
 
