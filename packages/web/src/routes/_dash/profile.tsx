@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, ChevronDown, Copy, RefreshCw } from "lucide-react";
+import { Check, ChevronDown, Copy, LogOut, RefreshCw } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { meOptions, useUpdateMe } from "@/api/me.query";
 import { sessionOptions } from "@/api/session.query";
@@ -33,9 +33,13 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { signOut } from "@/lib/auth";
 import { docsUrl } from "@/lib/docs";
 import { client } from "@/lib/hono";
 import { cn } from "@/lib/utils";
+
+/** Tighter on a phone: the page already has a gutter. */
+const CARD = "max-sm:[--card-spacing:--spacing(4)]";
 
 export const Route = createFileRoute("/_dash/profile")({
 	component: RouteComponent,
@@ -250,17 +254,15 @@ function RouteComponent() {
 	const { data: session } = useQuery(sessionOptions);
 
 	return (
-		<div className="space-y-6">
-			<Card>
+		<div className="space-y-4 sm:space-y-6">
+			<Card className={CARD}>
 				<CardHeader>
-					<CardTitle>Profile</CardTitle>
-					<CardDescription>
-						Your account, and what your ranges use
-					</CardDescription>
+					<CardTitle>Account</CardTitle>
 					<CardAction>
 						<Button
 							variant="outline"
 							size="sm"
+							nativeButton={false}
 							render={<Link to="/onboarding" />}
 						>
 							Run setup again
@@ -304,7 +306,7 @@ function RouteComponent() {
 				</CardContent>
 			</Card>
 
-			<Card>
+			<Card className={CARD}>
 				<CardHeader>
 					<CardTitle>API key</CardTitle>
 					<CardDescription>
@@ -330,6 +332,21 @@ function RouteComponent() {
 			</div>
 
 			{session?.status === "signed-in" && session.user.owner && <MembersCard />}
+
+			{/* The account's last word on a phone, which has no account menu. */}
+			<div className="flex flex-col items-center gap-3 pt-2">
+				<Button
+					variant="outline"
+					className="w-full sm:w-auto"
+					onClick={() => void signOut()}
+				>
+					<LogOut className="size-4" />
+					Sign out
+				</Button>
+				<p className="text-xs text-muted-foreground">
+					Tillia {import.meta.env.VITE_GIT_SHA || "dev"}
+				</p>
+			</div>
 		</div>
 	);
 }

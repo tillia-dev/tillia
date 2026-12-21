@@ -360,7 +360,7 @@ function ImportHistory({
 	const active = state?.status === "queued" || state?.status === "running";
 	const status = importStatus(state);
 	return (
-		<div className="mt-2 flex items-center justify-between gap-3 border-t pt-2">
+		<div className="mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
 			<p
 				className={cn(
 					"min-w-0 text-xs",
@@ -375,7 +375,7 @@ function ImportHistory({
 			<Button
 				variant="outline"
 				size="sm"
-				className="shrink-0"
+				className="shrink-0 max-sm:w-full"
 				disabled={active || start.isPending}
 				onClick={() => start.mutate(vendor)}
 			>
@@ -543,13 +543,11 @@ export function Integrations() {
 	);
 
 	return (
-		<div className="space-y-6">
-			<Card>
+		<div className="space-y-4 sm:space-y-6">
+			<Card className="max-sm:[--card-spacing:--spacing(4)]">
 				<CardHeader>
-					<CardTitle>Connected Integrations</CardTitle>
-					<CardDescription>
-						Your currently connected health data sources
-					</CardDescription>
+					<CardTitle>Connected</CardTitle>
+					<CardDescription>Where your data comes from</CardDescription>
 				</CardHeader>
 				{/* As tall as every vendor connected (two 76px rows), whatever
 				    the state, so the card below never moves. */}
@@ -589,19 +587,17 @@ export function Integrations() {
 												</p>
 											</div>
 										</div>
-										<div className="flex items-center gap-2">
-											<Button
-												variant="ghost"
-												size="sm"
-												className="text-muted-foreground hover:text-destructive"
-												onClick={() => handleDelete(integration.id)}
-												disabled={isDeleting}
-											>
-												<Trash2 className="size-4" />
-												Remove
-											</Button>
-											<Check className="size-4 text-green-600" />
-										</div>
+										<Button
+											variant="ghost"
+											size="sm"
+											aria-label="Remove"
+											className="shrink-0 text-muted-foreground hover:text-destructive"
+											onClick={() => handleDelete(integration.id)}
+											disabled={isDeleting}
+										>
+											<Trash2 className="size-4" />
+											<span className="max-sm:sr-only">Remove</span>
+										</Button>
 									</div>
 									{(integration.vendor === "garmin" ||
 										integration.vendor === "withings") && (
@@ -621,23 +617,26 @@ export function Integrations() {
 				</CardContent>
 			</Card>
 
-			<Card>
+			<Card className="max-sm:[--card-spacing:--spacing(4)]">
 				<CardHeader>
-					<CardTitle>Available Integrations</CardTitle>
-					<CardDescription>
-						Connect more health data sources to get a complete picture
-					</CardDescription>
+					<CardTitle>Add a source</CardTitle>
 				</CardHeader>
 				<CardContent>
 					<div className="space-y-2">
-						{availableIntegrations.map((integration) => (
-							<AvailableIntegration
-								key={integration.vendor}
-								{...integration}
-								connected={connectedVendors.has(integration.vendor)}
-								configured={instance?.[integration.vendor]}
-							/>
-						))}
+						{/* WHOOP stays: an export is imported again at will. */}
+						{availableIntegrations
+							.filter(
+								({ vendor }) =>
+									vendor === "whoop" || !connectedVendors.has(vendor),
+							)
+							.map((integration) => (
+								<AvailableIntegration
+									key={integration.vendor}
+									{...integration}
+									connected={connectedVendors.has(integration.vendor)}
+									configured={instance?.[integration.vendor]}
+								/>
+							))}
 					</div>
 				</CardContent>
 			</Card>
