@@ -18,11 +18,12 @@ bun run dev:fakes > packages/e2e/.dev.log 2>&1        # run_in_background
 bun run dev:fakes -- --reset                         # throw the database away first
 ```
 
-Wait for the banner, then read the credentials from it (they're also in
-`packages/e2e/.dev/credentials.json`, kept across restarts):
+Wait for the banner, which names the email; the password is only in
+`packages/e2e/.dev/credentials.json` (kept across restarts, never logged):
 
 ```bash
 grep -A3 "tillia dev with fakes" packages/e2e/.dev.log
+cat packages/e2e/.dev/credentials.json
 ```
 
 If :4000 or :3010 is taken, another dev server is running: stop it, or ask

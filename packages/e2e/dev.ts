@@ -91,7 +91,7 @@ if (firstRun) await seed();
 console.log(`
 tillia dev with fakes
   open     ${ORIGIN}
-  sign in  ${secrets.email} / ${secrets.password}
+  sign in  ${secrets.email}, password in ${secretsFile.name}
   data     ${DIR}
 `);
 await dev.exited;

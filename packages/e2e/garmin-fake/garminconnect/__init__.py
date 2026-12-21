@@ -7,14 +7,20 @@ null, or None). Every call is appended to $FAKE_GARMIN_LOG as
 "<method> <args...>", one line each.
 """
 
+import hashlib
 import json
 import os
+import tempfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 DEVICE_START = date(2023, 3, 1)
 LOG = os.environ.get("FAKE_GARMIN_LOG")
 PAGE = 20
+# Saved "tokens" live here, one file per token folder the service names, so
+# a login survives a restart as Garmin's does. The folder's name is hashed,
+# never joined into a path.
+TOKENS = Path(tempfile.gettempdir()) / "tillia-fake-garmin"
 
 
 def _log(method: str, *args) -> None:
@@ -116,9 +122,11 @@ class Garmin:
         self.password = password
 
     def login(self, tokenstore=None):
-        _log("login", tokenstore and Path(tokenstore).name or "")
+        _log("login")
         if tokenstore:
-            token = Path(tokenstore) / "fake_tokens.json"
+            TOKENS.mkdir(exist_ok=True)
+            key = hashlib.sha256(str(tokenstore).encode()).hexdigest()
+            token = TOKENS / f"{key}.json"
             if token.exists():
                 self.email = json.loads(token.read_text())["email"]
                 return None, None
