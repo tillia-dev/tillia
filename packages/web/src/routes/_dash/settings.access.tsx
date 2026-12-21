@@ -82,10 +82,11 @@ function ApiKey() {
 			<Group
 				label="API key"
 				docs={`${docsUrl("sync")}#from-a-script`}
+				// Said only once there's a key to lose: it's never shown again.
 				note={
 					key
-						? "Shown only now: copy it before you leave this page. For scripts that sync an integration or import a WHOOP export; it signs in nowhere else."
-						: "Only you see a new key, once. For scripts that sync an integration or import a WHOOP export; it signs in nowhere else."
+						? "Shown only now: copy it before you leave this page."
+						: undefined
 				}
 			>
 				<div className="flex items-center gap-2 px-4 py-2">

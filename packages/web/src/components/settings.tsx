@@ -67,7 +67,7 @@ export function Group({
 							href={docs}
 							target="_blank"
 							rel="noreferrer"
-							className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+							className="inline-flex items-center gap-1 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
 						>
 							Docs
 							<ExternalLink aria-hidden className="size-3.5" />
