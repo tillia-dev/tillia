@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
-import { PageHeader } from "@/components/app-shell";
+import { bubble } from "@/components/back-button";
+import { cn } from "@/lib/utils";
 
 // A section's page is the frame, so a card inside it would be one frame too
 // many: cards that sections share (Integrations, Members) lose their box,
@@ -10,8 +11,8 @@ const FLAT =
 	"[&_[data-slot=card]]:rounded-none [&_[data-slot=card]]:bg-transparent [&_[data-slot=card]]:py-0 [&_[data-slot=card]]:ring-0 [&_[data-slot=card]>*]:px-0 [&_[data-slot=card-title]]:text-sm [&_[data-slot=card-title]]:font-normal [&_[data-slot=card-title]]:text-muted-foreground";
 
 /**
- * A settings page under its own title, which is the way back up: "‹ Garmin"
- * returns to Integrations, as a phone's settings do.
+ * A settings page under its title, beside a back bubble one level up:
+ * Garmin's returns to Integrations, as a phone's settings do.
  */
 export function SettingsPage({
 	title,
@@ -24,17 +25,19 @@ export function SettingsPage({
 }) {
 	return (
 		<div className={`max-w-xl space-y-8 ${FLAT}`}>
-			<PageHeader
-				title={
-					<Link
-						to={up}
-						className="-ml-2 inline-flex items-center gap-1 hover:opacity-70"
-					>
-						<ChevronLeft aria-hidden className="size-7" />
-						{title}
-					</Link>
-				}
-			/>
+			{/* The metric pages' back bubble, but always one level up. */}
+			<div className="flex items-center gap-3">
+				<Link
+					to={up}
+					aria-label="Back"
+					className={cn(bubble, "size-10 sm:size-8")}
+				>
+					<ChevronLeft className="size-5" strokeWidth={2.5} />
+				</Link>
+				<h1 className="min-w-0 truncate font-display text-3xl font-semibold tracking-[-0.01em]">
+					{title}
+				</h1>
+			</div>
 			{children}
 		</div>
 	);
