@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { ChevronDown } from "lucide-react";
 import { meOptions, useUpdateMe } from "@/api/me.query";
+import { useAppForm } from "@/components/form";
 import { Group, Row, SettingsPage } from "@/components/settings";
 import { DatePicker } from "@/components/ui/date-time-picker";
 import {
@@ -85,6 +86,51 @@ function AboutYou({
 	);
 }
 
+/**
+ * The member's name, edited in place: saved on Enter or on leaving the
+ * field, when it changed and is 1 to 120 characters (what the server takes).
+ */
+function NameField({ name }: { name: string }) {
+	const update = useUpdateMe();
+	const form = useAppForm({
+		defaultValues: { name },
+		onSubmit: ({ value }) => {
+			const next = value.name.trim();
+			if (next !== name) update.mutate({ name: next });
+		},
+	});
+	return (
+		<form
+			className="flex min-w-0 flex-1"
+			onSubmit={(e) => {
+				e.preventDefault();
+				void form.handleSubmit();
+			}}
+		>
+			<form.AppField
+				name="name"
+				validators={{
+					onChange: ({ value }) =>
+						!value.trim()
+							? "Your name can't be empty"
+							: value.trim().length > 120
+								? "Up to 120 characters"
+								: undefined,
+				}}
+				listeners={{ onBlur: () => void form.handleSubmit() }}
+			>
+				{(f) => (
+					<f.RowTextField
+						label="Name"
+						autoComplete="name"
+						enterKeyHint="done"
+					/>
+				)}
+			</form.AppField>
+		</form>
+	);
+}
+
 function RouteComponent() {
 	const { data: me } = useQuery(meOptions);
 
@@ -92,7 +138,11 @@ function RouteComponent() {
 		<SettingsPage title="Profile">
 			<Group label="Account">
 				<Row label="Name">
-					{me ? me.name : <Skeleton className="h-4 w-40" />}
+					{me ? (
+						<NameField name={me.name} />
+					) : (
+						<Skeleton className="h-4 w-40" />
+					)}
 				</Row>
 				<Row label="Email">
 					{me ? me.email : <Skeleton className="h-4 w-40" />}
@@ -123,16 +173,6 @@ function RouteComponent() {
 					))}
 				</Group>
 			)}
-
-			<Group>
-				<Link
-					to="/onboarding"
-					className="flex min-h-12 items-center px-4 text-sm hover:bg-muted/50 active:bg-muted"
-				>
-					<span className="flex-1">Run setup again</span>
-					<ChevronRight className="size-4 text-muted-foreground" />
-				</Link>
-			</Group>
 		</SettingsPage>
 	);
 }

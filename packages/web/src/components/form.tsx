@@ -116,6 +116,45 @@ function TextField({
 }
 
 /**
+ * A text field inside a settings row: the row shows the label, so it's for
+ * screen readers here, and the input has no box of its own. Its error shows
+ * under it once the member has left it.
+ */
+function RowTextField({
+	label,
+	...props
+}: { label: string } & Omit<
+	React.ComponentProps<"input">,
+	"value" | "onChange" | "onBlur"
+>) {
+	const field = useFieldContext<string>();
+	const value = useSelector(field.store, (s) => s.value);
+	const error = useFieldError();
+	const control = useControlProps();
+	return (
+		<div className="flex min-w-0 flex-1 flex-col">
+			<Label htmlFor={control.id} className="sr-only">
+				{label}
+			</Label>
+			<input
+				{...props}
+				{...control}
+				value={value}
+				onChange={(e) => field.handleChange(e.target.value)}
+				className="w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+			/>
+			<p
+				id={`${control.id}-message`}
+				aria-live="polite"
+				className={error ? "text-xs text-destructive" : "sr-only"}
+			>
+				{error}
+			</p>
+		</div>
+	);
+}
+
+/**
  * A decimal number kept as the text typed: only digits and one decimal point
  * get in (a comma counts as one), up to `decimals` places, so letters never
  * reach the value. Parse it where it's saved.
@@ -331,6 +370,7 @@ export const { useAppForm, withForm } = createFormHook({
 	formContext,
 	fieldComponents: {
 		TextField,
+		RowTextField,
 		NumberField,
 		DateField,
 		ChoiceField,
