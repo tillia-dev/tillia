@@ -14,7 +14,8 @@ export type DocsPage =
 	| "integrations/withings"
 	| "integrations/garmin"
 	| "integrations/whoop"
-	| "features/documents";
+	| "features/documents"
+	| "sync";
 
 export function docsUrl(page: DocsPage) {
 	return `${DOCS_URL}/${page}`;

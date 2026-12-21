@@ -33,6 +33,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { docsUrl } from "@/lib/docs";
 import { client } from "@/lib/hono";
 import { cn } from "@/lib/utils";
 
@@ -53,13 +54,19 @@ function useCopied() {
 	};
 }
 
+/**
+ * One labelled line of a card: the same label column and height whether it
+ * shows text, a control or a skeleton.
+ */
 function Row({ label, children }: { label: string; children: ReactNode }) {
 	return (
-		<div className="flex h-5 items-center">
-			<span className="w-28 shrink-0 text-sm text-muted-foreground">
+		<div className="flex h-8 items-center gap-3">
+			<span className="w-24 shrink-0 text-sm text-muted-foreground sm:w-28">
 				{label}
 			</span>
-			<span className="min-w-0 truncate text-sm">{children}</span>
+			<div className="flex min-w-0 flex-1 items-center truncate text-sm">
+				{children}
+			</div>
 		</div>
 	);
 }
@@ -191,14 +198,13 @@ function AboutYou({
 	const shownBirth =
 		pending?.birthDate !== undefined ? pending.birthDate : birthDate;
 	return (
-		<div className="space-y-3 border-t pt-3">
-			<div className="flex h-8 items-center">
-				<span className="w-28 shrink-0 text-sm text-muted-foreground">Sex</span>
+		<div className="space-y-3 border-t pt-4">
+			<Row label="Sex">
 				<DropdownMenu>
 					<DropdownMenuTrigger
 						aria-label="Sex"
 						className={cn(
-							"inline-flex h-8 w-44 items-center justify-between gap-2 rounded-full border bg-background px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+							"inline-flex h-8 w-full max-w-44 items-center justify-between gap-2 rounded-full border bg-background px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
 							!shownSex && "font-normal text-muted-foreground",
 						)}
 					>
@@ -216,14 +222,11 @@ function AboutYou({
 						))}
 					</DropdownMenuContent>
 				</DropdownMenu>
-			</div>
-			<div className="flex h-8 items-center">
-				<span className="w-28 shrink-0 text-sm text-muted-foreground">
-					Born
-				</span>
+			</Row>
+			<Row label="Born">
 				<DatePicker
 					aria-label="Born"
-					className="h-8 w-44"
+					className="h-8 w-full max-w-44"
 					value={shownBirth ?? undefined}
 					max={new Date().toISOString().slice(0, 10)}
 					yearPicker
@@ -231,7 +234,7 @@ function AboutYou({
 					placeholder="Not set"
 					onChange={(value) => update.mutate({ birthDate: value ?? null })}
 				/>
-			</div>
+			</Row>
 			{/* One line, loading or loaded: nothing below moves. */}
 			<p className="h-4 truncate text-xs text-muted-foreground">
 				{update.isError
@@ -251,6 +254,9 @@ function RouteComponent() {
 			<Card>
 				<CardHeader>
 					<CardTitle>Profile</CardTitle>
+					<CardDescription>
+						Your account, and what your ranges use
+					</CardDescription>
 					<CardAction>
 						<Button
 							variant="outline"
@@ -285,14 +291,11 @@ function RouteComponent() {
 								</Row>
 							))}
 							{/* The same block as AboutYou, so the cards below stay put. */}
-							<div className="space-y-3 border-t pt-3">
+							<div className="space-y-3 border-t pt-4">
 								{["Sex", "Born"].map((label) => (
-									<div key={label} className="flex h-8 items-center">
-										<span className="w-28 shrink-0 text-sm text-muted-foreground">
-											{label}
-										</span>
-										<Skeleton className="h-8 w-40" />
-									</div>
+									<Row key={label} label={label}>
+										<Skeleton className="h-8 w-44" />
+									</Row>
 								))}
 								<Skeleton className="h-4 w-48" />
 							</div>
@@ -305,9 +308,16 @@ function RouteComponent() {
 				<CardHeader>
 					<CardTitle>API key</CardTitle>
 					<CardDescription>
-						Your personal key, for scripts: syncing an integration (POST
-						/api/cron/:vendor) or importing a WHOOP export (POST
-						/api/import/whoop). It signs in nowhere else.
+						For scripts that sync an integration or import a WHOOP export. It
+						signs in nowhere else.{" "}
+						<a
+							href={`${docsUrl("sync")}#from-a-script`}
+							target="_blank"
+							rel="noreferrer"
+							className="underline underline-offset-4 hover:text-foreground"
+						>
+							How to use it
+						</a>
 					</CardDescription>
 				</CardHeader>
 				<CardContent>

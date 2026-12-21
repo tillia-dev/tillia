@@ -1,27 +1,21 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import {
-	Calendar as CalendarIcon,
-	Check,
-	Link2,
-	Trash2,
-	Upload,
-	Watch,
-	Weight,
-} from "lucide-react";
+import { Check, Link2, Trash2, Upload, Watch, Weight } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { instanceOptions } from "@/api/instance.query";
 import {
+	integrationsOptions,
 	type UseIntegrationsReturn,
 	useConnectGarmin,
 	useConnectWithings,
 	useDeleteIntegration,
+	useImportHistory,
 	useImportWhoop,
 	useIntegrations,
 } from "@/api/integrations.query";
+import { useAppForm } from "@/components/form";
 import { NotSetUp } from "@/components/not-set-up";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
 import {
 	Card,
 	CardContent,
@@ -40,20 +34,9 @@ import {
 import { Empty, EmptyDescription } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { docsUrl } from "@/lib/docs";
-
-type Integration = {
-	id: string;
-	vendor: string;
-	createdAt: Date | string | null;
-	lastSyncedAt: Date | string | null;
-};
+import { cn } from "@/lib/utils";
 
 /**
  * A vendor the server can connect, as its integrations route types it; the
@@ -100,38 +83,32 @@ function Unofficial() {
 }
 
 function GarminConnectSheet() {
-	const [email, setEmail] = useState("");
-	const [password, setPassword] = useState("");
 	const [open, setOpen] = useState(false);
-
-	const { mutate: connect, isPending } = useConnectGarmin({
-		onSuccess: () => {
-			setOpen(false);
-			setEmail("");
-			setPassword("");
-			window.location.reload();
-		},
-		onError: (error) => {
-			alert(error.message || "Failed to connect");
+	const connect = useConnectGarmin();
+	const form = useAppForm({
+		defaultValues: { email: "", password: "" },
+		onSubmit: async ({ value }) => {
+			await connect.mutateAsync(value).then(
+				() => {
+					setOpen(false);
+					window.location.reload();
+				},
+				() => {},
+			);
 		},
 	});
-
-	const [startDate, setStartDate] = useState<Date | undefined>(() => {
-		const d = new Date();
-		d.setMonth(d.getMonth() - 1);
-		return d;
-	});
-
-	const handleConnect = () => {
-		connect({
-			email,
-			password,
-			startDate: startDate ? format(startDate, "yyyy-MM-dd") : undefined,
-		});
-	};
 
 	return (
-		<Dialog open={open} onOpenChange={setOpen}>
+		<Dialog
+			open={open}
+			onOpenChange={(next) => {
+				setOpen(next);
+				if (!next) {
+					form.reset();
+					connect.reset();
+				}
+			}}
+		>
 			<DialogTrigger render={<Button variant="outline" size="sm" />}>
 				Connect
 			</DialogTrigger>
@@ -155,64 +132,64 @@ function GarminConnectSheet() {
 						More about this
 					</a>
 				</p>
-				<div className="grid gap-4 py-4">
-					<div className="grid gap-2">
-						<Label>Email</Label>
-						<Input
-							type="email"
-							value={email}
-							onChange={(e) => setEmail(e.target.value)}
-							placeholder="your@email.com"
-						/>
-					</div>
-					<div className="grid gap-2">
-						<Label>Password</Label>
-						<Input
-							type="password"
-							value={password}
-							onChange={(e) => setPassword(e.target.value)}
-						/>
-					</div>
-					<div className="grid gap-2">
-						<Label>Import data from</Label>
-						<Popover>
-							<PopoverTrigger
-								render={
-									<Button
-										variant="outline"
-										className="w-full justify-start text-left font-normal"
-									/>
-								}
-							>
-								<CalendarIcon />
-								{startDate ? (
-									format(startDate, "PPP")
-								) : (
-									<span>Pick a date</span>
-								)}
-							</PopoverTrigger>
-							<PopoverContent className="w-auto p-0" align="start">
-								<Calendar
-									mode="single"
-									selected={startDate}
-									onSelect={setStartDate}
-									autoFocus
-								/>
-							</PopoverContent>
-						</Popover>
-						<p className="text-xs text-muted-foreground">
-							Data from this date will be imported (default: last month)
-						</p>
-					</div>
-				</div>
-				<div className="flex justify-end">
-					<Button
-						onClick={handleConnect}
-						disabled={isPending || !email || !password}
+				<form
+					noValidate
+					className="flex flex-col gap-2"
+					onSubmit={(e) => {
+						e.preventDefault();
+						void form.handleSubmit();
+					}}
+				>
+					<form.AppField
+						name="email"
+						validators={{
+							onBlur: ({ value }) =>
+								/^\S+@\S+\.\S+$/.test(value)
+									? undefined
+									: "Enter your Garmin email",
+						}}
 					>
-						{isPending ? "Connecting..." : "Connect"}
-					</Button>
-				</div>
+						{(f) => (
+							<f.TextField
+								label="Email"
+								type="email"
+								autoComplete="email"
+								placeholder="your@email.com"
+							/>
+						)}
+					</form.AppField>
+					<form.AppField
+						name="password"
+						validators={{
+							onBlur: ({ value }) =>
+								value ? undefined : "Enter your password",
+						}}
+					>
+						{(f) => (
+							<f.TextField
+								label="Password"
+								type="password"
+								autoComplete="current-password"
+							/>
+						)}
+					</form.AppField>
+					<p className="text-xs text-muted-foreground">
+						We import your history newest first, month by month, until we reach
+						a year with nothing in it. It runs in the background.
+					</p>
+					{connect.error && (
+						<p role="alert" className="text-sm text-destructive">
+							{connect.error.message}
+						</p>
+					)}
+					<div className="flex justify-end pt-2">
+						<form.AppForm>
+							<form.SubmitButton pendingLabel="Connecting...">
+								Connect
+							</form.SubmitButton>
+						</form.AppForm>
+					</div>
+				</form>
 			</DialogContent>
 		</Dialog>
 	);
@@ -329,6 +306,82 @@ function WhoopImportSheet({ imported }: { imported: boolean }) {
 				</div>
 			</DialogContent>
 		</Dialog>
+	);
+}
+
+type ImportState = NonNullable<UseIntegrationsReturn[number]["import"]>;
+
+/** "March 2026" for a "2026-03" cursor. */
+const monthName = (month: string) =>
+	format(new Date(`${month}-01T00:00`), "MMMM yyyy");
+
+/** Where a history import is, in a line; null when none was ever queued. */
+function importStatus(state: ImportState | null) {
+	if (!state) return null;
+	const readings = `${state.imported.toLocaleString("en-GB")} ${
+		state.imported === 1 ? "reading" : "readings"
+	}`;
+	switch (state.status) {
+		case "queued":
+			return "Import queued";
+		case "running":
+			return state.cursor
+				? `Importing ${monthName(state.cursor)} · ${readings} so far`
+				: `Importing · ${readings} so far`;
+		case "done":
+			return `History imported · ${readings}${
+				state.finishedAt
+					? ` · finished ${format(new Date(state.finishedAt), "d MMM yyyy")}`
+					: ""
+			}`;
+		case "failed":
+			return `Import stopped: ${state.error ?? "unknown error"}`;
+	}
+}
+
+/**
+ * A connected Garmin or Withings: its history import's progress, and the
+ * button that starts one (again). The list polls while one is under way.
+ */
+function ImportHistory({
+	vendor,
+	state,
+}: {
+	vendor: "garmin" | "withings";
+	state: ImportState | null;
+}) {
+	const queryClient = useQueryClient();
+	const start = useImportHistory({
+		onSuccess: () =>
+			queryClient.invalidateQueries({
+				queryKey: integrationsOptions().queryKey,
+			}),
+	});
+	const active = state?.status === "queued" || state?.status === "running";
+	const status = importStatus(state);
+	return (
+		<div className="mt-2 flex items-center justify-between gap-3 border-t pt-2">
+			<p
+				className={cn(
+					"min-w-0 text-xs",
+					state?.status === "failed"
+						? "text-destructive"
+						: "text-muted-foreground",
+				)}
+				aria-live="polite"
+			>
+				{start.error ? start.error.message : status}
+			</p>
+			<Button
+				variant="outline"
+				size="sm"
+				className="shrink-0"
+				disabled={active || start.isPending}
+				onClick={() => start.mutate(vendor)}
+			>
+				Import history
+			</Button>
+		</div>
 	);
 }
 
@@ -486,9 +539,7 @@ export function Integrations() {
 	};
 
 	const connectedVendors = new Set(
-		(integrations as Integration[] | undefined)?.map((i) =>
-			i.vendor.toLowerCase(),
-		) || [],
+		integrations?.map((i) => i.vendor.toLowerCase()) || [],
 	);
 
 	return (
@@ -511,45 +562,54 @@ export function Integrations() {
 						</div>
 					) : integrations && integrations.length > 0 ? (
 						<div className="space-y-2">
-							{(integrations as Integration[]).map((integration) => (
+							{integrations.map((integration) => (
 								<div
 									key={integration.id}
-									className="flex items-center justify-between gap-3 rounded-xl bg-muted/60 p-3"
+									className="rounded-xl bg-muted/60 p-3"
 								>
-									<div className="flex min-w-0 items-center gap-3">
-										<Link2 className="size-4 shrink-0 text-muted-foreground" />
-										<div className="min-w-0">
-											<p className="text-sm font-medium">
-												{availableIntegrations.find(
-													(a) => a.vendor === integration.vendor,
-												)?.name ?? integration.vendor}
-											</p>
-											{/* A line each, never wrapping: the row keeps the
+									<div className="flex items-center justify-between gap-3">
+										<div className="flex min-w-0 items-center gap-3">
+											<Link2 className="size-4 shrink-0 text-muted-foreground" />
+											<div className="min-w-0">
+												<p className="text-sm font-medium">
+													{availableIntegrations.find(
+														(a) => a.vendor === integration.vendor,
+													)?.name ?? integration.vendor}
+												</p>
+												{/* A line each, never wrapping: the row keeps the
 											    skeleton's height at any width. */}
-											<p className="truncate text-xs text-muted-foreground">
-												Connected {formatDate(integration.createdAt)}
-											</p>
-											<p className="truncate text-xs text-muted-foreground">
-												Last synced{" "}
-												{integration.lastSyncedAt
-													? formatDate(integration.lastSyncedAt)
-													: "never"}
-											</p>
+												<p className="truncate text-xs text-muted-foreground">
+													Connected {formatDate(integration.createdAt)}
+												</p>
+												<p className="truncate text-xs text-muted-foreground">
+													Last synced{" "}
+													{integration.lastSyncedAt
+														? formatDate(integration.lastSyncedAt)
+														: "never"}
+												</p>
+											</div>
+										</div>
+										<div className="flex items-center gap-2">
+											<Button
+												variant="ghost"
+												size="sm"
+												className="text-muted-foreground hover:text-destructive"
+												onClick={() => handleDelete(integration.id)}
+												disabled={isDeleting}
+											>
+												<Trash2 className="size-4" />
+												Remove
+											</Button>
+											<Check className="size-4 text-green-600" />
 										</div>
 									</div>
-									<div className="flex items-center gap-2">
-										<Button
-											variant="ghost"
-											size="sm"
-											className="text-muted-foreground hover:text-destructive"
-											onClick={() => handleDelete(integration.id)}
-											disabled={isDeleting}
-										>
-											<Trash2 className="size-4" />
-											Remove
-										</Button>
-										<Check className="size-4 text-green-600" />
-									</div>
+									{(integration.vendor === "garmin" ||
+										integration.vendor === "withings") && (
+										<ImportHistory
+											vendor={integration.vendor}
+											state={integration.import}
+										/>
+									)}
 								</div>
 							))}
 						</div>
