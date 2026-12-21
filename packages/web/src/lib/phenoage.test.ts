@@ -83,6 +83,6 @@ describe("biological age estimate", () => {
 	test("without a birth date there is nothing to compare with", () => {
 		const r = phenoAge(panel(), null, today);
 		expect(r.ok).toBe(false);
-		if (!r.ok) expect(r.needs).toEqual(["birth date in Profile"]);
+		if (!r.ok) expect(r.needs).toEqual(["birth date in Settings"]);
 	});
 });

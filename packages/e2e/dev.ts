@@ -114,7 +114,7 @@ async function seed() {
 		await fetch(`${API}/auth/me`, { headers: { cookie } })
 	).json()) as { id: string };
 
-	// Past onboarding, so the dashboard and Profile open straight away.
+	// Past onboarding, so the dashboard and Settings open straight away.
 	const profile = await fetch(`${API}/api/me`, {
 		method: "PATCH",
 		headers: { "Content-Type": "application/json", cookie, origin: ORIGIN },

@@ -13,12 +13,12 @@ import { cn } from "@/lib/utils";
 
 /**
  * Nothing measured yet for this part of the app: data only comes from an
- * integration, so the way out is the integrations list in Profile.
+ * integration, so the way out is the integrations list in Settings.
  */
 export function NoData({
 	icon: Icon = Cable,
 	title,
-	children = "Connect an integration in Profile.",
+	children = "Connect an integration in Settings.",
 	className,
 }: {
 	icon?: LucideIcon;
@@ -40,13 +40,7 @@ export function NoData({
 					variant="outline"
 					size="sm"
 					nativeButton={false}
-					render={
-						<Link
-							to="/profile"
-							search={{ section: "integrations" }}
-							hash="integrations"
-						/>
-					}
+					render={<Link to="/settings/integrations" />}
 				>
 					Integrations
 				</Button>

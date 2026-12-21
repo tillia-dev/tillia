@@ -10,13 +10,13 @@ WHOOP has no API for personal use that Tillia connects to. Instead, a member upl
 - **WHOOP app**: in App Settings, open Data Export and request an export. WHOOP emails a link to a zip (`my_whoop_data_….zip`).
 - **NOOP**: Settings, Backup & restore, Export CSV. It saves a zip in WHOOP's format.
 
-Upload the zip as it is, in Tillia's Profile: Available Integrations, WHOOP, Import. The file can be up to 10 MB. The first import adds WHOOP to the member's connected integrations.
+Upload the zip as it is, in Tillia's Settings → Integrations: Add a source, WHOOP, Import. The file can be up to 10 MB. The first import adds WHOOP to the member's connected integrations.
 
 Only English-language WHOOP exports can be read: an export from a WHOOP app set to another language has translated file names and columns, and is refused.
 
 ## Import from a script
 
-The same upload takes a member's personal key, from Profile:
+The same upload takes a member's personal key, from Settings → Access:
 
 ```sh
 curl -H "Authorization: Bearer tillia_sk_…" \
@@ -61,4 +61,4 @@ A WHOOP cycle runs from one sleep onset to the next, so its recovery and strain 
 
 Importing the same export again, or a newer one that overlaps it, is safe: each day and night is updated in place, never duplicated. An upload is stored whole or not at all: a file that isn't a WHOOP-format zip is refused and changes nothing.
 
-Removing WHOOP from Profile deletes everything it imported.
+Removing WHOOP in Settings → Integrations deletes everything it imported.

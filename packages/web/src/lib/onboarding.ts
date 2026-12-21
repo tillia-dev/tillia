@@ -14,6 +14,6 @@ export function onboardingRedirect(
 /**
  * Withings' sign-in leaves the app; this remembers that onboarding started
  * it, so its callback page brings the member back to the integrations step
- * rather than to Profile.
+ * rather than to Settings.
  */
 export const WITHINGS_RETURN_KEY = "tillia:withings-return";

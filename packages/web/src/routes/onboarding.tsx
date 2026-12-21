@@ -2,7 +2,7 @@
 // integrations to connect. Each step saves as the member continues, so
 // leaving halfway keeps what they answered. Finishing or skipping marks it
 // done (`onboardedAt`); until then the dashboard sends the member here
-// (lib/onboarding.ts). Profile links back in to go through it again.
+// (lib/onboarding.ts). Settings → Profile links back in to go through it again.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { format, subYears } from "date-fns";

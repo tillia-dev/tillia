@@ -137,7 +137,7 @@ export function BodyBiomarkers() {
 			history: fromShare
 				? weighIns.flatMap(share(e))
 				: series[e].map((r) => r.value),
-			note: bands ? undefined : "Set sex and birth date on Profile",
+			note: bands ? undefined : "Set sex and birth date in Settings",
 		});
 	}
 

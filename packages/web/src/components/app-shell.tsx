@@ -34,7 +34,7 @@ import { cn } from "@/lib/utils";
  * From tablet width: the shadcn Sidebar (inset, folds to icons with ⌘B or
  * the trigger in its footer) with the app, its sections and the account
  * menu. Phones: a bottom tab bar instead (thumb reach, like metallica), above
- * the home indicator; the account is the Profile tab. No top bar on either,
+ * the home indicator; the account is the Settings tab. No top bar on either,
  * unless a page passes a `status`.
  *
  * Also exports PageHeader and SignInScreen, so pages and sign-in match too.
@@ -120,7 +120,7 @@ export function AppShell({
 	return (
 		<SidebarProvider>
 			{/* Phones have no sidebar (not even a closed sheet): their sections
-			    are in the bottom tab bar, the account on Profile. */}
+			    are in the bottom tab bar, the account in Settings. */}
 			{isMobile ? null : (
 				<Sidebar variant="inset" collapsible="icon">
 					{/* Tighter at the sides when open; folded, the icons keep the
@@ -230,7 +230,7 @@ export function AppShell({
 				className="relative flex w-full min-w-0 flex-1 flex-col bg-muted/40 md:bg-card md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm"
 			>
 				{/* No top bar: each page has its own title, the account and Sign
-				    out are on Profile (and, wider, in the sidebar). Only a page's
+				    out are in Settings (and, wider, in the sidebar). Only a page's
 				    status, when it has one, gets a bar. */}
 				{status ? (
 					<header

@@ -31,7 +31,7 @@ the user, before starting a second.
 ## What you get
 
 - **Owner**: `owner@example.com` with a generated password (local sign-in mode),
-  already past onboarding (name, sex and birth date set), so `/profile` and
+  already past onboarding (name, sex and birth date set), so `/settings` and
   the dashboard open straight away.
 - **Garmin** (fake `garminconnect` in `packages/e2e/garmin-fake`, put in front
   of the real `packages/garmin/main.py` through a `python3` shim): daily
@@ -60,7 +60,7 @@ Never drive the user's own browser (Vivaldi / chrome-devtools MCP) for this.
 2. `preview_snapshot`, then `preview_act` `type` into the Email and Password
    textboxes by their `aria-ref`, then `press` `Enter`. Take a fresh snapshot
    after anything re-renders: refs die on navigation.
-3. Confirm with the server log (`GET /api/me 200`) or a snapshot of `/profile`.
+3. Confirm with the server log (`GET /api/me 200`) or a snapshot of `/settings`.
 
 Quicker, and immune to re-renders: sign in from inside the tab with
 `preview_evaluate` and
@@ -74,10 +74,10 @@ stopped.
 
 ## Fresh members and more data
 
-- A second member: as the owner, invite one from Profile → Members, or reuse
+- A second member: as the owner, invite one from Settings → Members, or reuse
   the pattern in `packages/api/test/local-auth.test.ts`.
 - Re-run an import: `POST /api/integrations/:vendor/import` (or the
-  "Import history" button on Profile).
+  "Import history" button in Settings → Integrations).
 - Change what the fakes return by editing `garmin-fake/garminconnect/__init__.py`
   or `withings-fake.ts`; then `--reset`.
 

@@ -508,7 +508,7 @@ export function AvailableIntegration({
 	);
 }
 
-/** The connected data sources and the ones to connect, as Profile's section. */
+/** The connected data sources and the ones to connect, as a Settings page. */
 export function Integrations() {
 	const { integrations, isLoading } = useIntegrations();
 	const { data: instance } = useQuery(instanceOptions);

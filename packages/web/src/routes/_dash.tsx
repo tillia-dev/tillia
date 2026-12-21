@@ -13,7 +13,7 @@ import {
 	Home,
 	LayoutGrid,
 	PersonRunning,
-	User,
+	Settings,
 } from "lucide-react";
 import { useMemo } from "react";
 import { meOptions } from "@/api/me.query";
@@ -64,10 +64,10 @@ const records: ShellNavItem = {
 	label: "Documents",
 	icon: FileText,
 };
-const profile: ShellNavItem = {
-	href: "/profile",
-	label: "Profile",
-	icon: User,
+const settings: ShellNavItem = {
+	href: "/settings",
+	label: "Settings",
+	icon: Settings,
 };
 
 // The shell takes plain hrefs; TanStack's Link wants typed `to`s.
@@ -85,8 +85,8 @@ function RouteComponent() {
 	});
 	const nav =
 		me?.sex === "female"
-			? [home, data, exercise, cycle, records, profile]
-			: [home, data, exercise, records, profile];
+			? [home, data, exercise, cycle, records, settings]
+			: [home, data, exercise, records, settings];
 
 	if (session && session.status !== "signed-in") return <SignIn />;
 	// beforeLoad ran while signed out when sign-in happened on this page, so
@@ -131,7 +131,6 @@ function RouteHeader({ actions }: { actions: boolean }) {
 		if (path === "/" || path === "/home")
 			return greeting(me?.name, new Date().getHours());
 		if (path === "/cycle") return "Cycle";
-		if (path === "/profile") return "Profile";
 		if (path === "/data") return "All data";
 		// Detail routes end in an opaque id, so the section name comes from
 		// the first segment rather than the last.
