@@ -47,16 +47,33 @@ export function SettingsPage({
 /** Rows in one rounded box, with an optional label above and note below. */
 export function Group({
 	label,
+	docs,
 	note,
 	children,
 }: {
 	label?: string;
+	/** A docs page, linked at the right of the label. */
+	docs?: string;
 	note?: ReactNode;
 	children: ReactNode;
 }) {
 	return (
 		<section className="space-y-2">
-			{label && <h2 className="px-1 text-sm text-muted-foreground">{label}</h2>}
+			{label && (
+				<div className="flex items-baseline justify-between gap-3 px-1">
+					<h2 className="text-sm text-muted-foreground">{label}</h2>
+					{docs && (
+						<a
+							href={docs}
+							target="_blank"
+							rel="noreferrer"
+							className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+						>
+							Docs
+						</a>
+					)}
+				</div>
+			)}
 			<div className="divide-y overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
 				{children}
 			</div>
