@@ -1,0 +1,13 @@
+{
+	"name": "@tillia/e2e",
+	"type": "module",
+	"private": true,
+	"license": "AGPL-3.0-only",
+	"scripts": {
+		"typecheck": "tsc --noEmit",
+		"test:e2e": "bun test --timeout 1800000"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:"
+	}
+}

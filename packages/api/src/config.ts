@@ -120,6 +120,14 @@ export const withingsRedirectUri =
 	Bun.env.WITHINGS_REDIRECT_URI ?? `${origin}/api/withings/callback`;
 
 /**
+ * Withings' API. Set it only to point the server at a stand-in (a test
+ * double); the default is the real one.
+ */
+export const withingsApiUrl = (
+	Bun.env.WITHINGS_API_URL || "https://wbsapi.withings.net"
+).replace(/\/+$/, "");
+
+/**
  * The SQLite file. db/index.ts opens and migrates it on import, after this
  * module has checked every variable: a start that fails on its config leaves
  * the database as it was.

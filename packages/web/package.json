@@ -13,11 +13,9 @@
 	},
 	"dependencies": {
 		"@base-ui/react": "catalog:",
-		"@tanstack/react-devtools": "catalog:",
 		"@tanstack/react-form": "catalog:",
 		"@tanstack/react-query": "catalog:",
 		"@tanstack/react-router": "catalog:",
-		"@tanstack/react-router-devtools": "catalog:",
 		"class-variance-authority": "catalog:",
 		"cn": "catalog:",
 		"date-fns": "catalog:",
@@ -35,7 +33,6 @@
 	},
 	"devDependencies": {
 		"@tailwindcss/vite": "catalog:",
-		"@tanstack/devtools-vite": "catalog:",
 		"@tanstack/router-plugin": "catalog:",
 		"@tillia/api": "workspace:*",
 		"@types/bun": "catalog:",

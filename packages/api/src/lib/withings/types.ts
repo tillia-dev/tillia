@@ -23,6 +23,10 @@ export const measureSchema = z.object({
 	body: z.object({
 		updatetime: z.number(),
 		timezone: z.string(),
+		// Paging: `more` says another page follows, and `offset` is what to
+		// ask it with. Withings sends `more` as 0/1.
+		more: z.union([z.boolean(), z.number()]).nullish(),
+		offset: z.number().nullish(),
 		measuregrps: z.array(
 			z.object({
 				grpid: z.number(),

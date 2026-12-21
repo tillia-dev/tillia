@@ -486,6 +486,76 @@
 				"summary": "List integrations"
 			}
 		},
+		"/api/integrations/{vendor}/import": {
+			"post": {
+				"operationId": "postApiIntegrationsByVendorImport",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"202": {
+						"description": "Queued, or already running"
+					},
+					"400": {
+						"description": "WHOOP is imported from an export"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					},
+					"404": {
+						"description": "No such integration"
+					}
+				},
+				"tags": [
+					"Integrations"
+				],
+				"summary": "Import an integration's history",
+				"description": "Queues the import of the caller's Garmin or Withings history: one month at a time from this month back, until 12 months in a row bring nothing (or `startDate`). One already queued or running is returned as it is. Its progress is `import` in the integrations list.",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "vendor",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"withings",
+								"garmin",
+								"whoop"
+							]
+						},
+						"required": true
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"startDate": {
+										"description": "Don't import further back than this date (YYYY-MM-DD)",
+										"type": "string",
+										"format": "date",
+										"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/integrations/{id}": {
 			"delete": {
 				"operationId": "deleteApiIntegrationsById",
@@ -718,8 +788,10 @@
 										"minLength": 1
 									},
 									"startDate": {
-										"description": "Import from this date; without it, the last month",
-										"type": "string"
+										"description": "Don't import further back than this date; without it, the import walks back until 12 months in a row bring nothing",
+										"type": "string",
+										"format": "date",
+										"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
 									}
 								},
 								"required": [

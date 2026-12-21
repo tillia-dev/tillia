@@ -92,7 +92,7 @@ export function MembersCard() {
 	};
 
 	return (
-		<Card>
+		<Card className="max-sm:[--card-spacing:--spacing(4)]">
 			<CardHeader>
 				<CardTitle>Members</CardTitle>
 				<CardDescription>

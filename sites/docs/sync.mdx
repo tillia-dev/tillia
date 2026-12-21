@@ -14,21 +14,77 @@ TILLIA_SYNC_INTERVAL_MINUTES=60   # 0 turns the periodic sync off
 ```
 
 - A run still going when the next is due is skipped, never doubled: the Garmin service handles one thing at a time.
-- Connecting Garmin imports its history from the date the member picks in the background, so connecting doesn't wait for it. The import waits its turn with the periodic sync, and one a restart interrupted runs again.
+- Connecting Garmin or Withings imports the member's history in the background, so connecting doesn't wait for it. See [Import history](#import-history).
 - One member's failure is logged and the next member is synced.
 - A run that fails as a whole is logged, and the next runs as usual.
 
+## Import history
+
+Connecting Garmin or Withings queues a history import. It needs no start date: it starts at the current month and walks back one month at a time, newest first, saving each month before the next, and stops after 12 months in a row with nothing. It takes its turn with the periodic sync month by month, and one a restart interrupted carries on from the month it had reached.
+
+Progress shows on each integration's page in Settings → Integrations. To run one again, for example after an upgrade or to fill a gap, press **Import history** there. An import already queued or running is returned as it is, never doubled. A script can do the same: see [From a script](#from-a-script).
+
+See [Garmin](/integrations/garmin#import-history) and [Withings](/integrations/withings#import-history) for what to expect.
+
 ## From a script
 
-The app has no sync button: the periodic sync keeps it up to date. To sync right away, whatever the interval and including when the periodic sync is off, each member can make a personal key on the profile page (**New key**, shown once). With it, a script can sync one of that member's integrations:
+The app has no sync button: the periodic sync keeps it up to date. To sync right away from a script, whatever the interval and including when the periodic sync is off, each member can make a personal key on the profile page (**New key**, shown once; making another replaces it). Send it as a bearer token. Replace `tillia.example.com` with your own host.
+
+A personal key can sync and import a WHOOP export, and nothing else. Queueing a history import and reading its progress take a signed-in member's credential instead: an access token from the [OAuth server](/features/mcp), sent the same way as `Authorization: Bearer tillia_at_...`. The [API reference](/api-reference/introduction#authentication) lists the credentials each endpoint accepts.
+
+### Sync now
 
 ```sh
 curl -X POST https://tillia.example.com/api/cron/withings \
   -H "Authorization: Bearer tillia_sk_..."
 
-# Garmin, from a given date (an import of older history):
+# Garmin, from a given date:
 curl -X POST "https://tillia.example.com/api/cron/garmin?startDate=2025-01-01" \
   -H "Authorization: Bearer tillia_sk_..."
 ```
 
-Without `startDate`, the last week is synced. The response is the sync's result; `404` means the member hasn't connected that integration, `401` that the key is wrong.
+Without `startDate`, the last week is synced. The response is the sync's result; `404` means the member hasn't connected that integration, `401` that the key is wrong. This is one sync from a date, not the month by month history import.
+
+### Queue a history import
+
+```sh
+curl -X POST https://tillia.example.com/api/integrations/garmin/import \
+  -H "Authorization: Bearer tillia_at_..."
+
+# Never go further back than a date:
+curl -X POST https://tillia.example.com/api/integrations/withings/import \
+  -H "Authorization: Bearer tillia_at_..." \
+  -H "Content-Type: application/json" \
+  -d '{"startDate": "2023-01-01"}'
+```
+
+`:vendor` is `garmin` or `withings`; `whoop` is `400`, because WHOOP is imported from an export. The answer is `202` with `{"import": {...}}`: the queued import, or the one already running. `404` means that integration isn't connected.
+
+### Read import progress
+
+```sh
+curl https://tillia.example.com/api/integrations \
+  -H "Authorization: Bearer tillia_at_..."
+```
+
+Each integration in the list has an `import` that is `null` if none was ever queued, or:
+
+| Field | Meaning |
+| --- | --- |
+| `status` | `queued`, `running`, `done` or `failed` |
+| `cursor` | The month it has reached, as `YYYY-MM` |
+| `imported` | Rows saved so far |
+| `error` | What went wrong, if it did |
+| `finishedAt` | When it ended, otherwise `null` |
+
+Poll until `status` is `done` or `failed`.
+
+### Import a WHOOP export
+
+```sh
+curl -H "Authorization: Bearer tillia_sk_..." \
+  -F "file=@my_whoop_data.zip" \
+  https://tillia.example.com/api/import/whoop
+```
+
+See [WHOOP](/integrations/whoop) for getting the export.

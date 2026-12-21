@@ -1,0 +1,366 @@
+"""
+A fake `garminconnect` for end-to-end tests: the same `Garmin` surface that
+packages/garmin/main.py calls, answering from deterministic synthetic data
+for an account whose device data starts on DEVICE_START and runs to today.
+Days before that answer the way Garmin does for days without data (fields
+null, or None). Every call is appended to $FAKE_GARMIN_LOG as
+"<method> <args...>", one line each.
+"""
+
+import hashlib
+import json
+import os
+import tempfile
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+DEVICE_START = date(2023, 3, 1)
+LOG = os.environ.get("FAKE_GARMIN_LOG")
+PAGE = 20
+# Saved "tokens" live here, one file per token folder the service names, so
+# a login survives a restart as Garmin's does. The folder's name is hashed,
+# never joined into a path.
+TOKENS = Path(tempfile.gettempdir()) / "tillia-fake-garmin"
+
+
+def _log(method: str, *args) -> None:
+    if LOG:
+        with open(LOG, "a") as f:
+            f.write(" ".join([method, *map(str, args)]) + "\n")
+
+
+def _day(text: str) -> date:
+    return date.fromisoformat(text)
+
+
+def _has_data(day: date) -> bool:
+    return DEVICE_START <= day <= date.today()
+
+
+def _n(day: date, salt: int, low: int, high: int) -> int:
+    """A deterministic number in [low, high] for a day."""
+    h = (day.toordinal() * 2654435761 + salt * 40503) & 0xFFFFFFFF
+    return low + h % (high - low + 1)
+
+
+def _ms(moment: datetime) -> int:
+    return int(moment.replace(tzinfo=timezone.utc).timestamp() * 1000)
+
+
+def _gmt(moment: datetime) -> str:
+    return moment.strftime("%Y-%m-%dT%H:%M:%S.0")
+
+
+class GarminConnectAuthenticationError(Exception):
+    pass
+
+
+class GarminConnectConnectionError(Exception):
+    pass
+
+
+class GarminConnectTooManyRequestsError(Exception):
+    pass
+
+
+def _activities() -> list[dict]:
+    """3 a week from DEVICE_START: a run, a strength session and a long
+    run or trail run, with a ride every fourth week that no sync filter asks
+    for."""
+    out: list[dict] = []
+    n = 0
+    week = DEVICE_START - timedelta(days=DEVICE_START.weekday())
+    while week <= date.today():
+        w = (week - DEVICE_START).days // 7
+        plan = [
+            (0, "treadmill_running" if w % 3 == 0 else "running", "Run"),
+            (2, "strength_training", "Strength"),
+            (5, "trail_running" if w % 2 == 0 else "running", "Long run"),
+        ]
+        if w % 4 == 0:
+            plan.append((6, "cycling", "Ride"))
+        for offset, key, name in plan:
+            day = week + timedelta(days=offset)
+            if not _has_data(day):
+                continue
+            n += 1
+            start = datetime(day.year, day.month, day.day, 7, _n(day, n, 0, 59))
+            duration = float(_n(day, n + 1, 1500, 5400))
+            item: dict = {
+                "activityId": 10_000_000_000 + n,
+                "activityName": f"{name} {day.isoformat()}",
+                "activityType": {"typeKey": key},
+                "startTimeLocal": start.strftime("%Y-%m-%d %H:%M:%S"),
+                "startTimeGMT": (start - timedelta(hours=1)).strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                ),
+                "duration": duration,
+                "elapsedDuration": duration + 30,
+                "movingDuration": duration - 20,
+                "calories": float(_n(day, n + 2, 150, 900)),
+                "averageHR": float(_n(day, n + 3, 110, 160)),
+                "maxHR": float(_n(day, n + 4, 165, 190)),
+            }
+            if key == "strength_training":
+                item.update(
+                    distance=0.0, totalSets=12, activeSets=10, totalReps=100
+                )
+            else:
+                item.update(
+                    distance=float(_n(day, n + 5, 3000, 15000)),
+                    averageSpeed=2.9,
+                    elevationGain=float(_n(day, n + 6, 5, 300)),
+                )
+            out.append(item)
+        week += timedelta(days=7)
+    return out
+
+
+class Garmin:
+    def __init__(self, email=None, password=None, *args, **kwargs):
+        self.email = email
+        self.password = password
+
+    def login(self, tokenstore=None):
+        _log("login")
+        if tokenstore:
+            TOKENS.mkdir(exist_ok=True)
+            key = hashlib.sha256(str(tokenstore).encode()).hexdigest()
+            token = TOKENS / f"{key}.json"
+            if token.exists():
+                self.email = json.loads(token.read_text())["email"]
+                return None, None
+            if not self.email:
+                raise GarminConnectAuthenticationError("no saved tokens")
+            token.write_text(json.dumps({"email": self.email}))
+        return None, None
+
+    def get_full_name(self):
+        _log("get_full_name")
+        return "Fake Runner"
+
+    def get_sleep_data(self, cdate: str):
+        _log("get_sleep_data", cdate)
+        day = _day(cdate)
+        if not _has_data(day):
+            # What Garmin answers for a day the watch didn't exist.
+            return {
+                "dailySleepDTO": {
+                    "calendarDate": cdate,
+                    "sleepTimeSeconds": None,
+                    "sleepStartTimestampGMT": None,
+                    "sleepEndTimestampGMT": None,
+                    "sleepScores": None,
+                },
+                "sleepLevels": None,
+                "sleepHeartRate": None,
+            }
+        deep = _n(day, 1, 3600, 6000)
+        light = _n(day, 2, 12000, 16000)
+        rem = _n(day, 3, 4000, 7000)
+        awake = _n(day, 4, 600, 1800)
+        total = deep + light + rem
+        start = datetime(day.year, day.month, day.day) - timedelta(hours=1)
+        end = start + timedelta(seconds=total + awake)
+        quality = ["POOR", "FAIR", "GOOD", "EXCELLENT"][_n(day, 5, 0, 3)]
+        levels = []
+        cursor = start
+        for level, secs in ((1, light), (0, deep), (2, rem), (3, awake)):
+            nxt = cursor + timedelta(seconds=secs)
+            levels.append(
+                {
+                    "startGMT": _gmt(cursor),
+                    "endGMT": _gmt(nxt),
+                    "activityLevel": level,
+                }
+            )
+            cursor = nxt
+        return {
+            "dailySleepDTO": {
+                "calendarDate": cdate,
+                "sleepTimeSeconds": total,
+                "deepSleepSeconds": deep,
+                "lightSleepSeconds": light,
+                "remSleepSeconds": rem,
+                "awakeSleepSeconds": awake,
+                "awakeCount": _n(day, 6, 0, 5),
+                "sleepStartTimestampGMT": _ms(start),
+                "sleepEndTimestampGMT": _ms(end),
+                "sleepStartTimestampLocal": _ms(start) + 3600_000,
+                "sleepScores": {
+                    "overall": {"value": _n(day, 7, 55, 95), "qualifierKey": quality},
+                    "lightPercentage": {"value": 55, "qualifierKey": "GOOD"},
+                    "deepPercentage": {"value": 20, "qualifierKey": "GOOD"},
+                    "remPercentage": {"value": 25, "qualifierKey": "GOOD"},
+                },
+            },
+            "sleepLevels": levels,
+            "sleepHeartRate": [
+                {"startGMT": _ms(start) + i * 3600_000, "value": _n(day, 8 + i, 45, 60)}
+                for i in range(6)
+            ],
+        }
+
+    def get_heart_rates(self, cdate: str):
+        _log("get_heart_rates", cdate)
+        day = _day(cdate)
+        if not _has_data(day):
+            return {
+                "calendarDate": cdate,
+                "restingHeartRate": None,
+                "maxHeartRate": None,
+                "minHeartRate": None,
+                "heartRateValues": None,
+            }
+        midnight = datetime(day.year, day.month, day.day)
+        # Hourly rather than every two minutes: the importer inserts each
+        # reading one by one, and years of 720 a day would take hours.
+        values = [
+            [_ms(midnight + timedelta(hours=h)), _n(day, 20 + h, 50, 150)]
+            for h in range(24)
+        ]
+        return {
+            "calendarDate": cdate,
+            "restingHeartRate": _n(day, 9, 48, 62),
+            "maxHeartRate": _n(day, 10, 150, 185),
+            "minHeartRate": _n(day, 11, 40, 47),
+            "heartRateValues": values,
+        }
+
+    def get_hrv_data(self, cdate: str):
+        _log("get_hrv_data", cdate)
+        day = _day(cdate)
+        if not _has_data(day):
+            return None
+        night = datetime(day.year, day.month, day.day, 2)
+        return {
+            "hrvSummary": {
+                "calendarDate": cdate,
+                "lastNightAvg": _n(day, 12, 35, 80),
+                "baseline": {
+                    "lowUpper": 40,
+                    "balancedLow": 45,
+                    "balancedUpper": 70,
+                    "markerValue": 0.5,
+                },
+            },
+            "hrvReadings": [
+                {
+                    "hrvValue": _n(day, 13 + i, 30, 90),
+                    "readingTimeGMT": _gmt(night + timedelta(minutes=5 * i)),
+                    "readingTimeLocal": _gmt(night + timedelta(minutes=5 * i, hours=1)),
+                }
+                for i in range(3)
+            ],
+        }
+
+    def get_all_day_stress(self, cdate: str):
+        _log("get_all_day_stress", cdate)
+        day = _day(cdate)
+        return {
+            "calendarDate": cdate,
+            "avgStressLevel": _n(day, 14, 15, 60) if _has_data(day) else None,
+            "maxStressLevel": _n(day, 15, 60, 99) if _has_data(day) else None,
+        }
+
+    def get_spo2_data(self, cdate: str):
+        _log("get_spo2_data", cdate)
+        day = _day(cdate)
+        return {
+            "calendarDate": cdate,
+            "avgSleepSpO2": _n(day, 16, 92, 98) if _has_data(day) else None,
+        }
+
+    def get_respiration_data(self, cdate: str):
+        _log("get_respiration_data", cdate)
+        day = _day(cdate)
+        return {
+            "calendarDate": cdate,
+            "avgSleepRespirationValue": (
+                float(_n(day, 17, 12, 17)) if _has_data(day) else None
+            ),
+        }
+
+    def get_user_summary(self, cdate: str):
+        _log("get_user_summary", cdate)
+        day = _day(cdate)
+        if not _has_data(day):
+            return {
+                "calendarDate": cdate,
+                "totalSteps": None,
+                "moderateIntensityMinutes": None,
+                "vigorousIntensityMinutes": None,
+                "bodyBatteryHighestValue": None,
+                "bodyBatteryLowestValue": None,
+                "totalKilocalories": None,
+                "activeKilocalories": None,
+                "bmrKilocalories": None,
+            }
+        bmr = _n(day, 18, 1500, 1800)
+        active = _n(day, 19, 300, 1200)
+        return {
+            "calendarDate": cdate,
+            "totalSteps": _n(day, 20, 2000, 20000),
+            "moderateIntensityMinutes": _n(day, 21, 0, 60),
+            "vigorousIntensityMinutes": _n(day, 22, 0, 40),
+            "bodyBatteryHighestValue": _n(day, 23, 70, 100),
+            "bodyBatteryLowestValue": _n(day, 24, 5, 30),
+            "totalKilocalories": bmr + active,
+            "activeKilocalories": active,
+            "bmrKilocalories": bmr,
+        }
+
+    def get_body_battery(self, startdate: str, enddate: str | None = None):
+        _log("get_body_battery", startdate, enddate)
+        out = []
+        day = _day(startdate)
+        last = _day(enddate or startdate)
+        while day <= last:
+            has = _has_data(day)
+            out.append(
+                {
+                    "date": day.isoformat(),
+                    "charged": _n(day, 25, 30, 80) if has else None,
+                    "drained": _n(day, 26, 30, 80) if has else None,
+                }
+            )
+            day += timedelta(days=1)
+        return out
+
+    def get_activities_by_date(
+        self, startdate, enddate=None, activitytype=None, sortorder=None
+    ):
+        """Pages 20 at a time and returns the whole list, like the library."""
+        _log("get_activities_by_date", startdate, enddate, activitytype, sortorder)
+        start = _day(startdate)
+        end = _day(enddate) if enddate else date.today()
+        matching = [
+            a
+            for a in _activities()
+            if start <= _day(a["startTimeLocal"][:10]) <= end
+            and _matches(a["activityType"]["typeKey"], activitytype)
+        ]
+        matching.sort(
+            key=lambda a: a["startTimeLocal"], reverse=sortorder != "asc"
+        )
+        result: list[dict] = []
+        for i in range(0, len(matching), PAGE):
+            _log("get_activities_by_date.page", i)
+            result.extend(matching[i : i + PAGE])
+        return result
+
+
+_PARENTS = {
+    "running": {"running", "trail_running", "treadmill_running"},
+    "fitness_equipment": {"strength_training"},
+    "cycling": {"cycling"},
+}
+
+
+def _matches(type_key: str, filter_: str | None) -> bool:
+    if not filter_:
+        return True
+    if filter_ == "strength_training":
+        # Garmin refuses a child type as a filter.
+        raise GarminConnectConnectionError("400 Bad Request")
+    return type_key in _PARENTS.get(filter_, {filter_})

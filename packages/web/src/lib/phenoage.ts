@@ -126,7 +126,7 @@ export type PhenoResult =
 	  }
 	| {
 			ok: false;
-			/** In words: "CRP", "birth date in Profile". */
+			/** In words: "CRP", "birth date in Settings". */
 			needs: string[];
 			inputs: InputRow[];
 	  };
@@ -169,7 +169,7 @@ export function phenoAge(
 	const needs = inputs.filter((i) => i.status !== "used").map((i) => i.label);
 	const born = birthDate ? new Date(birthDate) : null;
 	if (!born || Number.isNaN(born.getTime()))
-		needs.push("birth date in Profile");
+		needs.push("birth date in Settings");
 	if (needs.length > 0 || !born) return { ok: false, needs, inputs };
 
 	const dates = inputs.map((i) => i.date as string).sort();

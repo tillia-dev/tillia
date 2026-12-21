@@ -1,5 +1,4 @@
 import tailwindcss from "@tailwindcss/vite";
-import { devtools } from "@tanstack/devtools-vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
@@ -11,7 +10,7 @@ import tsconfigPaths from "vite-tsconfig-paths";
 // and the OAuth redirects stay on it, as in production.
 const api = process.env.TILLIA_API_URL ?? "http://localhost:3010";
 
-const config = defineConfig(({ mode }) => ({
+const config = defineConfig(() => ({
 	server: {
 		port: 4000,
 		proxy: {
@@ -23,7 +22,6 @@ const config = defineConfig(({ mode }) => ({
 		},
 	},
 	plugins: [
-		mode !== "production" && devtools(),
 		tsconfigPaths({ projects: ["./tsconfig.json"] }),
 		tailwindcss(),
 		// autoCodeSplitting: true split route internals (e.g. Outlet/useRouter)

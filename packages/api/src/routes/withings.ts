@@ -6,6 +6,7 @@ import { encryptionKey, origin, withingsRedirectUri } from "../config";
 import { db } from "../db";
 import * as schema from "../db/schema";
 import { requireUser } from "../lib/auth";
+import { enqueueImport } from "../lib/jobs";
 import { WithingsClient } from "../lib/withings/sdk";
 import { encrypt } from "../utils/crypto";
 
@@ -85,15 +86,20 @@ export default app
 				);
 			}
 
-			await db.insert(schema.integrations).values({
-				vendor: "withings",
-				accessToken: encrypt(data.access_token),
-				refreshToken: encrypt(data.refresh_token),
-				externalUserId: data.userid.toString(),
-				scope: data.scope,
-				expiresAt: new Date(Date.now() + data.expires_in * 1000),
-				userId,
-			});
+			const [created] = await db
+				.insert(schema.integrations)
+				.values({
+					vendor: "withings",
+					accessToken: encrypt(data.access_token),
+					refreshToken: encrypt(data.refresh_token),
+					externalUserId: data.userid.toString(),
+					scope: data.scope,
+					expiresAt: new Date(Date.now() + data.expires_in * 1000),
+					userId,
+				})
+				.returning();
+			// The history import runs in the background (lib/jobs.ts).
+			if (created) await enqueueImport(created);
 
 			returnSearchParams.append("success", "true");
 

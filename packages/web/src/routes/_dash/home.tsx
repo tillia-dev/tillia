@@ -48,8 +48,8 @@ function RouteComponent() {
 		return (
 			<Empty>
 				<EmptyDescription>
-					Nothing measured in the past year. Connect Withings or Garmin under
-					Profile, or add a lab report under Documents.
+					Nothing measured in the past year. Connect Withings or Garmin in
+					Settings, or add a lab report under Documents.
 				</EmptyDescription>
 			</Empty>
 		);

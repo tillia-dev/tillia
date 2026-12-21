@@ -1,8 +1,38 @@
-import { and, eq, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
-import { describeRoute } from "hono-openapi";
+import { describeRoute, validator } from "hono-openapi";
+import { z } from "zod";
 import { db } from "../db";
 import * as schema from "../db/schema";
+import { enqueueImport } from "../lib/jobs";
+
+/** A history import as the web app reads it: where it is, not how it runs. */
+const importState = (job: typeof schema.jobs.$inferSelect) => ({
+	status: job.status,
+	cursor: job.cursor,
+	imported: job.imported,
+	error: job.error,
+	finishedAt: job.finishedAt,
+});
+
+/** The caller's latest import job of each integration, newest first. */
+async function latestImports(userId: string, integrationIds: string[]) {
+	const jobs = await db
+		.select()
+		.from(schema.jobs)
+		.where(
+			and(
+				eq(schema.jobs.userId, userId),
+				eq(schema.jobs.kind, "import"),
+				inArray(schema.jobs.integrationId, integrationIds),
+			),
+		)
+		.orderBy(desc(schema.jobs.createdAt), desc(sql`rowid`));
+	const latest = new Map<string, typeof schema.jobs.$inferSelect>();
+	for (const job of jobs)
+		if (!latest.has(job.integrationId)) latest.set(job.integrationId, job);
+	return latest;
+}
 
 const app = new Hono();
 
@@ -57,6 +87,11 @@ export default app
 					.groupBy(schema.activities.integrationId),
 			]);
 
+			const imports = await latestImports(
+				userId,
+				integrations.map((i) => i.id),
+			);
+
 			return c.json(
 				integrations.map((integration) => {
 					const seconds = [
@@ -74,14 +109,79 @@ export default app
 							.map((r) => r.lastAt),
 					].filter((v): v is number => typeof v === "number");
 
+					const job = imports.get(integration.id);
 					return {
 						...integration,
 						lastSyncedAt: seconds.length
 							? new Date(Math.max(...seconds) * 1000)
 							: null,
+						// The latest history import; null for one never queued (WHOOP).
+						import: job ? importState(job) : null,
 					};
 				}),
 			);
+		},
+	)
+	.post(
+		"/:vendor/import",
+		describeRoute({
+			tags: ["Integrations"],
+			summary: "Import an integration's history",
+			description:
+				"Queues the import of the caller's Garmin or Withings history: one month at a time from this month back, until 12 months in a row bring nothing (or `startDate`). One already queued or running is returned as it is. Its progress is `import` in the integrations list.",
+			responses: {
+				202: { description: "Queued, or already running" },
+				400: { description: "WHOOP is imported from an export" },
+				404: { description: "No such integration" },
+			},
+		}),
+		validator(
+			"param",
+			z.object({ vendor: z.enum(["withings", "garmin", "whoop"]) }),
+		),
+		validator(
+			"json",
+			z.object({
+				startDate: z.iso
+					.date()
+					.optional()
+					.describe("Don't import further back than this date (YYYY-MM-DD)"),
+			}),
+		),
+		async (c) => {
+			const userId = c.var.user.id;
+			const { vendor } = c.req.valid("param");
+			const { startDate } = c.req.valid("json");
+
+			if (vendor === "whoop")
+				return c.json(
+					{ error: "WHOOP is imported from an export, not synced" },
+					400,
+				);
+
+			const [integration] = await db
+				.select({ id: schema.integrations.id })
+				.from(schema.integrations)
+				.where(
+					and(
+						eq(schema.integrations.userId, userId),
+						eq(schema.integrations.vendor, vendor),
+					),
+				)
+				.limit(1);
+			if (!integration) return c.json({ error: "Integration not found" }, 404);
+
+			const active = (await latestImports(userId, [integration.id])).get(
+				integration.id,
+			);
+			if (active && (active.status === "queued" || active.status === "running"))
+				return c.json({ import: importState(active) }, 202);
+
+			const job = await enqueueImport(
+				{ id: integration.id, userId },
+				startDate,
+			);
+			return c.json({ import: job ? importState(job) : null }, 202);
 		},
 	)
 	.delete(

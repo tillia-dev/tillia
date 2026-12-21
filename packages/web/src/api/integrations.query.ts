@@ -25,6 +25,13 @@ export function integrationsOptions(options: Options = {}) {
 		queryKey: ["integrations"],
 		queryFn: () => fn(),
 		staleTime: 10 * 1000,
+		// Only while a history import is queued or running: then its progress moves.
+		refetchInterval: (query) =>
+			query.state.data?.some(
+				(i) => i.import?.status === "queued" || i.import?.status === "running",
+			)
+				? 3000
+				: false,
 		...options,
 	});
 }
@@ -85,14 +92,14 @@ export function useConnectGarmin(
 	options: UseMutationOptions<
 		void,
 		Error,
-		{ email: string; password: string; startDate?: string }
+		{ email: string; password: string }
 	> = {},
 ) {
 	return useMutation({
 		mutationKey: ["connectGarmin"],
-		mutationFn: async ({ email, password, startDate }) => {
+		mutationFn: async ({ email, password }) => {
 			const res = await client.api.garmin.connect.$post({
-				json: { email, password, startDate },
+				json: { email, password },
 			});
 
 			if (res.status !== 201) {
@@ -105,6 +112,30 @@ export function useConnectGarmin(
 		},
 		onSuccess: (...params) => {
 			options?.onSuccess?.(...params);
+		},
+		...options,
+	});
+}
+
+/** Queues the walk-back history import of a Garmin or Withings integration. */
+export function useImportHistory(
+	options: UseMutationOptions<void, Error, "garmin" | "withings"> = {},
+) {
+	return useMutation({
+		mutationKey: ["importHistory"],
+		mutationFn: async (vendor) => {
+			const res = await client.api.integrations[":vendor"].import.$post({
+				param: { vendor },
+				json: {},
+			});
+			if (!res.ok) {
+				const json = await res.json();
+				throw new Error(
+					"error" in json && typeof json.error === "string"
+						? json.error
+						: "Failed to start the import",
+				);
+			}
 		},
 		...options,
 	});

@@ -27,7 +27,13 @@ import { Route as DashAreaAreaRouteImport } from './routes/_dash/area.$area'
 import { Route as DashExerciseActivityIdRouteImport } from './routes/_dash/exercise_.$activityId'
 import { Route as DashMetricMetricRouteImport } from './routes/_dash/metric.$metric'
 import { Route as DashRecordsDocumentIdRouteImport } from './routes/_dash/records_.$documentId'
+import { Route as DashSettingsIndexRouteImport } from './routes/_dash/settings.index'
+import { Route as DashSettingsAccessRouteImport } from './routes/_dash/settings.access'
+import { Route as DashSettingsMembersRouteImport } from './routes/_dash/settings.members'
+import { Route as DashSettingsProfileRouteImport } from './routes/_dash/settings.profile'
 import { Route as DashRecordsMarkerKeyRouteImport } from './routes/_dash/records_.marker.$key'
+import { Route as DashSettingsIntegrationsIndexRouteImport } from './routes/_dash/settings.integrations.index'
+import { Route as DashSettingsIntegrationsVendorRouteImport } from './routes/_dash/settings.integrations.$vendor'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -118,11 +124,43 @@ const DashRecordsDocumentIdRoute = DashRecordsDocumentIdRouteImport.update({
   path: '/records/$documentId',
   getParentRoute: () => DashRoute,
 } as any)
+const DashSettingsIndexRoute = DashSettingsIndexRouteImport.update({
+  id: '/settings/',
+  path: '/settings/',
+  getParentRoute: () => DashRoute,
+} as any)
+const DashSettingsAccessRoute = DashSettingsAccessRouteImport.update({
+  id: '/settings/access',
+  path: '/settings/access',
+  getParentRoute: () => DashRoute,
+} as any)
+const DashSettingsMembersRoute = DashSettingsMembersRouteImport.update({
+  id: '/settings/members',
+  path: '/settings/members',
+  getParentRoute: () => DashRoute,
+} as any)
+const DashSettingsProfileRoute = DashSettingsProfileRouteImport.update({
+  id: '/settings/profile',
+  path: '/settings/profile',
+  getParentRoute: () => DashRoute,
+} as any)
 const DashRecordsMarkerKeyRoute = DashRecordsMarkerKeyRouteImport.update({
   id: '/records_/marker/$key',
   path: '/records/marker/$key',
   getParentRoute: () => DashRoute,
 } as any)
+const DashSettingsIntegrationsIndexRoute =
+  DashSettingsIntegrationsIndexRouteImport.update({
+    id: '/settings/integrations/',
+    path: '/settings/integrations/',
+    getParentRoute: () => DashRoute,
+  } as any)
+const DashSettingsIntegrationsVendorRoute =
+  DashSettingsIntegrationsVendorRouteImport.update({
+    id: '/settings/integrations/$vendor',
+    path: '/settings/integrations/$vendor',
+    getParentRoute: () => DashRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -142,7 +180,13 @@ export interface FileRoutesByFullPath {
   '/exercise/$activityId': typeof DashExerciseActivityIdRoute
   '/metric/$metric': typeof DashMetricMetricRoute
   '/records/$documentId': typeof DashRecordsDocumentIdRoute
+  '/settings/access': typeof DashSettingsAccessRoute
+  '/settings/members': typeof DashSettingsMembersRoute
+  '/settings/profile': typeof DashSettingsProfileRoute
+  '/settings/': typeof DashSettingsIndexRoute
   '/records/marker/$key': typeof DashRecordsMarkerKeyRoute
+  '/settings/integrations/$vendor': typeof DashSettingsIntegrationsVendorRoute
+  '/settings/integrations/': typeof DashSettingsIntegrationsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -162,7 +206,13 @@ export interface FileRoutesByTo {
   '/exercise/$activityId': typeof DashExerciseActivityIdRoute
   '/metric/$metric': typeof DashMetricMetricRoute
   '/records/$documentId': typeof DashRecordsDocumentIdRoute
+  '/settings/access': typeof DashSettingsAccessRoute
+  '/settings/members': typeof DashSettingsMembersRoute
+  '/settings/profile': typeof DashSettingsProfileRoute
+  '/settings': typeof DashSettingsIndexRoute
   '/records/marker/$key': typeof DashRecordsMarkerKeyRoute
+  '/settings/integrations/$vendor': typeof DashSettingsIntegrationsVendorRoute
+  '/settings/integrations': typeof DashSettingsIntegrationsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -184,7 +234,13 @@ export interface FileRoutesById {
   '/_dash/exercise_/$activityId': typeof DashExerciseActivityIdRoute
   '/_dash/metric/$metric': typeof DashMetricMetricRoute
   '/_dash/records_/$documentId': typeof DashRecordsDocumentIdRoute
+  '/_dash/settings/access': typeof DashSettingsAccessRoute
+  '/_dash/settings/members': typeof DashSettingsMembersRoute
+  '/_dash/settings/profile': typeof DashSettingsProfileRoute
+  '/_dash/settings/': typeof DashSettingsIndexRoute
   '/_dash/records_/marker/$key': typeof DashRecordsMarkerKeyRoute
+  '/_dash/settings/integrations/$vendor': typeof DashSettingsIntegrationsVendorRoute
+  '/_dash/settings/integrations/': typeof DashSettingsIntegrationsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -206,7 +262,13 @@ export interface FileRouteTypes {
     | '/exercise/$activityId'
     | '/metric/$metric'
     | '/records/$documentId'
+    | '/settings/access'
+    | '/settings/members'
+    | '/settings/profile'
+    | '/settings/'
     | '/records/marker/$key'
+    | '/settings/integrations/$vendor'
+    | '/settings/integrations/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -226,7 +288,13 @@ export interface FileRouteTypes {
     | '/exercise/$activityId'
     | '/metric/$metric'
     | '/records/$documentId'
+    | '/settings/access'
+    | '/settings/members'
+    | '/settings/profile'
+    | '/settings'
     | '/records/marker/$key'
+    | '/settings/integrations/$vendor'
+    | '/settings/integrations'
   id:
     | '__root__'
     | '/'
@@ -247,7 +315,13 @@ export interface FileRouteTypes {
     | '/_dash/exercise_/$activityId'
     | '/_dash/metric/$metric'
     | '/_dash/records_/$documentId'
+    | '/_dash/settings/access'
+    | '/_dash/settings/members'
+    | '/_dash/settings/profile'
+    | '/_dash/settings/'
     | '/_dash/records_/marker/$key'
+    | '/_dash/settings/integrations/$vendor'
+    | '/_dash/settings/integrations/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -389,11 +463,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashRecordsDocumentIdRouteImport
       parentRoute: typeof DashRoute
     }
+    '/_dash/settings/': {
+      id: '/_dash/settings/'
+      path: '/settings'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof DashSettingsIndexRouteImport
+      parentRoute: typeof DashRoute
+    }
+    '/_dash/settings/access': {
+      id: '/_dash/settings/access'
+      path: '/settings/access'
+      fullPath: '/settings/access'
+      preLoaderRoute: typeof DashSettingsAccessRouteImport
+      parentRoute: typeof DashRoute
+    }
+    '/_dash/settings/members': {
+      id: '/_dash/settings/members'
+      path: '/settings/members'
+      fullPath: '/settings/members'
+      preLoaderRoute: typeof DashSettingsMembersRouteImport
+      parentRoute: typeof DashRoute
+    }
+    '/_dash/settings/profile': {
+      id: '/_dash/settings/profile'
+      path: '/settings/profile'
+      fullPath: '/settings/profile'
+      preLoaderRoute: typeof DashSettingsProfileRouteImport
+      parentRoute: typeof DashRoute
+    }
     '/_dash/records_/marker/$key': {
       id: '/_dash/records_/marker/$key'
       path: '/records/marker/$key'
       fullPath: '/records/marker/$key'
       preLoaderRoute: typeof DashRecordsMarkerKeyRouteImport
+      parentRoute: typeof DashRoute
+    }
+    '/_dash/settings/integrations/': {
+      id: '/_dash/settings/integrations/'
+      path: '/settings/integrations'
+      fullPath: '/settings/integrations/'
+      preLoaderRoute: typeof DashSettingsIntegrationsIndexRouteImport
+      parentRoute: typeof DashRoute
+    }
+    '/_dash/settings/integrations/$vendor': {
+      id: '/_dash/settings/integrations/$vendor'
+      path: '/settings/integrations/$vendor'
+      fullPath: '/settings/integrations/$vendor'
+      preLoaderRoute: typeof DashSettingsIntegrationsVendorRouteImport
       parentRoute: typeof DashRoute
     }
   }
@@ -410,7 +526,13 @@ interface DashRouteChildren {
   DashExerciseActivityIdRoute: typeof DashExerciseActivityIdRoute
   DashMetricMetricRoute: typeof DashMetricMetricRoute
   DashRecordsDocumentIdRoute: typeof DashRecordsDocumentIdRoute
+  DashSettingsAccessRoute: typeof DashSettingsAccessRoute
+  DashSettingsMembersRoute: typeof DashSettingsMembersRoute
+  DashSettingsProfileRoute: typeof DashSettingsProfileRoute
+  DashSettingsIndexRoute: typeof DashSettingsIndexRoute
   DashRecordsMarkerKeyRoute: typeof DashRecordsMarkerKeyRoute
+  DashSettingsIntegrationsVendorRoute: typeof DashSettingsIntegrationsVendorRoute
+  DashSettingsIntegrationsIndexRoute: typeof DashSettingsIntegrationsIndexRoute
 }
 
 const DashRouteChildren: DashRouteChildren = {
@@ -424,7 +546,13 @@ const DashRouteChildren: DashRouteChildren = {
   DashExerciseActivityIdRoute: DashExerciseActivityIdRoute,
   DashMetricMetricRoute: DashMetricMetricRoute,
   DashRecordsDocumentIdRoute: DashRecordsDocumentIdRoute,
+  DashSettingsAccessRoute: DashSettingsAccessRoute,
+  DashSettingsMembersRoute: DashSettingsMembersRoute,
+  DashSettingsProfileRoute: DashSettingsProfileRoute,
+  DashSettingsIndexRoute: DashSettingsIndexRoute,
   DashRecordsMarkerKeyRoute: DashRecordsMarkerKeyRoute,
+  DashSettingsIntegrationsVendorRoute: DashSettingsIntegrationsVendorRoute,
+  DashSettingsIntegrationsIndexRoute: DashSettingsIntegrationsIndexRoute,
 }
 
 const DashRouteWithChildren = DashRoute._addFileChildren(DashRouteChildren)

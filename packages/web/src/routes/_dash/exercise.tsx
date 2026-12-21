@@ -788,7 +788,7 @@ function RouteComponent() {
 				title="No exercise yet"
 				className="min-h-[60svh]"
 			>
-				Get started by connecting an integration in Profile.
+				Get started by connecting an integration in Settings.
 			</NoData>
 		);
 

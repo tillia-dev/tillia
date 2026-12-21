@@ -2,10 +2,10 @@
 // integrations to connect. Each step saves as the member continues, so
 // leaving halfway keeps what they answered. Finishing or skipping marks it
 // done (`onboardedAt`); until then the dashboard sends the member here
-// (lib/onboarding.ts). Profile links back in to go through it again.
+// (lib/onboarding.ts). Settings → Profile links back in to go through it again.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { format } from "date-fns";
+import { format, subYears } from "date-fns";
 import { Check, ChevronRight, Plus, Upload, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { instanceOptions } from "@/api/instance.query";
@@ -66,7 +66,8 @@ type Answers = {
 const blank: Answers = {
 	profile: {
 		name: "",
-		birthDate: "",
+		// Where the picker opens: an adult's birth year, not today.
+		birthDate: format(subYears(new Date(), 18), "yyyy-MM-dd"),
 		sex: "",
 		body: { weightKg: "", heightCm: "" },
 	},
@@ -370,20 +371,16 @@ function GarminForm({
 	onCancel: () => void;
 }) {
 	const connect = useConnectGarmin();
-	const monthAgo = new Date();
-	monthAgo.setMonth(monthAgo.getMonth() - 1);
 	const form = useAppForm({
 		defaultValues: {
 			email: "",
 			password: "",
-			from: format(monthAgo, "yyyy-MM-dd"),
 		},
 		onSubmit: async ({ value }) => {
 			await connect
 				.mutateAsync({
 					email: value.email,
 					password: value.password,
-					startDate: value.from,
 				})
 				.then(onConnected, () => {});
 		},
@@ -433,16 +430,10 @@ function GarminForm({
 					/>
 				)}
 			</form.AppField>
-			<form.AppField name="from">
-				{(f) => (
-					<f.DateField
-						label="Import history from"
-						hint="Older history takes longer; it imports in the background."
-						max={today()}
-						yearPicker
-					/>
-				)}
-			</form.AppField>
+			<p className="text-sm text-muted-foreground">
+				We import your history newest first, month by month, until we reach a
+				year with nothing in it. It runs in the background.
+			</p>
 			{connect.error && (
 				<p role="alert" className="text-sm text-destructive">
 					{connect.error.message}
@@ -570,7 +561,7 @@ function RouteComponent() {
 				profile: {
 					...blank.profile,
 					name: me.name ?? "",
-					birthDate: me.birthDate ?? "",
+					birthDate: me.birthDate ?? blank.profile.birthDate,
 					sex: me.sex ?? "",
 				},
 			}}

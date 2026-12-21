@@ -369,12 +369,12 @@ export class GarminClient {
 	 * would be thousands of sequential requests through a single-threaded
 	 * service. They're fetched on first view instead.
 	 *
-	 * `from` forces a re-import over a window; without it each sport resumes
-	 * from the newest activity already stored.
+	 * `from` forces a re-import over a window, up to `to` (default: today);
+	 * without it each sport resumes from the newest activity already stored.
 	 */
 	async syncActivities(
 		integration: typeof schema.integrations.$inferSelect,
-		options: { from?: Date | undefined } = {},
+		options: { from?: Date | undefined; to?: Date | undefined } = {},
 	) {
 		const auth = await this.authenticate(integration);
 		if (auth.isErr()) return err(auth.error);
@@ -386,6 +386,7 @@ export class GarminClient {
 				integration,
 				target,
 				options.from,
+				options.to,
 			);
 
 			if (result.isErr()) {
@@ -402,6 +403,7 @@ export class GarminClient {
 		integration: typeof schema.integrations.$inferSelect,
 		target: (typeof SYNC_TYPE_FILTERS)[number],
 		forcedFrom?: Date,
+		to?: Date,
 	) {
 		// Resume from the newest activity of this kind we already hold, minus
 		// a week, so renames and post-hoc edits on recent activities get
@@ -431,7 +433,7 @@ export class GarminClient {
 		const { data, error } = await fetcher(
 			`${this.baseUrl}/activities/range?start=${from.format(
 				"YYYY-MM-DD",
-			)}&end=${dayjs().format("YYYY-MM-DD")}&type=${target.filter}`,
+			)}&end=${dayjs(to).format("YYYY-MM-DD")}&type=${target.filter}`,
 			z.array(activitySummarySchema),
 			{ headers: this.headersFor(integration) },
 		);
@@ -642,6 +644,7 @@ export class GarminClient {
 	async syncMeasurements(
 		integration: typeof schema.integrations.$inferSelect,
 		from: Date,
+		to?: Date,
 	) {
 		// Awaited: the calls below need the session it makes sure of.
 		const auth = await this.authenticate(integration);
@@ -649,7 +652,7 @@ export class GarminClient {
 
 		const headers = this.headersFor(integration);
 
-		const today = dayjs();
+		const today = dayjs(to);
 		const dates: string[] = [];
 
 		let current = dayjs(from);
@@ -1229,8 +1232,11 @@ export class GarminClient {
 			}
 		}
 
+		// Nothing in the range (a quiet week, a month before the watch) is
+		// not a failure: the history import counts on it to know it has
+		// reached the start.
 		if (observations.length === 0) {
-			return err("No data to import");
+			return ok(0);
 		}
 
 		let imported = 0;

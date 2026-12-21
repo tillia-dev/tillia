@@ -18,6 +18,18 @@ Tillia reads sleep, resting heart rate, HRV, stress and body battery, and activi
 
 If the Python dependencies can't be loaded, Garmin is unavailable: the app says so, and connecting returns `503`.
 
+## Import history
+
+Connecting queues an import of the member's Garmin history, and it needs no start date. It starts at the current month, walks back one month at a time and saves each month before the next, then stops after 12 months in a row with nothing. It runs in the background, so connecting doesn't wait for it, and Settings → Integrations → Garmin shows its progress.
+
+To run it again, for example after an upgrade or to fill a gap, press **Import history** in Settings → Integrations → Garmin. A script can queue one too: see [Sync](/sync#from-a-script).
+
+What to expect:
+
+- A long history takes a while, as it is one Garmin request after another. You can leave the page: it carries on, and one a restart interrupted picks up from the month it had reached.
+- The Garmin service handles one request at a time, so the import takes its turn with the periodic sync, month by month, and syncs never run at the same time.
+- If Garmin fails, the import stops with its error in Settings → Integrations → Garmin; press **Import history** to run it again.
+
 ## Disable Garmin
 
 ```sh

@@ -66,7 +66,12 @@ function RouteComponent() {
 							Back to setup
 						</Button>
 					) : (
-						<Button render={<Link to="/profile" />}>Back to profile</Button>
+						<Button
+							nativeButton={false}
+							render={<Link to="/settings/integrations" />}
+						>
+							Back to integrations
+						</Button>
 					)}
 				</CardFooter>
 			</Card>

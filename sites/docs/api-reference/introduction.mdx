@@ -18,7 +18,7 @@ Each endpoint names the credentials it accepts. There are four:
 | Provider token | `Authorization: Bearer <JWT>` | OIDC mode only: the same endpoints, for a provider access token with `aud` = `ORIGIN`. See [Authentication](/authentication#provider-access-tokens-on-mcp-and-api). |
 | Personal key | `Authorization: Bearer tillia_sk_…` | Only `POST /api/cron/{vendor}` and `POST /api/import/whoop`. |
 
-Make a personal key on the profile page (**New key**). It is shown once; making another replaces it. It can sync and import, and nothing else: it can't read your data.
+Make a personal key on the profile page (**New key**). It is shown once; making another replaces it. It can sync and import a WHOOP export, and nothing else: it can't read your data or queue a history import. For those, and for reading import progress, use an access token. Examples: [Sync, from a script](/sync#from-a-script).
 
 ```bash
 curl -X POST https://tillia.example.com/api/cron/withings \

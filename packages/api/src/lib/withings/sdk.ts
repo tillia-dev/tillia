@@ -2,7 +2,7 @@ import dayjs from "dayjs";
 import { and, eq, sql } from "drizzle-orm";
 import { err, ok } from "neverthrow";
 import { z } from "zod";
-import { withingsRedirectUri } from "../../config";
+import { withingsApiUrl, withingsRedirectUri } from "../../config";
 import { db } from "../../db";
 import * as schema from "../../db/schema";
 import { decrypt, encrypt } from "../../utils/crypto";
@@ -11,7 +11,7 @@ import { measurementsMapping } from "./constants";
 import { errorSchema, measureSchema, oauthSchema } from "./types";
 
 export class WithingsClient {
-	private readonly baseUrl = "https://wbsapi.withings.net";
+	private readonly baseUrl = withingsApiUrl;
 	private readonly clientId: string;
 	private readonly clientSecret: string;
 
@@ -85,44 +85,62 @@ export class WithingsClient {
 		} as const;
 	}
 
-	async getMeasurements(accessToken: string, from: Date) {
-		const searchParams = new URLSearchParams();
+	/**
+	 * The measurement groups between `from` and `to` (default: now), every
+	 * page of them: while Withings says `more`, ask again with its `offset`.
+	 */
+	async getMeasurements(accessToken: string, from: Date, to?: Date) {
+		const measuregrps: z.output<typeof measureSchema>["body"]["measuregrps"] =
+			[];
+		let offset: number | undefined;
 
-		searchParams.append("action", "getmeas");
-		searchParams.append("meastypes", "1,4,5,6,8,9,10,76,88,91,155,167,170");
-		searchParams.append("category", "1");
-		searchParams.append("startdate", dayjs(from).unix().toString());
-		searchParams.append("enddate", dayjs().unix().toString());
+		for (;;) {
+			const searchParams = new URLSearchParams();
 
-		const { data, error } = await fetcher(
-			`${this.baseUrl}/measure?${searchParams.toString()}`,
-			z.discriminatedUnion("status", [errorSchema, measureSchema]),
-			{
-				method: "POST",
-				headers: {
-					Authorization: `Bearer ${accessToken}`,
+			searchParams.append("action", "getmeas");
+			searchParams.append("meastypes", "1,4,5,6,8,9,10,76,88,91,155,167,170");
+			searchParams.append("category", "1");
+			searchParams.append("startdate", dayjs(from).unix().toString());
+			searchParams.append("enddate", dayjs(to).unix().toString());
+			if (offset !== undefined) searchParams.append("offset", String(offset));
+
+			const { data, error } = await fetcher(
+				`${this.baseUrl}/measure?${searchParams.toString()}`,
+				z.discriminatedUnion("status", [errorSchema, measureSchema]),
+				{
+					method: "POST",
+					headers: {
+						Authorization: `Bearer ${accessToken}`,
+					},
 				},
-			},
-		);
+			);
 
-		if (error || data.status === 1) {
-			console.log(error);
+			if (error || data.status === 1) {
+				console.log(error);
 
-			return {
-				success: false,
-				data: null,
-			} as const;
+				return {
+					success: false,
+					data: null,
+				} as const;
+			}
+
+			measuregrps.push(...data.body.measuregrps);
+			const next = data.body.offset;
+			// An offset that doesn't move would ask for the same page forever.
+			if (!data.body.more || next == null || next === offset) {
+				return {
+					success: true,
+					data: { ...data.body, measuregrps },
+				} as const;
+			}
+			offset = next;
 		}
-
-		return {
-			success: true,
-			data: data.body,
-		} as const;
 	}
 
 	async syncMeasurements(
 		integration: typeof schema.integrations.$inferSelect,
 		from: Date,
+		to?: Date,
 	) {
 		if (!integration.refreshToken) {
 			return err("No refresh token");
@@ -152,7 +170,7 @@ export class WithingsClient {
 			);
 
 		const { success: measurementSuccess, data: measurementData } =
-			await this.getMeasurements(accessTokenData.access_token, from);
+			await this.getMeasurements(accessTokenData.access_token, from, to);
 
 		if (!measurementSuccess) {
 			return err("Failed to fetch data");
@@ -228,6 +246,8 @@ export class WithingsClient {
 			}
 
 			const allObservations = [...baseObservations, ...derivedObservations];
+			// A group of only types we don't map: an empty insert is an error.
+			if (allObservations.length === 0) continue;
 
 			const { length } = await db
 				.insert(schema.observations)

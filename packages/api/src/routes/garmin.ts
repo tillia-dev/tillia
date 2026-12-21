@@ -1,5 +1,3 @@
-import dayjs from "dayjs";
-import utc from "dayjs/plugin/utc";
 import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { describeRoute, validator } from "hono-openapi";
@@ -10,8 +8,6 @@ import { GarminClient } from "../lib/garmin/sdk";
 import { garminAvailable } from "../lib/garmin/service";
 import { enqueueImport } from "../lib/jobs";
 import { decrypt, encrypt } from "../utils/crypto";
-
-dayjs.extend(utc);
 
 const app = new Hono();
 
@@ -24,10 +20,12 @@ export default app
 			z.object({
 				email: z.email(),
 				password: z.string().min(1),
-				startDate: z
-					.string()
+				startDate: z.iso
+					.date()
 					.optional()
-					.describe("Import from this date; without it, the last month"),
+					.describe(
+						"Don't import further back than this date; without it, the import walks back until 12 months in a row bring nothing",
+					),
 			}),
 		),
 		async (c) => {
@@ -79,9 +77,7 @@ export default app
 
 			// The history import runs in the background (lib/jobs.ts): it can
 			// take minutes, and connecting shouldn't wait for it.
-			// Defaulted per request: a default in the schema is fixed at boot.
-			const from = data.startDate ?? dayjs.utc().subtract(1, "month");
-			await enqueueImport(created, dayjs(from).format("YYYY-MM-DD"));
+			await enqueueImport(created, data.startDate);
 
 			return c.json({ message: "Garmin connected" }, 201);
 		},
