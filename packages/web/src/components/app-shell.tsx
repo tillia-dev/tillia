@@ -1,4 +1,4 @@
-import { ChevronRight, ChevronsUpDown, LogOut } from "lucide-react";
+import { ChevronsUpDown, LogOut } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -32,10 +32,10 @@ import { cn } from "@/lib/utils";
  * The app's frame.
  *
  * From tablet width: the shadcn Sidebar (inset, folds to icons with ⌘B or
- * the trigger) with the app, its sections and the account menu, and a thin
- * sticky top bar naming the section. Phones: a top bar with the account menu
- * and a bottom tab bar instead (thumb reach, like metallica), above the home
- * indicator.
+ * the trigger in its footer) with the app, its sections and the account
+ * menu. Phones: a bottom tab bar instead (thumb reach, like metallica), above
+ * the home indicator; the account is the Profile tab. No top bar on either,
+ * unless a page passes a `status`.
  *
  * Also exports PageHeader and SignInScreen, so pages and sign-in match too.
  *
@@ -109,7 +109,6 @@ export function AppShell({
 	children: ReactNode;
 }) {
 	const isMobile = useIsMobile();
-	const here = nav.find((item) => isActive(item, path));
 	const accountMenu = user ? (
 		<AccountMenuItems
 			user={user}
@@ -120,8 +119,8 @@ export function AppShell({
 	) : null;
 	return (
 		<SidebarProvider>
-			{/* Phones have no sidebar (not even a closed sheet): their account
-			    menu is in the top bar, their sections in the bottom tab bar. */}
+			{/* Phones have no sidebar (not even a closed sheet): their sections
+			    are in the bottom tab bar, the account on Profile. */}
 			{isMobile ? null : (
 				<Sidebar variant="inset" collapsible="icon">
 					{/* Tighter at the sides when open; folded, the icons keep the
@@ -170,6 +169,8 @@ export function AppShell({
 						</SidebarGroup>
 					</SidebarContent>
 					<SidebarFooter className="px-0 pb-0 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:pb-2">
+						{/* There's no top bar: folding the sidebar is done here. */}
+						<SidebarTrigger className="text-muted-foreground" />
 						<SidebarMenu>
 							<SidebarMenuItem>
 								{user ? (
@@ -228,55 +229,22 @@ export function AppShell({
 				data-slot="sidebar-inset"
 				className="relative flex w-full min-w-0 flex-1 flex-col bg-muted/40 md:bg-card md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm"
 			>
-				{isMobile ? (
+				{/* No top bar: each page has its own title, the account and Sign
+				    out are on Profile (and, wider, in the sidebar). Only a page's
+				    status, when it has one, gets a bar. */}
+				{status ? (
 					<header
 						className={cn(
-							"sticky top-0 z-20 border-b bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur",
+							"sticky top-0 z-20 border-b bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur md:rounded-t-xl md:bg-card/80",
 							headerClassName,
 						)}
 					>
-						{/* The account avatar at the left, the sections in the
-						    bottom tab bar. */}
-						<div className="mx-auto flex h-14 max-w-5xl items-center gap-6 px-4 sm:px-5">
-							{user ? (
-								<DropdownMenu>
-									<DropdownMenuTrigger className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-										<Avatar>
-											<AvatarFallback>
-												{initials(user.name, user.email)}
-											</AvatarFallback>
-										</Avatar>
-									</DropdownMenuTrigger>
-									<DropdownMenuContent align="end" className="w-60">
-										{accountMenu}
-									</DropdownMenuContent>
-								</DropdownMenu>
-							) : (
-								<Skeleton
-									aria-hidden
-									className="size-8 shrink-0 rounded-full"
-								/>
-							)}
-							{status && <div className="ml-auto">{status}</div>}
+						<div className="mx-auto flex h-12 max-w-5xl items-center justify-end px-4 sm:px-5 md:max-w-none md:px-6">
+							{status}
 						</div>
 					</header>
 				) : (
-					<header
-						className={cn(
-							"sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 rounded-t-xl border-b bg-card/80 px-3 pt-[env(safe-area-inset-top)] backdrop-blur",
-							headerClassName,
-						)}
-					>
-						<SidebarTrigger />
-						<span className="text-sm text-muted-foreground">{app}</span>
-						{here && (
-							<>
-								<ChevronRight className="size-3.5 text-muted-foreground" />
-								<span className="text-sm font-medium">{here.label}</span>
-							</>
-						)}
-						{status && <div className="ml-auto">{status}</div>}
-					</header>
+					<div aria-hidden className="pt-[env(safe-area-inset-top)]" />
 				)}
 
 				{/* Bottom padding clears the tab bar on phones. */}
@@ -315,7 +283,7 @@ export function AppShell({
 	);
 }
 
-/** The account menu, in the sidebar's footer and, on phones, the top bar. */
+/** The account menu, in the sidebar's footer. */
 function AccountMenuItems({
 	user,
 	menu,
