@@ -40,7 +40,13 @@ export function NoData({
 					variant="outline"
 					size="sm"
 					nativeButton={false}
-					render={<Link to="/profile" hash="integrations" />}
+					render={
+						<Link
+							to="/profile"
+							search={{ section: "integrations" }}
+							hash="integrations"
+						/>
+					}
 				>
 					Integrations
 				</Button>

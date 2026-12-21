@@ -1,6 +1,18 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, ChevronDown, Copy, LogOut, RefreshCw } from "lucide-react";
+import {
+	Check,
+	ChevronDown,
+	ChevronLeft,
+	ChevronRight,
+	Copy,
+	KeyRound,
+	LogOut,
+	Plug,
+	RefreshCw,
+	User,
+	Users,
+} from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { meOptions, useUpdateMe } from "@/api/me.query";
 import { sessionOptions } from "@/api/session.query";
@@ -41,7 +53,23 @@ import { cn } from "@/lib/utils";
 /** Tighter on a phone: the page already has a gutter. */
 const CARD = "max-sm:[--card-spacing:--spacing(4)]";
 
+const SECTIONS = {
+	profile: { label: "Profile", icon: User },
+	access: { label: "Access", icon: KeyRound },
+	integrations: { label: "Integrations", icon: Plug },
+	members: { label: "Members", icon: Users },
+} as const;
+type Section = keyof typeof SECTIONS;
+
+const isSection = (value: unknown): value is Section =>
+	typeof value === "string" && Object.hasOwn(SECTIONS, value);
+
+// On a phone the page is a settings list, and ?section= opens one card on
+// its own. A desktop shows every card and ignores it.
 export const Route = createFileRoute("/_dash/profile")({
+	validateSearch: (search: Record<string, unknown>): { section?: Section } => ({
+		section: isSection(search.section) ? search.section : undefined,
+	}),
 	component: RouteComponent,
 });
 
@@ -252,10 +280,49 @@ function AboutYou({
 function RouteComponent() {
 	const { data: me } = useQuery(meOptions);
 	const { data: session } = useQuery(sessionOptions);
+	const { section } = Route.useSearch();
+	const owner = session?.status === "signed-in" && session.user.owner;
+	const sections = (Object.keys(SECTIONS) as Section[]).filter(
+		(key) => key !== "members" || owner,
+	);
+	// On a phone: only the open section's card, or none under the list.
+	const shown = (key: Section) =>
+		section === key ? undefined : "max-sm:hidden";
 
 	return (
 		<div className="space-y-4 sm:space-y-6">
-			<Card className={CARD}>
+			{section ? (
+				<Link
+					to="/profile"
+					className="-ml-1 flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground sm:hidden"
+				>
+					<ChevronLeft className="size-4" />
+					Back
+				</Link>
+			) : (
+				<nav aria-label="Settings" className="sm:hidden">
+					<ul className="divide-y overflow-hidden rounded-xl border bg-card">
+						{sections.map((key) => {
+							const { label, icon: Icon } = SECTIONS[key];
+							return (
+								<li key={key}>
+									<Link
+										to="/profile"
+										search={{ section: key }}
+										className="flex items-center gap-3 px-4 py-3.5 active:bg-muted"
+									>
+										<Icon className="size-5 text-muted-foreground" />
+										<span className="flex-1">{label}</span>
+										<ChevronRight className="size-4 text-muted-foreground" />
+									</Link>
+								</li>
+							);
+						})}
+					</ul>
+				</nav>
+			)}
+
+			<Card className={cn(CARD, shown("profile"))}>
 				<CardHeader>
 					<CardTitle>Account</CardTitle>
 					<CardAction>
@@ -306,7 +373,7 @@ function RouteComponent() {
 				</CardContent>
 			</Card>
 
-			<Card className={CARD}>
+			<Card className={cn(CARD, shown("access"))}>
 				<CardHeader>
 					<CardTitle>API key</CardTitle>
 					<CardDescription>
@@ -327,24 +394,36 @@ function RouteComponent() {
 				</CardContent>
 			</Card>
 
-			<div id="integrations" className="scroll-mt-6">
+			<div
+				id="integrations"
+				className={cn("scroll-mt-6", shown("integrations"))}
+			>
 				<Integrations />
 			</div>
 
-			{session?.status === "signed-in" && session.user.owner && <MembersCard />}
+			{owner && (
+				<div className={shown("members")}>
+					<MembersCard />
+				</div>
+			)}
 
-			{/* The account's last word on a phone, which has no account menu. */}
-			<div className="flex flex-col items-center gap-3 pt-2">
+			{/* The account's last word: under the list on a phone. */}
+			<div
+				className={cn(
+					"flex flex-col items-center gap-3 pt-2",
+					section && "max-sm:hidden",
+				)}
+			>
 				<Button
 					variant="outline"
-					className="w-full sm:w-auto"
+					className="w-full max-sm:h-12 max-sm:justify-start max-sm:rounded-xl max-sm:bg-card max-sm:px-4 max-sm:text-destructive sm:w-auto"
 					onClick={() => void signOut()}
 				>
 					<LogOut className="size-4" />
 					Sign out
 				</Button>
 				<p className="text-xs text-muted-foreground">
-					Tillia {import.meta.env.VITE_GIT_SHA || "dev"}
+					Tillia - Version {import.meta.env.VITE_GIT_SHA || "dev"}
 				</p>
 			</div>
 		</div>
