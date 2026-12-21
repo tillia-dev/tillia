@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
 import { bubble } from "@/components/back-button";
 import { cn } from "@/lib/utils";
@@ -67,9 +67,10 @@ export function Group({
 							href={docs}
 							target="_blank"
 							rel="noreferrer"
-							className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+							className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
 						>
 							Docs
+							<ExternalLink aria-hidden className="size-3.5" />
 						</a>
 					)}
 				</div>
