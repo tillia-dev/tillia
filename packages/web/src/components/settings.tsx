@@ -9,6 +9,7 @@ import {
 	Plug,
 	UserRound,
 	Users,
+	X,
 } from "lucide-react";
 import { createContext, type ReactNode, useContext, useRef } from "react";
 import { meOptions } from "@/api/me.query";
@@ -17,7 +18,12 @@ import { initials } from "@/components/app-shell";
 import { bubble } from "@/components/back-button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import {
+	Dialog,
+	DialogClose,
+	DialogContent,
+	DialogTitle,
+} from "@/components/ui/dialog";
 import { signOut } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
@@ -58,7 +64,9 @@ export function SettingsPage({
 							<ChevronLeft className="size-4" strokeWidth={2.5} />
 						</Link>
 					)}
-					<h1 className="min-w-0 truncate text-lg font-semibold">{title}</h1>
+					<h1 className="min-w-0 truncate font-display text-2xl font-semibold tracking-[-0.01em]">
+						{title}
+					</h1>
 				</div>
 				{children}
 			</div>
@@ -278,10 +286,21 @@ export function SettingsDialog({
 		>
 			<DialogContent
 				initialFocus={page}
+				// Its own ✕ sits in the header row, centred with the title.
+				showCloseButton={false}
 				className="flex h-[min(52rem,calc(100dvh-4rem))] w-[calc(100%-4rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-5xl"
 			>
-				<div className="flex h-14 shrink-0 items-center border-b px-6">
-					<DialogTitle className="text-base">Settings</DialogTitle>
+				<div className="flex h-14 shrink-0 items-center justify-between border-b pr-3 pl-6">
+					<DialogTitle className="font-display text-xl font-semibold tracking-[-0.01em]">
+						Settings
+					</DialogTitle>
+					<DialogClose
+						render={
+							<Button variant="ghost" size="icon-sm" aria-label="Close" />
+						}
+					>
+						<X />
+					</DialogClose>
 				</div>
 				<div className="flex min-h-0 flex-1">
 					<nav
