@@ -278,7 +278,7 @@ export function SettingsDialog({
 		>
 			<DialogContent
 				initialFocus={page}
-				className="flex h-[min(52rem,calc(100dvh-4rem))] max-w-[calc(100%-4rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-5xl"
+				className="flex h-[min(52rem,calc(100dvh-4rem))] w-[calc(100%-4rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-5xl"
 			>
 				<div className="flex h-14 shrink-0 items-center border-b px-6">
 					<DialogTitle className="text-base">Settings</DialogTitle>
