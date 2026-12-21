@@ -21,37 +21,69 @@ export const Route = createFileRoute("/_dash/settings/access")({
 	component: RouteComponent,
 });
 
-/** Copies `text`, and says so on the button for two seconds. */
+/**
+ * Writes `text` to the clipboard. The Clipboard API can be refused (no
+ * permission, an http:// address, some in-app browsers), so it falls back
+ * to the older copy command on a hidden text area.
+ */
+async function writeClipboard(text: string): Promise<boolean> {
+	try {
+		await navigator.clipboard.writeText(text);
+		return true;
+	} catch {
+		const area = document.createElement("textarea");
+		area.value = text;
+		area.setAttribute("readonly", "");
+		area.style.position = "fixed";
+		area.style.opacity = "0";
+		document.body.append(area);
+		area.select();
+		const ok = document.execCommand("copy");
+		area.remove();
+		return ok;
+	}
+}
+
+type CopyState = "idle" | "copied" | "failed";
+
+/** Copies `text`, and says how it went on the button for two seconds. */
 function useCopied() {
-	const [copied, setCopied] = useState(false);
+	const [state, setState] = useState<CopyState>("idle");
 	return {
-		copied,
+		state,
 		copy: async (text: string) => {
-			await navigator.clipboard.writeText(text);
-			setCopied(true);
-			setTimeout(() => setCopied(false), 2000);
+			setState((await writeClipboard(text)) ? "copied" : "failed");
+			setTimeout(() => setState("idle"), 2000);
 		},
 	};
 }
 
 function CopyButton({
 	label,
-	copied,
+	state,
 	onClick,
 }: {
 	label: string;
-	copied: boolean;
-	onClick: () => void;
+	state: CopyState;
+	onClick: () => Promise<void>;
 }) {
 	return (
 		<Button
 			variant="outline"
-			onClick={onClick}
+			onClick={() => void onClick()}
 			className="shrink-0"
 			aria-label={label}
 		>
-			{copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-			{copied ? "Copied" : "Copy"}
+			{state === "copied" ? (
+				<Check className="size-4" />
+			) : (
+				<Copy className="size-4" />
+			)}
+			{state === "copied"
+				? "Copied"
+				: state === "failed"
+					? "Couldn't copy"
+					: "Copy"}
 		</Button>
 	);
 }
@@ -64,7 +96,7 @@ function CopyButton({
 function ApiKey() {
 	const [key, setKey] = useState<string>();
 	const [open, setOpen] = useState(false);
-	const { copied, copy } = useCopied();
+	const { state, copy } = useCopied();
 	const create = useMutation({
 		mutationFn: async () => {
 			const res = await client.api.me["api-key"].$post();
@@ -90,13 +122,13 @@ function ApiKey() {
 				}
 			>
 				<div className="flex items-center gap-2 px-4 py-2">
-					<code className="flex-1 truncate font-mono text-sm">
+					<code className="flex-1 select-all truncate font-mono text-sm">
 						Bearer {key ?? "tillia_sk_••••••••••••••••"}
 					</code>
 					{key ? (
 						<CopyButton
 							label="Copy key"
-							copied={copied}
+							state={state}
 							onClick={() => copy(`Bearer ${key}`)}
 						/>
 					) : (
@@ -152,15 +184,17 @@ function ApiKey() {
  * no key to paste; the docs say how.
  */
 function Mcp() {
-	const { copied, copy } = useCopied();
+	const { state, copy } = useCopied();
 	const url = `${window.location.origin}/mcp`;
 	return (
 		<Group label="MCP" docs={docsUrl("features/mcp")}>
 			<div className="flex items-center gap-2 px-4 py-2">
-				<code className="flex-1 truncate font-mono text-sm">{url}</code>
+				<code className="flex-1 select-all truncate font-mono text-sm">
+					{url}
+				</code>
 				<CopyButton
 					label="Copy MCP address"
-					copied={copied}
+					state={state}
 					onClick={() => copy(url)}
 				/>
 			</div>
