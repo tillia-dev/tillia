@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Check, Copy, RefreshCw } from "lucide-react";
 import { useState } from "react";
-import { CARD, SettingsPage } from "@/components/settings";
+import { Group, SettingsPage } from "@/components/settings";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -14,13 +14,6 @@ import {
 	AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
 import { docsUrl } from "@/lib/docs";
 import { client } from "@/lib/hono";
 
@@ -85,34 +78,49 @@ function ApiKey() {
 	});
 
 	return (
-		<div className="space-y-2">
-			<div className="flex items-center gap-2">
-				<code className="flex-1 truncate rounded-lg bg-muted px-3 py-2 font-mono text-sm">
-					Bearer {key ?? "tillia_sk_••••••••••••••••"}
-				</code>
-				{key ? (
-					<CopyButton
-						label="Copy key"
-						copied={copied}
-						onClick={() => copy(`Bearer ${key}`)}
-					/>
-				) : (
-					<Button
-						variant="outline"
-						className="shrink-0"
-						onClick={() => setOpen(true)}
-					>
-						<RefreshCw className="size-4" />
-						New key
-					</Button>
-				)}
-			</div>
-			{/* One line, before and after: nothing below moves. */}
-			<p className="h-4 truncate text-xs text-muted-foreground">
-				{key
-					? "Shown only now: copy it before you leave this page."
-					: "Only you see a new key, once."}
-			</p>
+		<>
+			<Group
+				label="API key"
+				note={
+					<>
+						{key
+							? "Shown only now: copy it before you leave this page. "
+							: "Only you see a new key, once. "}
+						For scripts that sync an integration or import a WHOOP export; it
+						signs in nowhere else.{" "}
+						<a
+							href={`${docsUrl("sync")}#from-a-script`}
+							target="_blank"
+							rel="noreferrer"
+							className="underline underline-offset-4 hover:text-foreground"
+						>
+							How to use it
+						</a>
+					</>
+				}
+			>
+				<div className="flex items-center gap-2 px-4 py-2">
+					<code className="flex-1 truncate font-mono text-sm">
+						Bearer {key ?? "tillia_sk_••••••••••••••••"}
+					</code>
+					{key ? (
+						<CopyButton
+							label="Copy key"
+							copied={copied}
+							onClick={() => copy(`Bearer ${key}`)}
+						/>
+					) : (
+						<Button
+							variant="outline"
+							className="shrink-0"
+							onClick={() => setOpen(true)}
+						>
+							<RefreshCw className="size-4" />
+							New key
+						</Button>
+					)}
+				</div>
+			</Group>
 			<AlertDialog
 				open={open}
 				onOpenChange={(next) => {
@@ -144,33 +152,14 @@ function ApiKey() {
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>
-		</div>
+		</>
 	);
 }
 
 function RouteComponent() {
 	return (
 		<SettingsPage>
-			<Card className={CARD}>
-				<CardHeader>
-					<CardTitle>API key</CardTitle>
-					<CardDescription>
-						For scripts that sync an integration or import a WHOOP export. It
-						signs in nowhere else.{" "}
-						<a
-							href={`${docsUrl("sync")}#from-a-script`}
-							target="_blank"
-							rel="noreferrer"
-							className="underline underline-offset-4 hover:text-foreground"
-						>
-							How to use it
-						</a>
-					</CardDescription>
-				</CardHeader>
-				<CardContent>
-					<ApiKey />
-				</CardContent>
-			</Card>
+			<ApiKey />
 		</SettingsPage>
 	);
 }

@@ -1,17 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronDown } from "lucide-react";
-import type { ReactNode } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { meOptions, useUpdateMe } from "@/api/me.query";
-import { CARD, SettingsPage } from "@/components/settings";
-import { Button } from "@/components/ui/button";
-import {
-	Card,
-	CardAction,
-	CardContent,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
+import { Group, Row, SettingsPage } from "@/components/settings";
 import { DatePicker } from "@/components/ui/date-time-picker";
 import {
 	DropdownMenu,
@@ -25,23 +16,6 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_dash/settings/profile")({
 	component: RouteComponent,
 });
-
-/**
- * One labelled line of a card: the same label column and height whether it
- * shows text, a control or a skeleton.
- */
-function Row({ label, children }: { label: string; children: ReactNode }) {
-	return (
-		<div className="flex h-8 items-center gap-3">
-			<span className="w-24 shrink-0 text-sm text-muted-foreground sm:w-28">
-				{label}
-			</span>
-			<div className="flex min-w-0 flex-1 items-center truncate text-sm">
-				{children}
-			</div>
-		</div>
-	);
-}
 
 const SEXES = [
 	{ value: "male", label: "Male" },
@@ -63,7 +37,14 @@ function AboutYou({
 	const shownBirth =
 		pending?.birthDate !== undefined ? pending.birthDate : birthDate;
 	return (
-		<div className="space-y-3 border-t pt-4">
+		<Group
+			label="About you"
+			note={
+				update.isError
+					? "Couldn't save; try again."
+					: "Sets your body-composition ranges."
+			}
+		>
 			<Row label="Sex">
 				<DropdownMenu>
 					<DropdownMenuTrigger
@@ -100,13 +81,7 @@ function AboutYou({
 					onChange={(value) => update.mutate({ birthDate: value ?? null })}
 				/>
 			</Row>
-			{/* One line, loading or loaded: nothing below moves. */}
-			<p className="h-4 truncate text-xs text-muted-foreground">
-				{update.isError
-					? "Couldn't save; try again."
-					: "Sets your body-composition ranges."}
-			</p>
-		</div>
+		</Group>
 	);
 }
 
@@ -115,56 +90,49 @@ function RouteComponent() {
 
 	return (
 		<SettingsPage>
-			<Card className={CARD}>
-				<CardHeader>
-					<CardTitle>Account</CardTitle>
-					<CardAction>
-						<Button
-							variant="outline"
-							size="sm"
-							nativeButton={false}
-							render={<Link to="/onboarding" />}
-						>
-							Run setup again
-						</Button>
-					</CardAction>
-				</CardHeader>
-				<CardContent className="space-y-3">
-					{me ? (
-						<>
-							<Row label="Name">{me.name}</Row>
-							<Row label="Email">{me.email}</Row>
-							<Row label="Member since">
-								{me.createdAt
-									? new Date(me.createdAt).toLocaleDateString("en-GB", {
-											day: "numeric",
-											month: "short",
-											year: "numeric",
-										})
-									: "N/A"}
-							</Row>
-							<AboutYou sex={me.sex} birthDate={me.birthDate} />
-						</>
+			<Group label="Account">
+				<Row label="Name">
+					{me ? me.name : <Skeleton className="h-4 w-40" />}
+				</Row>
+				<Row label="Email">
+					{me ? me.email : <Skeleton className="h-4 w-40" />}
+				</Row>
+				<Row label="Member since">
+					{!me ? (
+						<Skeleton className="h-4 w-40" />
+					) : me.createdAt ? (
+						new Date(me.createdAt).toLocaleDateString("en-GB", {
+							day: "numeric",
+							month: "short",
+							year: "numeric",
+						})
 					) : (
-						<>
-							{["Name", "Email", "Member since"].map((label) => (
-								<Row key={label} label={label}>
-									<Skeleton className="h-4 w-40" />
-								</Row>
-							))}
-							{/* The same block as AboutYou, so the cards below stay put. */}
-							<div className="space-y-3 border-t pt-4">
-								{["Sex", "Born"].map((label) => (
-									<Row key={label} label={label}>
-										<Skeleton className="h-8 w-44" />
-									</Row>
-								))}
-								<Skeleton className="h-4 w-48" />
-							</div>
-						</>
+						"N/A"
 					)}
-				</CardContent>
-			</Card>
+				</Row>
+			</Group>
+
+			{me ? (
+				<AboutYou sex={me.sex} birthDate={me.birthDate} />
+			) : (
+				<Group label="About you">
+					{["Sex", "Born"].map((label) => (
+						<Row key={label} label={label}>
+							<Skeleton className="h-8 w-44" />
+						</Row>
+					))}
+				</Group>
+			)}
+
+			<Group>
+				<Link
+					to="/onboarding"
+					className="flex min-h-12 items-center px-4 text-sm hover:bg-muted/50 active:bg-muted"
+				>
+					<span className="flex-1">Run setup again</span>
+					<ChevronRight className="size-4 text-muted-foreground" />
+				</Link>
+			</Group>
 		</SettingsPage>
 	);
 }
