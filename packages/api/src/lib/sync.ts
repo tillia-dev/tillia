@@ -19,28 +19,35 @@ export type SyncResult = {
  * range-resolved independently of the observation import, so a failure there
  * doesn't discard the measurements that already landed. A `startDate`
  * re-imports that whole window rather than resuming from the newest stored
- * activity, which is how a backfill after a schema change is driven.
+ * activity, which is how a backfill after a schema change is driven. `to`
+ * ends the window (default: now), for importing a month at a time.
  */
 export async function syncIntegration(
 	integration: Integration,
 	from: Date,
 	startDate?: string,
+	to?: Date,
 ): Promise<SyncResult> {
 	// Nothing to fetch: WHOOP's data comes in as an uploaded export.
 	if (integration.vendor === "whoop")
 		return { error: "WHOOP is imported from an export, not synced" };
 	if (integration.vendor === "withings") {
-		const data = await new WithingsClient().syncMeasurements(integration, from);
+		const data = await new WithingsClient().syncMeasurements(
+			integration,
+			from,
+			to,
+		);
 		return data.isErr()
 			? { error: String(data.error) }
 			: { imported: data.value };
 	}
 
 	const client = new GarminClient();
-	const data = await client.syncMeasurements(integration, from);
+	const data = await client.syncMeasurements(integration, from, to);
 	if (data.isErr()) return { error: String(data.error) };
 	const activities = await client.syncActivities(integration, {
 		from: startDate ? dayjs(startDate).toDate() : undefined,
+		to,
 	});
 	return {
 		imported: data.value,

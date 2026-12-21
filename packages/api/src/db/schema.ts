@@ -75,8 +75,8 @@ export const integrations = sqliteTable("integrations", {
 
 /**
  * Background work, run one at a time in-process (lib/jobs.ts): today the
- * history import after connecting Garmin. A row survives a restart, so an
- * import the restart interrupted runs again.
+ * history import of Garmin and Withings, newest month first. A row survives a
+ * restart, and an import the restart interrupted resumes from its cursor.
  */
 export const jobs = sqliteTable(
 	"jobs",
@@ -89,8 +89,16 @@ export const jobs = sqliteTable(
 		status: text({ enum: ["queued", "running", "done", "failed"] })
 			.notNull()
 			.default("queued"),
-		// The import's first day, YYYY-MM-DD.
-		startDate: text("start_date").notNull(),
+		// A floor: the import stops at this day's month, YYYY-MM-DD. Null walks
+		// back until 12 months in a row bring nothing.
+		startDate: text("start_date"),
+		// The next month to import, YYYY-MM; null before the first (this month).
+		// Saved after every month, so it is also what a restart resumes from.
+		cursor: text("cursor"),
+		// Months in a row, up to the cursor, that brought no data.
+		emptyMonths: integer("empty_months").notNull().default(0),
+		// Observations and activities stored so far.
+		imported: integer("imported").notNull().default(0),
 		error: text("error"),
 
 		userId: text("user_id").notNull(),

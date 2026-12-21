@@ -867,14 +867,14 @@ describe("Garmin", () => {
 		expect(row?.garminEmail).toStartWith("v1:");
 		expect(row?.garminPassword).toStartWith("v1:");
 		expect(JSON.stringify(row)).not.toContain("ada@example.com");
-		// The history import is queued for her integration, from a month back
-		// by default, rather than holding the connect request.
+		// The history import is queued for her integration, walking back from
+		// this month with no floor, rather than holding the connect request.
 		const [job] = await db
 			.select()
 			.from(schema.jobs)
 			.where(eq(schema.jobs.integrationId, row?.id ?? ""));
 		expect(job).toMatchObject({ kind: "import", userId: member.sub });
-		expect(job?.startDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+		expect(job?.startDate).toBeNull();
 		await request("/api/garmin/disconnect", {
 			method: "DELETE",
 			headers: bearer(await idpToken(member, ORIGIN)),

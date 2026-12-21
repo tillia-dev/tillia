@@ -14,7 +14,7 @@ TILLIA_SYNC_INTERVAL_MINUTES=60   # 0 turns the periodic sync off
 ```
 
 - A run still going when the next is due is skipped, never doubled: the Garmin service handles one thing at a time.
-- Connecting Garmin imports its history from the date the member picks in the background, so connecting doesn't wait for it. The import waits its turn with the periodic sync, and one a restart interrupted runs again.
+- Connecting Garmin or Withings imports the member's history in the background, so connecting doesn't wait for it. It starts at the current month and walks back one month at a time, newest first, saving each before the next, and stops after 12 months in a row with nothing. It takes its turn with the periodic sync month by month, and one a restart interrupted carries on from the month it had reached. `POST /api/integrations/:vendor/import` (`garmin` or `withings`) queues one again; an optional `startDate` is a floor it never goes past. Its progress is `import` (`status`, `cursor`, `imported`, `error`, `finishedAt`) in `GET /api/integrations`.
 - One member's failure is logged and the next member is synced.
 - A run that fails as a whole is logged, and the next runs as usual.
 
