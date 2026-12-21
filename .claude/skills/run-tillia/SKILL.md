@@ -30,7 +30,9 @@ the user, before starting a second.
 
 ## What you get
 
-- **Owner**: `owner@example.com` with a generated password (local sign-in mode).
+- **Owner**: `owner@example.com` with a generated password (local sign-in mode),
+  already past onboarding (name, sex and birth date set), so `/profile` and
+  the dashboard open straight away.
 - **Garmin** (fake `garminconnect` in `packages/e2e/garmin-fake`, put in front
   of the real `packages/garmin/main.py` through a `python3` shim): daily
   sleep, heart rate, HRV, stress, body battery, SpO2, respiration and
@@ -59,6 +61,16 @@ Never drive the user's own browser (Vivaldi / chrome-devtools MCP) for this.
    textboxes by their `aria-ref`, then `press` `Enter`. Take a fresh snapshot
    after anything re-renders: refs die on navigation.
 3. Confirm with the server log (`GET /api/me 200`) or a snapshot of `/profile`.
+
+Quicker, and immune to re-renders: sign in from inside the tab with
+`preview_evaluate` and
+`fetch("/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})}).then(r=>r.status)`
+(204 is signed in), then `preview_navigate` to the page.
+
+A restart of `dev:fakes` keeps the database but signs the tab out: sign in
+again. A background task stops at its time limit (two hours at most), so
+start it with the longest `timeout` allowed and restart it when told it
+stopped.
 
 ## Fresh members and more data
 

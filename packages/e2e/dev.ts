@@ -114,6 +114,19 @@ async function seed() {
 		await fetch(`${API}/auth/me`, { headers: { cookie } })
 	).json()) as { id: string };
 
+	// Past onboarding, so the dashboard and Profile open straight away.
+	const profile = await fetch(`${API}/api/me`, {
+		method: "PATCH",
+		headers: { "Content-Type": "application/json", cookie, origin: ORIGIN },
+		body: JSON.stringify({
+			name: "Dev Owner",
+			sex: "female",
+			birthDate: "1990-06-15",
+			onboarded: true,
+		}),
+	});
+	console.log(`seed: profile ${profile.status}`);
+
 	const garmin = await fetch(`${API}/api/garmin/connect`, {
 		method: "POST",
 		headers: { "Content-Type": "application/json", cookie, origin: ORIGIN },
