@@ -20,6 +20,7 @@ import { Route as DashExerciseRouteImport } from './routes/_dash/exercise'
 import { Route as DashHomeRouteImport } from './routes/_dash/home'
 import { Route as DashProfileRouteImport } from './routes/_dash/profile'
 import { Route as DashRecordsRouteImport } from './routes/_dash/records'
+import { Route as DashSettingsRouteImport } from './routes/_dash/settings'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as PrototypeImportProgressRouteImport } from './routes/prototype.import-progress'
 import { Route as WithingsCallbackRouteImport } from './routes/withings/callback'
@@ -89,6 +90,11 @@ const DashRecordsRoute = DashRecordsRouteImport.update({
   path: '/records',
   getParentRoute: () => DashRoute,
 } as any)
+const DashSettingsRoute = DashSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => DashRoute,
+} as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
@@ -125,24 +131,24 @@ const DashRecordsDocumentIdRoute = DashRecordsDocumentIdRouteImport.update({
   getParentRoute: () => DashRoute,
 } as any)
 const DashSettingsIndexRoute = DashSettingsIndexRouteImport.update({
-  id: '/settings/',
-  path: '/settings/',
-  getParentRoute: () => DashRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashSettingsRoute,
 } as any)
 const DashSettingsAccessRoute = DashSettingsAccessRouteImport.update({
-  id: '/settings/access',
-  path: '/settings/access',
-  getParentRoute: () => DashRoute,
+  id: '/access',
+  path: '/access',
+  getParentRoute: () => DashSettingsRoute,
 } as any)
 const DashSettingsMembersRoute = DashSettingsMembersRouteImport.update({
-  id: '/settings/members',
-  path: '/settings/members',
-  getParentRoute: () => DashRoute,
+  id: '/members',
+  path: '/members',
+  getParentRoute: () => DashSettingsRoute,
 } as any)
 const DashSettingsProfileRoute = DashSettingsProfileRouteImport.update({
-  id: '/settings/profile',
-  path: '/settings/profile',
-  getParentRoute: () => DashRoute,
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => DashSettingsRoute,
 } as any)
 const DashRecordsMarkerKeyRoute = DashRecordsMarkerKeyRouteImport.update({
   id: '/records_/marker/$key',
@@ -151,15 +157,15 @@ const DashRecordsMarkerKeyRoute = DashRecordsMarkerKeyRouteImport.update({
 } as any)
 const DashSettingsIntegrationsIndexRoute =
   DashSettingsIntegrationsIndexRouteImport.update({
-    id: '/settings/integrations/',
-    path: '/settings/integrations/',
-    getParentRoute: () => DashRoute,
+    id: '/integrations/',
+    path: '/integrations/',
+    getParentRoute: () => DashSettingsRoute,
   } as any)
 const DashSettingsIntegrationsVendorRoute =
   DashSettingsIntegrationsVendorRouteImport.update({
-    id: '/settings/integrations/$vendor',
-    path: '/settings/integrations/$vendor',
-    getParentRoute: () => DashRoute,
+    id: '/integrations/$vendor',
+    path: '/integrations/$vendor',
+    getParentRoute: () => DashSettingsRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -173,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/home': typeof DashHomeRoute
   '/profile': typeof DashProfileRoute
   '/records': typeof DashRecordsRoute
+  '/settings': typeof DashSettingsRouteWithChildren
   '/invite/$token': typeof InviteTokenRoute
   '/prototype/import-progress': typeof PrototypeImportProgressRoute
   '/withings/callback': typeof WithingsCallbackRoute
@@ -227,6 +234,7 @@ export interface FileRoutesById {
   '/_dash/home': typeof DashHomeRoute
   '/_dash/profile': typeof DashProfileRoute
   '/_dash/records': typeof DashRecordsRoute
+  '/_dash/settings': typeof DashSettingsRouteWithChildren
   '/invite/$token': typeof InviteTokenRoute
   '/prototype/import-progress': typeof PrototypeImportProgressRoute
   '/withings/callback': typeof WithingsCallbackRoute
@@ -255,6 +263,7 @@ export interface FileRouteTypes {
     | '/home'
     | '/profile'
     | '/records'
+    | '/settings'
     | '/invite/$token'
     | '/prototype/import-progress'
     | '/withings/callback'
@@ -308,6 +317,7 @@ export interface FileRouteTypes {
     | '/_dash/home'
     | '/_dash/profile'
     | '/_dash/records'
+    | '/_dash/settings'
     | '/invite/$token'
     | '/prototype/import-progress'
     | '/withings/callback'
@@ -414,6 +424,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashRecordsRouteImport
       parentRoute: typeof DashRoute
     }
+    '/_dash/settings': {
+      id: '/_dash/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof DashSettingsRouteImport
+      parentRoute: typeof DashRoute
+    }
     '/invite/$token': {
       id: '/invite/$token'
       path: '/invite/$token'
@@ -465,31 +482,31 @@ declare module '@tanstack/react-router' {
     }
     '/_dash/settings/': {
       id: '/_dash/settings/'
-      path: '/settings'
+      path: '/'
       fullPath: '/settings/'
       preLoaderRoute: typeof DashSettingsIndexRouteImport
-      parentRoute: typeof DashRoute
+      parentRoute: typeof DashSettingsRoute
     }
     '/_dash/settings/access': {
       id: '/_dash/settings/access'
-      path: '/settings/access'
+      path: '/access'
       fullPath: '/settings/access'
       preLoaderRoute: typeof DashSettingsAccessRouteImport
-      parentRoute: typeof DashRoute
+      parentRoute: typeof DashSettingsRoute
     }
     '/_dash/settings/members': {
       id: '/_dash/settings/members'
-      path: '/settings/members'
+      path: '/members'
       fullPath: '/settings/members'
       preLoaderRoute: typeof DashSettingsMembersRouteImport
-      parentRoute: typeof DashRoute
+      parentRoute: typeof DashSettingsRoute
     }
     '/_dash/settings/profile': {
       id: '/_dash/settings/profile'
-      path: '/settings/profile'
+      path: '/profile'
       fullPath: '/settings/profile'
       preLoaderRoute: typeof DashSettingsProfileRouteImport
-      parentRoute: typeof DashRoute
+      parentRoute: typeof DashSettingsRoute
     }
     '/_dash/records_/marker/$key': {
       id: '/_dash/records_/marker/$key'
@@ -500,20 +517,42 @@ declare module '@tanstack/react-router' {
     }
     '/_dash/settings/integrations/': {
       id: '/_dash/settings/integrations/'
-      path: '/settings/integrations'
+      path: '/integrations'
       fullPath: '/settings/integrations/'
       preLoaderRoute: typeof DashSettingsIntegrationsIndexRouteImport
-      parentRoute: typeof DashRoute
+      parentRoute: typeof DashSettingsRoute
     }
     '/_dash/settings/integrations/$vendor': {
       id: '/_dash/settings/integrations/$vendor'
-      path: '/settings/integrations/$vendor'
+      path: '/integrations/$vendor'
       fullPath: '/settings/integrations/$vendor'
       preLoaderRoute: typeof DashSettingsIntegrationsVendorRouteImport
-      parentRoute: typeof DashRoute
+      parentRoute: typeof DashSettingsRoute
     }
   }
 }
+
+interface DashSettingsRouteChildren {
+  DashSettingsAccessRoute: typeof DashSettingsAccessRoute
+  DashSettingsMembersRoute: typeof DashSettingsMembersRoute
+  DashSettingsProfileRoute: typeof DashSettingsProfileRoute
+  DashSettingsIndexRoute: typeof DashSettingsIndexRoute
+  DashSettingsIntegrationsVendorRoute: typeof DashSettingsIntegrationsVendorRoute
+  DashSettingsIntegrationsIndexRoute: typeof DashSettingsIntegrationsIndexRoute
+}
+
+const DashSettingsRouteChildren: DashSettingsRouteChildren = {
+  DashSettingsAccessRoute: DashSettingsAccessRoute,
+  DashSettingsMembersRoute: DashSettingsMembersRoute,
+  DashSettingsProfileRoute: DashSettingsProfileRoute,
+  DashSettingsIndexRoute: DashSettingsIndexRoute,
+  DashSettingsIntegrationsVendorRoute: DashSettingsIntegrationsVendorRoute,
+  DashSettingsIntegrationsIndexRoute: DashSettingsIntegrationsIndexRoute,
+}
+
+const DashSettingsRouteWithChildren = DashSettingsRoute._addFileChildren(
+  DashSettingsRouteChildren,
+)
 
 interface DashRouteChildren {
   DashCycleRoute: typeof DashCycleRoute
@@ -522,17 +561,12 @@ interface DashRouteChildren {
   DashHomeRoute: typeof DashHomeRoute
   DashProfileRoute: typeof DashProfileRoute
   DashRecordsRoute: typeof DashRecordsRoute
+  DashSettingsRoute: typeof DashSettingsRouteWithChildren
   DashAreaAreaRoute: typeof DashAreaAreaRoute
   DashExerciseActivityIdRoute: typeof DashExerciseActivityIdRoute
   DashMetricMetricRoute: typeof DashMetricMetricRoute
   DashRecordsDocumentIdRoute: typeof DashRecordsDocumentIdRoute
-  DashSettingsAccessRoute: typeof DashSettingsAccessRoute
-  DashSettingsMembersRoute: typeof DashSettingsMembersRoute
-  DashSettingsProfileRoute: typeof DashSettingsProfileRoute
-  DashSettingsIndexRoute: typeof DashSettingsIndexRoute
   DashRecordsMarkerKeyRoute: typeof DashRecordsMarkerKeyRoute
-  DashSettingsIntegrationsVendorRoute: typeof DashSettingsIntegrationsVendorRoute
-  DashSettingsIntegrationsIndexRoute: typeof DashSettingsIntegrationsIndexRoute
 }
 
 const DashRouteChildren: DashRouteChildren = {
@@ -542,17 +576,12 @@ const DashRouteChildren: DashRouteChildren = {
   DashHomeRoute: DashHomeRoute,
   DashProfileRoute: DashProfileRoute,
   DashRecordsRoute: DashRecordsRoute,
+  DashSettingsRoute: DashSettingsRouteWithChildren,
   DashAreaAreaRoute: DashAreaAreaRoute,
   DashExerciseActivityIdRoute: DashExerciseActivityIdRoute,
   DashMetricMetricRoute: DashMetricMetricRoute,
   DashRecordsDocumentIdRoute: DashRecordsDocumentIdRoute,
-  DashSettingsAccessRoute: DashSettingsAccessRoute,
-  DashSettingsMembersRoute: DashSettingsMembersRoute,
-  DashSettingsProfileRoute: DashSettingsProfileRoute,
-  DashSettingsIndexRoute: DashSettingsIndexRoute,
   DashRecordsMarkerKeyRoute: DashRecordsMarkerKeyRoute,
-  DashSettingsIntegrationsVendorRoute: DashSettingsIntegrationsVendorRoute,
-  DashSettingsIntegrationsIndexRoute: DashSettingsIntegrationsIndexRoute,
 }
 
 const DashRouteWithChildren = DashRoute._addFileChildren(DashRouteChildren)

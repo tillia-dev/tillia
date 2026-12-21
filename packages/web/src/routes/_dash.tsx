@@ -15,7 +15,7 @@ import {
 	PersonRunning,
 	Settings,
 } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { meOptions } from "@/api/me.query";
 import { sessionOptions } from "@/api/session.query";
 import {
@@ -27,8 +27,11 @@ import {
 import { BrandMarkAdaptive } from "@/components/brand-mark";
 import { AddCycleDay } from "@/components/cycle-log-drawer";
 import { ImportDrawer } from "@/components/import-drawer";
+import { rememberPage } from "@/components/settings";
 import { SignIn } from "@/components/sign-in";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { signOut } from "@/lib/auth";
 import { greeting } from "@/lib/greeting";
 import { onboardingRedirect } from "@/lib/onboarding";
@@ -76,17 +79,28 @@ const ShellRouterLink: ShellLink = ({ href, ...props }) => (
 );
 
 function RouteComponent() {
-	const { pathname } = useLocation();
+	const { pathname, href } = useLocation();
+	const isMobile = useIsMobile();
+	// The page under the desktop Settings dialog, to close back to.
+	useEffect(() => {
+		if (!pathname.startsWith("/settings")) rememberPage(href);
+	}, [pathname, href]);
 	const { data: session, isError: unavailable } = useQuery(sessionOptions);
 	// Cycle is a tab for women only; until sex is known, the tabs go without it.
 	const { data: me } = useQuery({
 		...meOptions,
 		enabled: session?.status === "signed-in",
 	});
-	const nav =
-		me?.sex === "female"
-			? [home, data, exercise, cycle, records, settings]
-			: [home, data, exercise, records, settings];
+	// Settings is a tab on a phone; on a wider screen it's in the account
+	// menu and opens as a dialog, as in most desktop apps.
+	const nav = [
+		home,
+		data,
+		exercise,
+		...(me?.sex === "female" ? [cycle] : []),
+		records,
+		...(isMobile ? [settings] : []),
+	];
 
 	if (session && session.status !== "signed-in") return <SignIn />;
 	// beforeLoad ran while signed out when sign-in happened on this page, so
@@ -105,6 +119,11 @@ function RouteComponent() {
 			Link={ShellRouterLink}
 			user={session?.user}
 			onSignOut={() => signOut()}
+			menu={
+				<DropdownMenuItem render={<Link to="/settings/profile" />}>
+					<Settings /> Settings
+				</DropdownMenuItem>
+			}
 			version={import.meta.env.VITE_GIT_SHA || "dev"}
 		>
 			{/* Each page gets its own header. */}
