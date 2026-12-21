@@ -545,7 +545,7 @@ export function Integrations() {
 							key={integration.id}
 							to="/settings/integrations/$vendor"
 							params={{ vendor: integration.vendor }}
-							className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50 active:bg-muted"
+							className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-muted"
 						>
 							<Link2 className="size-4 shrink-0 text-muted-foreground" />
 							<div className="min-w-0 flex-1">
@@ -670,7 +670,7 @@ export function IntegrationDetail({ vendor }: { vendor: string }) {
 						if (confirm(`Remove ${name}? This deletes all its data.`))
 							remove.mutate(integration.id);
 					}}
-					className="flex min-h-12 w-full items-center gap-3 px-4 text-left text-sm text-destructive hover:bg-muted/50 active:bg-muted disabled:opacity-50"
+					className="flex min-h-12 w-full items-center gap-3 px-4 text-left text-sm text-destructive outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-muted disabled:opacity-50"
 				>
 					<Trash2 className="size-4" />
 					Remove {name}

@@ -124,12 +124,15 @@ export function AppShell({
 			{isMobile ? null : (
 				<Sidebar variant="inset" collapsible="icon">
 					{/* Tighter at the sides when open; folded, the icons keep the
-					    padding that centres them in the strip. */}
+					    padding that centres them in the strip. With no side padding
+					    the scrolling list would clip a focus ring, so rings are
+					    drawn inside. */}
 					<SidebarHeader className="px-0 pt-0 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:pt-2">
 						<SidebarMenu>
 							<SidebarMenuItem>
 								<SidebarMenuButton
 									size="lg"
+									className="focus-visible:ring-inset"
 									render={
 										<Link href={nav[0]?.href ?? "/"}>
 											<AppIcon className="size-7! shrink-0" />
@@ -148,7 +151,7 @@ export function AppShell({
 										<SidebarMenuItem key={item.href}>
 											<SidebarMenuButton
 												isActive={isActive(item, path)}
-												className="[&_svg]:size-[18px]"
+												className="focus-visible:ring-inset [&_svg]:size-[18px]"
 												tooltip={item.label}
 												render={
 													<Link
@@ -179,7 +182,7 @@ export function AppShell({
 											render={
 												<SidebarMenuButton
 													size="lg"
-													className="data-popup-open:bg-sidebar-accent"
+													className="focus-visible:ring-inset data-popup-open:bg-sidebar-accent"
 												/>
 											}
 										>

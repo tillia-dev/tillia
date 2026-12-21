@@ -6,9 +6,10 @@ import { cn } from "@/lib/utils";
 
 // A section's page is the frame, so a card inside it would be one frame too
 // many: cards that sections share (Integrations, Members) lose their box,
-// and their title reads as a group label.
+// and their title reads as a group label. Not clipped either, so a focus
+// ring at the edge shows whole.
 const FLAT =
-	"[&_[data-slot=card]]:rounded-none [&_[data-slot=card]]:bg-transparent [&_[data-slot=card]]:py-0 [&_[data-slot=card]]:ring-0 [&_[data-slot=card]>*]:px-0 [&_[data-slot=card-title]]:text-sm [&_[data-slot=card-title]]:font-normal [&_[data-slot=card-title]]:text-muted-foreground";
+	"[&_[data-slot=card]]:overflow-visible [&_[data-slot=card]]:rounded-none [&_[data-slot=card]]:bg-transparent [&_[data-slot=card]]:py-0 [&_[data-slot=card]]:ring-0 [&_[data-slot=card]>*]:px-0 [&_[data-slot=card-title]]:text-sm [&_[data-slot=card-title]]:font-normal [&_[data-slot=card-title]]:text-muted-foreground";
 
 /**
  * A settings page under its title, beside a back bubble one level up:

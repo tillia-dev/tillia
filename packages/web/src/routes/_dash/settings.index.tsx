@@ -36,7 +36,7 @@ function RouteComponent() {
 							<li key={to}>
 								<Link
 									to={to}
-									className="flex items-center gap-3 px-4 py-3.5 hover:bg-muted/50 active:bg-muted"
+									className="flex items-center gap-3 px-4 py-3.5 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-muted"
 								>
 									<Icon className="size-5 text-muted-foreground" />
 									<span className="flex-1">{label}</span>
