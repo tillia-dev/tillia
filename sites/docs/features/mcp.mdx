@@ -7,7 +7,7 @@ Tillia runs an MCP server at `<ORIGIN>/mcp` (Streamable HTTP). Every tool is sco
 
 ## Connecting a client
 
-Add `https://tillia.example.com/mcp` as a remote MCP server in your client (in Claude: **Settings → Connectors → Add custom connector**). There is nothing to copy: the client finds Tillia's OAuth server and signs you in.
+Add `https://tillia.example.com/mcp` as a remote MCP server in your client (in Claude: **Settings → Connectors → Add custom connector**). Tillia shows this address, with a Copy button, in **Settings → Access**. There is nothing else to copy: the client finds Tillia's OAuth server and signs you in.
 
 1. The client calls `/mcp`, gets a `401` that points at `/.well-known/oauth-protected-resource`, and discovers Tillia's authorization server.
 2. It registers itself (dynamic client registration) and opens Tillia's sign-in in your browser.

@@ -156,9 +156,47 @@ function ApiKey() {
 	);
 }
 
+/**
+ * This server's MCP address, to add to Claude or another client. The client
+ * signs in through Tillia itself (OAuth), so nothing else is copied.
+ */
+function Mcp() {
+	const { copied, copy } = useCopied();
+	const url = `${window.location.origin}/mcp`;
+	return (
+		<Group
+			label="MCP"
+			note={
+				<>
+					Add it as a custom connector (in Claude: Settings → Connectors). You
+					sign in and allow it; there's no key to paste.{" "}
+					<a
+						href={docsUrl("features/mcp")}
+						target="_blank"
+						rel="noreferrer"
+						className="underline underline-offset-4 hover:text-foreground"
+					>
+						How to connect
+					</a>
+				</>
+			}
+		>
+			<div className="flex items-center gap-2 px-4 py-2">
+				<code className="flex-1 truncate font-mono text-sm">{url}</code>
+				<CopyButton
+					label="Copy MCP address"
+					copied={copied}
+					onClick={() => copy(url)}
+				/>
+			</div>
+		</Group>
+	);
+}
+
 function RouteComponent() {
 	return (
 		<SettingsPage title="Access">
+			<Mcp />
 			<ApiKey />
 		</SettingsPage>
 	);

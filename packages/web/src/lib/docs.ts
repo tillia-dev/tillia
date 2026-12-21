@@ -15,6 +15,7 @@ export type DocsPage =
 	| "integrations/garmin"
 	| "integrations/whoop"
 	| "features/documents"
+	| "features/mcp"
 	| "sync";
 
 export function docsUrl(page: DocsPage) {
