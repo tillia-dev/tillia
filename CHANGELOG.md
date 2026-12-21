@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/tillia-dev/tillia/compare/v0.3.0...v0.4.0) (2026-12-21)
+
+
+### Features
+
+* **web:** Settings dialog on desktop, MCP address in Access ([#10](https://github.com/tillia-dev/tillia/issues/10)) ([d789d5c](https://github.com/tillia-dev/tillia/commit/d789d5c7cf21ead3ca2f6d8bc115b827c9339fff))
+
 ## [0.3.0](https://github.com/tillia-dev/tillia/compare/v0.2.0...v0.3.0) (2026-12-21)
 
 
