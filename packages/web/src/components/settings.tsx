@@ -7,15 +7,17 @@ import {
 	KeyRound,
 	LogOut,
 	Plug,
+	UserRound,
 	Users,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, useContext, useRef } from "react";
 import { meOptions } from "@/api/me.query";
 import { sessionOptions } from "@/api/session.query";
 import { initials } from "@/components/app-shell";
 import { bubble } from "@/components/back-button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { signOut } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
@@ -27,10 +29,15 @@ const FLAT =
 	"[&_[data-slot=card]]:overflow-visible [&_[data-slot=card]]:rounded-none [&_[data-slot=card]]:bg-transparent [&_[data-slot=card]]:py-0 [&_[data-slot=card]]:ring-0 [&_[data-slot=card]>*]:px-0 [&_[data-slot=card-title]]:text-sm [&_[data-slot=card-title]]:font-normal [&_[data-slot=card-title]]:text-muted-foreground";
 
 /**
+ * True inside the desktop Settings dialog: its pages drop the phone's back
+ * bubble and boxed groups for flat rows, label left and value right.
+ */
+const InDialog = createContext(false);
+
+/**
  * A settings page under its title, beside a back bubble one level up:
- * Garmin's returns to Integrations, as a phone's settings do. On a wider
- * screen the settings list stays beside the page, so a bubble back to it
- * would go nowhere new.
+ * Garmin's returns to Integrations, as a phone's settings do. In the
+ * dialog the list is beside the page, so only Garmin's kind keeps one.
  */
 export function SettingsPage({
 	title,
@@ -41,6 +48,21 @@ export function SettingsPage({
 	up?: "/settings" | "/settings/integrations";
 	children: ReactNode;
 }) {
+	const inDialog = useContext(InDialog);
+	if (inDialog)
+		return (
+			<div className={`space-y-8 ${FLAT}`}>
+				<div className="flex items-center gap-2">
+					{up !== "/settings" && (
+						<Link to={up} aria-label="Back" className={cn(bubble, "size-7")}>
+							<ChevronLeft className="size-4" strokeWidth={2.5} />
+						</Link>
+					)}
+					<h1 className="min-w-0 truncate text-lg font-semibold">{title}</h1>
+				</div>
+				{children}
+			</div>
+		);
 	return (
 		<div className={`max-w-xl space-y-8 ${FLAT}`}>
 			{/* The metric pages' back bubble, but always one level up. */}
@@ -48,11 +70,7 @@ export function SettingsPage({
 				<Link
 					to={up}
 					aria-label="Back"
-					className={cn(
-						bubble,
-						"size-10 sm:size-8",
-						up === "/settings" && "md:hidden",
-					)}
+					className={cn(bubble, "size-10 sm:size-8")}
 				>
 					<ChevronLeft className="size-5" strokeWidth={2.5} />
 				</Link>
@@ -78,11 +96,25 @@ export function Group({
 	note?: ReactNode;
 	children: ReactNode;
 }) {
+	const inDialog = useContext(InDialog);
 	return (
 		<section className="space-y-2">
 			{label && (
-				<div className="flex items-baseline justify-between gap-3 px-1">
-					<h2 className="text-sm text-muted-foreground">{label}</h2>
+				<div
+					className={cn(
+						"flex items-baseline justify-between gap-3",
+						!inDialog && "px-1",
+					)}
+				>
+					<h2
+						className={
+							inDialog
+								? "text-base font-medium"
+								: "text-sm text-muted-foreground"
+						}
+					>
+						{label}
+					</h2>
 					{docs && (
 						<a
 							href={docs}
@@ -96,10 +128,22 @@ export function Group({
 					)}
 				</div>
 			)}
-			<div className="divide-y overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+			<div
+				className={
+					inDialog
+						? "divide-y [&>*]:px-0"
+						: "divide-y overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10"
+				}
+			>
 				{children}
 			</div>
-			{note && <div className="px-1 text-xs text-muted-foreground">{note}</div>}
+			{note && (
+				<div
+					className={cn("text-xs text-muted-foreground", !inDialog && "px-1")}
+				>
+					{note}
+				</div>
+			)}
 		</section>
 	);
 }
@@ -112,6 +156,16 @@ export function Row({
 	label: string;
 	children: ReactNode;
 }) {
+	const inDialog = useContext(InDialog);
+	if (inDialog)
+		return (
+			<div className="flex min-h-14 items-center gap-6 py-2">
+				<span className="shrink-0 text-sm">{label}</span>
+				<div className="flex min-w-0 flex-1 items-center justify-end truncate text-sm text-muted-foreground [&_input]:text-right [&_input]:text-foreground">
+					{children}
+				</div>
+			</div>
+		);
 	return (
 		<div className="flex min-h-12 items-center gap-3 px-4 py-2">
 			<span className="w-28 shrink-0 text-sm text-muted-foreground">
@@ -135,19 +189,16 @@ const SECTIONS = [
 
 const BOX = "block overflow-hidden rounded-xl border bg-card";
 const ROW =
-	"flex items-center gap-3 px-4 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-muted data-[status=active]:bg-muted";
+	"flex items-center gap-3 px-4 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-muted";
 
-/**
- * The settings list: the whole page on a phone, the left pane beside the
- * open page on a wider screen (where the row you're on is highlighted).
- */
+/** The settings list: a phone's /settings page. */
 export function SettingsMenu() {
 	const { data: me } = useQuery(meOptions);
 	const { data: session } = useQuery(sessionOptions);
 	const owner = session?.status === "signed-in" && session.user.owner;
 
 	return (
-		<div className="max-w-xl space-y-4 md:w-64 md:shrink-0">
+		<div className="max-w-xl space-y-4">
 			<nav aria-label="Settings" className="space-y-4">
 				<Link to="/settings/profile" className={cn(BOX, ROW, "py-3")}>
 					<Avatar className="size-11">
@@ -163,7 +214,7 @@ export function SettingsMenu() {
 							{me?.email ?? "\u00a0"}
 						</span>
 					</span>
-					<ChevronRight className="size-4 text-muted-foreground md:hidden" />
+					<ChevronRight className="size-4 text-muted-foreground" />
 				</Link>
 				<ul className={cn(BOX, "divide-y")}>
 					{SECTIONS.filter((s) => !("owner" in s) || owner).map(
@@ -172,7 +223,7 @@ export function SettingsMenu() {
 								<Link to={to} className={cn(ROW, "py-3.5")}>
 									<Icon className="size-5 text-muted-foreground" />
 									<span className="flex-1">{label}</span>
-									<ChevronRight className="size-4 text-muted-foreground md:hidden" />
+									<ChevronRight className="size-4 text-muted-foreground" />
 								</Link>
 							</li>
 						),
@@ -193,4 +244,83 @@ export function SettingsMenu() {
 			</p>
 		</div>
 	);
+}
+
+const DIALOG_SECTIONS = [
+	{ to: "/settings/profile", label: "Profile", icon: UserRound },
+	...SECTIONS,
+] as const;
+
+/**
+ * Settings on a wider screen: a dialog over the app, opened from the
+ * account menu, with the sections on the left and the open one on the
+ * right. Each section keeps its own URL, so links into Settings and Back
+ * work; closing returns to the page it was opened from.
+ */
+export function SettingsDialog({
+	onClose,
+	children,
+}: {
+	onClose: () => void;
+	children: ReactNode;
+}) {
+	const { data: session } = useQuery(sessionOptions);
+	const owner = session?.status === "signed-in" && session.user.owner;
+	// Opening focuses the page, not the first section's link: no ring on
+	// Profile, and the arrow keys scroll what's open.
+	const page = useRef<HTMLDivElement>(null);
+	return (
+		<Dialog
+			open
+			onOpenChange={(open) => {
+				if (!open) onClose();
+			}}
+		>
+			<DialogContent
+				initialFocus={page}
+				className="flex h-[min(52rem,calc(100dvh-4rem))] max-w-[calc(100%-4rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-5xl"
+			>
+				<div className="flex h-14 shrink-0 items-center border-b px-6">
+					<DialogTitle className="text-base">Settings</DialogTitle>
+				</div>
+				<div className="flex min-h-0 flex-1">
+					<nav
+						aria-label="Settings"
+						className="w-60 shrink-0 space-y-1 overflow-y-auto border-r p-3"
+					>
+						{DIALOG_SECTIONS.filter((s) => !("owner" in s) || owner).map(
+							({ to, label, icon: Icon }) => (
+								<Link
+									key={to}
+									to={to}
+									className="flex h-9 items-center gap-3 rounded-lg px-3 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 data-[status=active]:bg-muted"
+								>
+									<Icon className="size-4 text-muted-foreground" />
+									{label}
+								</Link>
+							),
+						)}
+					</nav>
+					<div
+						ref={page}
+						tabIndex={-1}
+						className="min-w-0 flex-1 overflow-y-auto px-8 py-6 outline-none"
+					>
+						<InDialog.Provider value>{children}</InDialog.Provider>
+					</div>
+				</div>
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+// Where the dialog was opened from, for closing back to it: the last page
+// outside Settings (routes/_dash.tsx records it), or Home after a link
+// straight into Settings.
+let openedFrom = "/home";
+export function rememberPage(href: string) {
+	openedFrom = href;
+}
+export function pageBeforeSettings() {
+	return openedFrom;
 }

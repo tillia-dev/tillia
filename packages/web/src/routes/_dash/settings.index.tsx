@@ -6,8 +6,8 @@ export const Route = createFileRoute("/_dash/settings/")({
 	component: RouteComponent,
 });
 
-// A phone shows the list as its own page; a wider screen already has it in
-// the left pane (routes/_dash/settings.tsx), so it opens the first section.
+// A phone shows the list as its own page; the desktop dialog has it on its
+// left (routes/_dash/settings.tsx), so it opens the first section.
 function RouteComponent() {
 	return useIsMobile() ? (
 		<SettingsMenu />
