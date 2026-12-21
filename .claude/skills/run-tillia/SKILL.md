@@ -77,7 +77,7 @@ stopped.
 - A second member: as the owner, invite one from Settings → Members, or reuse
   the pattern in `packages/api/test/local-auth.test.ts`.
 - Re-run an import: `POST /api/integrations/:vendor/import` (or the
-  "Import history" button in Settings → Integrations).
+  "Import history" button in Settings → Integrations → Garmin or Withings).
 - Change what the fakes return by editing `garmin-fake/garminconnect/__init__.py`
   or `withings-fake.ts`; then `--reset`.
 

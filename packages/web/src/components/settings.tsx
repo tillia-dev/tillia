@@ -8,16 +8,23 @@ import type { ReactNode } from "react";
 const FLAT =
 	"[&_[data-slot=card]]:rounded-none [&_[data-slot=card]]:bg-transparent [&_[data-slot=card]]:py-0 [&_[data-slot=card]]:ring-0 [&_[data-slot=card]>*]:px-0 [&_[data-slot=card-title]]:text-sm [&_[data-slot=card-title]]:font-normal [&_[data-slot=card-title]]:text-muted-foreground";
 
-/** A settings section's page: its groups under a link back to the list. */
-export function SettingsPage({ children }: { children: ReactNode }) {
+/** A settings page: its groups under a link back up. */
+export function SettingsPage({
+	back,
+	children,
+}: {
+	/** One level up when that isn't the list: a vendor goes back to Integrations. */
+	back?: "integrations";
+	children: ReactNode;
+}) {
 	return (
 		<div className={`max-w-xl space-y-8 ${FLAT}`}>
 			<Link
-				to="/settings"
+				to={back ? "/settings/integrations" : "/settings"}
 				className="-ml-1 flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
 			>
 				<ChevronLeft className="size-4" />
-				Settings
+				{back ? "Integrations" : "Settings"}
 			</Link>
 			{children}
 		</div>

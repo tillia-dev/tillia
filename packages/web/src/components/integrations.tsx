@@ -1,6 +1,15 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
-import { Check, Link2, Trash2, Upload, Watch, Weight } from "lucide-react";
+import {
+	Check,
+	ChevronRight,
+	Link2,
+	Trash2,
+	Upload,
+	Watch,
+	Weight,
+} from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { instanceOptions } from "@/api/instance.query";
 import {
@@ -15,14 +24,8 @@ import {
 } from "@/api/integrations.query";
 import { useAppForm } from "@/components/form";
 import { NotSetUp } from "@/components/not-set-up";
+import { Group, Row } from "@/components/settings";
 import { Button } from "@/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
 import {
 	Dialog,
 	DialogContent,
@@ -360,7 +363,7 @@ function ImportHistory({
 	const active = state?.status === "queued" || state?.status === "running";
 	const status = importStatus(state);
 	return (
-		<div className="mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+		<div className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
 			<p
 				className={cn(
 					"min-w-0 text-xs",
@@ -508,138 +511,171 @@ export function AvailableIntegration({
 	);
 }
 
+// "16 Jul 2026" rather than a locale-dependent 7/16/2026, which reads as
+// 7th of the 16th month to half the world; short, so it fits a phone.
+const formatDate = (date: Date | string | null) =>
+	date ? format(new Date(date), "d MMM yyyy") : "N/A";
+
+const vendorName = (vendor: string) =>
+	availableIntegrations.find((a) => a.vendor === vendor)?.name ?? vendor;
+
 /** The connected data sources and the ones to connect, as a Settings page. */
 export function Integrations() {
 	const { integrations, isLoading } = useIntegrations();
 	const { data: instance } = useQuery(instanceOptions);
-
-	const { mutate: deleteIntegration, isPending: isDeleting } =
-		useDeleteIntegration({
-			onSuccess: () => {
-				window.location.reload();
-			},
-		});
-
-	const handleDelete = (id: string) => {
-		if (
-			!confirm(
-				"Disconnect this integration? This will delete all related data.",
-			)
-		) {
-			return;
-		}
-		deleteIntegration(id);
-	};
-
-	// "16 Jul 2026" rather than a locale-dependent 7/16/2026, which reads as
-	// 7th of the 16th month to half the world; short, so it fits a phone.
-	const formatDate = (date: Date | string | null) => {
-		if (!date) return "N/A";
-		return format(new Date(date), "d MMM yyyy");
-	};
 
 	const connectedVendors = new Set(
 		integrations?.map((i) => i.vendor.toLowerCase()) || [],
 	);
 
 	return (
-		<div className="space-y-4 sm:space-y-6">
-			<Card className="max-sm:[--card-spacing:--spacing(4)]">
-				<CardHeader>
-					<CardTitle>Connected</CardTitle>
-					<CardDescription>Where your data comes from</CardDescription>
-				</CardHeader>
-				{/* As tall as every vendor connected (two 76px rows), whatever
-				    the state, so the card below never moves. */}
-				<CardContent className="min-h-40">
-					{isLoading ? (
-						<div className="space-y-2">
-							{availableIntegrations.map(({ vendor }) => (
-								<Skeleton key={vendor} className="h-[76px] rounded-xl" />
-							))}
+		<div className="space-y-8">
+			{/* As tall as every vendor connected, whatever the state, so the
+			    group below never moves. */}
+			<Group label="Connected">
+				{isLoading ? (
+					availableIntegrations.map(({ vendor }) => (
+						<div key={vendor} className="px-4 py-3">
+							<Skeleton className="h-9" />
 						</div>
-					) : integrations && integrations.length > 0 ? (
-						<div className="space-y-2">
-							{integrations.map((integration) => (
-								<div
-									key={integration.id}
-									className="rounded-xl bg-muted/60 p-3"
-								>
-									<div className="flex items-center justify-between gap-3">
-										<div className="flex min-w-0 items-center gap-3">
-											<Link2 className="size-4 shrink-0 text-muted-foreground" />
-											<div className="min-w-0">
-												<p className="text-sm font-medium">
-													{availableIntegrations.find(
-														(a) => a.vendor === integration.vendor,
-													)?.name ?? integration.vendor}
-												</p>
-												{/* A line each, never wrapping: the row keeps the
-											    skeleton's height at any width. */}
-												<p className="truncate text-xs text-muted-foreground">
-													Connected {formatDate(integration.createdAt)}
-												</p>
-												<p className="truncate text-xs text-muted-foreground">
-													Last synced{" "}
-													{integration.lastSyncedAt
-														? formatDate(integration.lastSyncedAt)
-														: "never"}
-												</p>
-											</div>
-										</div>
-										<Button
-											variant="ghost"
-											size="sm"
-											aria-label="Remove"
-											className="shrink-0 text-muted-foreground hover:text-destructive"
-											onClick={() => handleDelete(integration.id)}
-											disabled={isDeleting}
-										>
-											<Trash2 className="size-4" />
-											<span className="max-sm:sr-only">Remove</span>
-										</Button>
-									</div>
-									{(integration.vendor === "garmin" ||
-										integration.vendor === "withings") && (
-										<ImportHistory
-											vendor={integration.vendor}
-											state={integration.import}
-										/>
-									)}
-								</div>
-							))}
-						</div>
-					) : (
-						<Empty className="h-40 p-0">
-							<EmptyDescription>No integrations connected</EmptyDescription>
-						</Empty>
-					)}
-				</CardContent>
-			</Card>
+					))
+				) : integrations && integrations.length > 0 ? (
+					integrations.map((integration) => (
+						<Link
+							key={integration.id}
+							to="/settings/integrations/$vendor"
+							params={{ vendor: integration.vendor }}
+							className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50 active:bg-muted"
+						>
+							<Link2 className="size-4 shrink-0 text-muted-foreground" />
+							<div className="min-w-0 flex-1">
+								<p className="text-sm font-medium">
+									{vendorName(integration.vendor)}
+								</p>
+								<p className="truncate text-xs text-muted-foreground">
+									Last synced{" "}
+									{integration.lastSyncedAt
+										? formatDate(integration.lastSyncedAt)
+										: "never"}
+								</p>
+							</div>
+							<ChevronRight className="size-4 text-muted-foreground" />
+						</Link>
+					))
+				) : (
+					<Empty className="h-24 p-0">
+						<EmptyDescription>No integrations connected</EmptyDescription>
+					</Empty>
+				)}
+			</Group>
 
-			<Card className="max-sm:[--card-spacing:--spacing(4)]">
-				<CardHeader>
-					<CardTitle>Add a source</CardTitle>
-				</CardHeader>
-				<CardContent>
-					<div className="space-y-2">
-						{/* WHOOP stays: an export is imported again at will. */}
-						{availableIntegrations
-							.filter(
-								({ vendor }) =>
-									vendor === "whoop" || !connectedVendors.has(vendor),
-							)
-							.map((integration) => (
-								<AvailableIntegration
-									key={integration.vendor}
-									{...integration}
-									connected={connectedVendors.has(integration.vendor)}
-									configured={instance?.[integration.vendor]}
-								/>
-							))}
-					</div>
-				</CardContent>
-			</Card>
+			<section className="space-y-2">
+				<h2 className="px-1 text-sm text-muted-foreground">Add a source</h2>
+				<div className="space-y-2">
+					{/* WHOOP stays: an export is imported again at will. */}
+					{availableIntegrations
+						.filter(
+							({ vendor }) =>
+								vendor === "whoop" || !connectedVendors.has(vendor),
+						)
+						.map((integration) => (
+							<AvailableIntegration
+								key={integration.vendor}
+								{...integration}
+								connected={connectedVendors.has(integration.vendor)}
+								configured={instance?.[integration.vendor]}
+							/>
+						))}
+				</div>
+			</section>
 		</div>
+	);
+}
+
+/**
+ * One source's page: when it was connected and last synced, its history
+ * import (or WHOOP's upload), and removing it. A vendor not connected gets
+ * its Connect instead.
+ */
+export function IntegrationDetail({ vendor }: { vendor: string }) {
+	const { integrations, isLoading } = useIntegrations();
+	const { data: instance } = useQuery(instanceOptions);
+	const remove = useDeleteIntegration({
+		// A full load, so nothing cached still shows what it brought in.
+		onSuccess: () => window.location.assign("/settings/integrations"),
+	});
+
+	const integration = integrations?.find((i) => i.vendor === vendor);
+	const known = availableIntegrations.find((a) => a.vendor === vendor);
+
+	if (isLoading) return <Skeleton className="h-24 rounded-xl" />;
+	if (!integration)
+		return known ? (
+			<AvailableIntegration
+				{...known}
+				connected={false}
+				configured={instance?.[known.vendor]}
+			/>
+		) : (
+			<p className="text-sm text-muted-foreground">
+				Tillia has no source called {vendor}.
+			</p>
+		);
+
+	const name = vendorName(integration.vendor);
+	return (
+		<>
+			<Group label="Status">
+				<Row label="Connected">{formatDate(integration.createdAt)}</Row>
+				<Row label="Last synced">
+					{integration.lastSyncedAt
+						? formatDate(integration.lastSyncedAt)
+						: "never"}
+				</Row>
+			</Group>
+
+			{(integration.vendor === "garmin" ||
+				integration.vendor === "withings") && (
+				<Group
+					label="History"
+					note="Newest first, month by month, until a year with nothing in it."
+				>
+					<ImportHistory
+						vendor={integration.vendor}
+						state={integration.import}
+					/>
+				</Group>
+			)}
+
+			{integration.vendor === "whoop" && (
+				<Group label="Export">
+					<div className="flex min-h-12 items-center justify-between gap-3 px-4 py-2">
+						<span className="text-sm">Upload a newer export</span>
+						<WhoopImportSheet imported />
+					</div>
+				</Group>
+			)}
+
+			<Group
+				note={
+					remove.error
+						? remove.error.message
+						: `Deletes everything ${name} brought in.`
+				}
+			>
+				<button
+					type="button"
+					disabled={remove.isPending}
+					onClick={() => {
+						if (confirm(`Remove ${name}? This deletes all its data.`))
+							remove.mutate(integration.id);
+					}}
+					className="flex min-h-12 w-full items-center gap-3 px-4 text-left text-sm text-destructive hover:bg-muted/50 active:bg-muted disabled:opacity-50"
+				>
+					<Trash2 className="size-4" />
+					Remove {name}
+				</button>
+			</Group>
+		</>
 	);
 }
