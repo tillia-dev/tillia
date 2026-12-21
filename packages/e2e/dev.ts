@@ -1,0 +1,135 @@
+/**
+ * The app on :4000 (api :3010) against fake Garmin and Withings, for
+ * trying a change in a browser with data in it and no real accounts.
+ *
+ *   bun packages/e2e/dev.ts           # start; seeds the owner's data on first run
+ *   bun packages/e2e/dev.ts --reset   # throw the database away first
+ *
+ * Everything lives in packages/e2e/.dev (gitignored): the database, the
+ * owner's password and the encryption key (kept, so the database stays
+ * readable across restarts), and the logs. The environment is passed to the
+ * dev server directly; a packages/api/.env.local can't override it, but one
+ * that sets TILLIA_OIDC_* would clash with local sign-in.
+ */
+import { createHmac, randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
+import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { startWithingsFake } from "./withings-fake";
+
+const ROOT = join(import.meta.dir, "../..");
+const DIR = join(import.meta.dir, ".dev");
+const ORIGIN = "http://localhost:4000";
+const API = "http://localhost:3010";
+
+if (process.argv.includes("--reset"))
+	await rm(DIR, { recursive: true, force: true });
+await mkdir(join(DIR, "bin"), { recursive: true });
+
+type Secrets = { email: string; password: string; encryptionKey: string };
+const secretsFile = Bun.file(join(DIR, "credentials.json"));
+const secrets: Secrets = (await secretsFile.exists())
+	? await secretsFile.json()
+	: {
+			email: "owner@example.com",
+			password: randomBytes(9).toString("base64url"),
+			encryptionKey: randomBytes(32).toString("hex"),
+		};
+await Bun.write(secretsFile, JSON.stringify(secrets, null, "\t"));
+
+// service.ts starts `python3 packages/garmin/main.py` with its own env, so
+// the fake garminconnect goes in through a python3 found first on PATH.
+const python = Bun.which("python3");
+if (!python) throw new Error("python3 is needed for the Garmin service");
+const shim = join(DIR, "bin", "python3");
+await writeFile(
+	shim,
+	`#!/bin/sh\nexport PYTHONPATH='${join(import.meta.dir, "garmin-fake")}'\nexport FAKE_GARMIN_LOG='${join(DIR, "fake-garmin.log")}'\nexec '${python}' "$@"\n`,
+);
+await chmod(shim, 0o755);
+
+const dbFile = join(DIR, "tillia.db");
+const firstRun = !existsSync(dbFile);
+const withings = startWithingsFake();
+
+const dev = Bun.spawn(["bun", "run", "dev"], {
+	cwd: ROOT,
+	env: {
+		...Bun.env,
+		PATH: `${join(DIR, "bin")}:${Bun.env.PATH ?? ""}`,
+		ORIGIN,
+		DB_FILE_NAME: dbFile,
+		ENCRYPTION_KEY: secrets.encryptionKey,
+		TILLIA_ADMIN_EMAIL: secrets.email,
+		TILLIA_ADMIN_PASSWORD: secrets.password,
+		WITHINGS_CLIENT_ID: "fake-client",
+		WITHINGS_CLIENT_SECRET: "fake-secret",
+		WITHINGS_API_URL: withings.url,
+	},
+	stdout: "inherit",
+	stderr: "inherit",
+});
+const stop = () => {
+	dev.kill();
+	withings.server.stop(true);
+};
+process.on("SIGINT", stop);
+process.on("SIGTERM", stop);
+
+for (let i = 0; ; i++) {
+	const up = await fetch(`${API}/health`).catch(() => undefined);
+	if (up?.ok) break;
+	if (i > 300) {
+		stop();
+		throw new Error("the api didn't come up on :3010");
+	}
+	await Bun.sleep(100);
+}
+
+if (firstRun) await seed();
+
+console.log(`
+tillia dev with fakes
+  open     ${ORIGIN}
+  sign in  ${secrets.email} / ${secrets.password}
+  data     ${DIR}
+`);
+await dev.exited;
+withings.server.stop(true);
+
+/** The owner connects both fakes; each connection queues its history import. */
+async function seed() {
+	const login = await fetch(`${API}/auth/login`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json", origin: ORIGIN },
+		body: JSON.stringify({ email: secrets.email, password: secrets.password }),
+	});
+	if (login.status !== 204) throw new Error(`sign-in: ${login.status}`);
+	const cookie =
+		login.headers
+			.getSetCookie()
+			.find((c) => c.startsWith("tillia_session="))
+			?.split(";")[0] ?? "";
+	const me = (await (
+		await fetch(`${API}/auth/me`, { headers: { cookie } })
+	).json()) as { id: string };
+
+	const garmin = await fetch(`${API}/api/garmin/connect`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json", cookie, origin: ORIGIN },
+		body: JSON.stringify({ email: "fake@example.com", password: "fake" }),
+	});
+	console.log(`seed: garmin connect ${garmin.status}`);
+
+	// The browser's way back from Withings: a code, and the state /connect
+	// would have signed for this member.
+	const initiated = `${me.id}:${Date.now()}`;
+	const signature = createHmac("sha256", secrets.encryptionKey)
+		.update(`withings-state:${initiated}`)
+		.digest("base64url");
+	const callback = await fetch(
+		`${API}/api/withings/callback?code=fake-code&state=${initiated}:${signature}`,
+		{ redirect: "manual" },
+	);
+	console.log(`seed: withings callback ${callback.status}`);
+}

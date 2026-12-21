@@ -1,0 +1,10 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"lib": ["ESNext"],
+		"types": ["bun"],
+		"module": "Preserve",
+		"noEmit": true
+	},
+	"include": ["test", "*.ts"]
+}

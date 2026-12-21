@@ -61,6 +61,7 @@
 	},
 	"scripts": {
 		"dev": "bun run --parallel --filter '@tillia/api' --filter '@tillia/web' dev",
+		"dev:fakes": "bun packages/e2e/dev.ts",
 		"check": "biome check --error-on-warnings .",
 		"typecheck": "bun run --filter '*' typecheck",
 		"test": "bun run --filter '*' test",

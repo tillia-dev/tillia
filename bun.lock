@@ -31,6 +31,12 @@
         "drizzle-kit": "catalog:",
       },
     },
+    "packages/e2e": {
+      "name": "@tillia/e2e",
+      "devDependencies": {
+        "@types/bun": "catalog:",
+      },
+    },
     "packages/web": {
       "name": "@tillia/web",
       "dependencies": {
