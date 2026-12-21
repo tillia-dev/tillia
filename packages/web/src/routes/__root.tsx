@@ -1,10 +1,8 @@
-import { TanStackDevtools } from "@tanstack/react-devtools";
 import {
 	createRootRouteWithContext,
 	Navigate,
 	Outlet,
 } from "@tanstack/react-router";
-import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 
 import "../styles.css";
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -25,19 +23,6 @@ function RootComponent() {
 			<TooltipProvider>
 				<Outlet />
 			</TooltipProvider>
-			{import.meta.env.DEV && (
-				<TanStackDevtools
-					config={{
-						position: "bottom-right",
-					}}
-					plugins={[
-						{
-							name: "TanStack Router",
-							render: <TanStackRouterDevtoolsPanel />,
-						},
-					]}
-				/>
-			)}
 		</QueryClientProvider>
 	);
 }
