@@ -11,6 +11,7 @@ import {
 import type { ReactNode } from "react";
 import type { ActivityMetrics } from "@/api/activities.query";
 import { dayLabel, hm } from "@/lib/home";
+import { formatSportDistance, SPORTS } from "@/lib/sports";
 import type { HomeData } from "./use-home";
 
 /** One thing that happened: a night, a workout, a weigh-in, a blood test. */
@@ -71,10 +72,18 @@ export function homeEvents(d: HomeData, days: number): HomeEvent[] {
 			id: a.id,
 			day: a.startTimeLocal.slice(0, 10),
 			at: parseISO(a.startTimeLocal).getTime(),
-			icon: a.typeKey.includes("strength") ? Dumbbell : Footprints,
+			icon: a.metrics
+				? SPORTS[a.metrics.kind].icon
+				: a.typeKey.includes("strength")
+					? Dumbbell
+					: Footprints,
 			title: a.name ?? "Workout",
 			detail: [
-				a.distanceM ? `${(a.distanceM / 1000).toFixed(1)} km` : null,
+				a.distanceM
+					? a.metrics?.kind === "swimming"
+						? formatSportDistance("swimming", a.distanceM)
+						: `${(a.distanceM / 1000).toFixed(1)} km`
+					: null,
 				a.durationS ? `${Math.round(a.durationS / 60)} min` : null,
 				hr ? `avg ${Math.round(hr)} bpm` : null,
 			]

@@ -15,6 +15,7 @@ import {
 import {
 	type Activity,
 	type ActivityDetails,
+	type ActivityKind,
 	type ActivityLap,
 	type ActivityMetrics,
 	type ActivityZone,
@@ -31,13 +32,18 @@ import {
 } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-	formatDistance,
 	formatDuration,
 	formatPace,
 	formatPaceFromSeconds,
 	formatShortDate,
 	formatStartTime,
 } from "@/lib/activity";
+import {
+	formatSportDistance,
+	formatSportSpeed,
+	SPORT_DETAIL,
+	sportName,
+} from "@/lib/sports";
 import { niceTicks } from "@/lib/ticks";
 
 export const Route = createFileRoute("/_dash/exercise_/$activityId")({
@@ -247,13 +253,12 @@ const CHART_SPECS: ChartSpec[] = [
 		shape: "area",
 	},
 	{
-		key: "paceSecPerKm",
-		label: "Pace",
-		unit: "min/km",
+		// Label, unit and direction are the sport's: see chartSpecs.
+		key: "speed",
+		label: "Speed",
+		unit: "km/h",
 		color: "var(--chart-2)",
 		shape: "line",
-		reversed: true,
-		format: formatPaceFromSeconds,
 	},
 	{
 		key: "hr",
@@ -271,8 +276,8 @@ const CHART_SPECS: ChartSpec[] = [
 	},
 	{
 		key: "cadence",
-		label: "Run Cadence",
-		unit: "spm",
+		label: "Cadence",
+		unit: "",
 		color: "var(--chart-4)",
 		shape: "line",
 	},
@@ -323,7 +328,56 @@ const CHART_SPECS: ChartSpec[] = [
 	},
 ];
 
-function buildChartData(details: ActivityDetails): ChartPoint[] {
+const RUNNING_FORM_CHARTS = new Set([
+	"strideLength",
+	"verticalRatio",
+	"verticalOscillation",
+	"groundContactTime",
+]);
+
+/** The charts that mean something for a sport, in its own terms. */
+function chartSpecs(kind: ActivityKind, hasDistance: boolean): ChartSpec[] {
+	const sport = SPORT_DETAIL[kind];
+	return CHART_SPECS.flatMap((spec): ChartSpec[] => {
+		if (spec.key === "elevation" && !sport.elevation) return [];
+		if (RUNNING_FORM_CHARTS.has(spec.key) && !sport.runningForm) return [];
+		if (spec.key === "cadence") {
+			const { cadence } = sport;
+			return cadence
+				? [{ ...spec, label: cadence.label, unit: cadence.unit }]
+				: [];
+		}
+		if (spec.key !== "speed") return [spec];
+		// A yoga session's GPS jitter isn't a speed.
+		if (kind === "other" && !hasDistance) return [];
+		if (sport.speed === "kmh")
+			return [{ ...spec, format: (v: number) => v.toFixed(1) }];
+		return [
+			{
+				...spec,
+				label: "Pace",
+				unit: sport.speed === "swim" ? "min/100m" : "min/km",
+				reversed: true,
+				format: formatPaceFromSeconds,
+			},
+		];
+	});
+}
+
+/** A sample's speed as the chart plots it: km/h, or seconds per km or 100 m. */
+function chartSpeed(kind: ActivityKind, speed: number | null | undefined) {
+	const unit = SPORT_DETAIL[kind].speed;
+	if (speed === null || speed === undefined) return null;
+	if (unit === "kmh") return speed * 3.6;
+	// Near standstill a pace runs off the scale. Swimmers are far slower.
+	if (speed <= (unit === "swim" ? 0.2 : 0.5)) return null;
+	return (unit === "swim" ? 100 : 1000) / speed;
+}
+
+function buildChartData(
+	details: ActivityDetails,
+	kind: ActivityKind,
+): ChartPoint[] {
 	const series = details.series;
 	const n = series?.timestamp.length ?? 0;
 
@@ -339,17 +393,24 @@ function buildChartData(details: ActivityDetails): ChartPoint[] {
 		const strideCm = series.stride_length_cm?.[i];
 
 		points.push({
-			distanceKm: (series.distance_m?.[i] ?? 0) / 1000,
+			// In the unit the axis reads: metres for a swim, else km.
+			distance:
+				(series.distance_m?.[i] ?? 0) / (kind === "swimming" ? 1 : 1000),
 			elapsed: ts !== null && ts !== undefined ? (ts - (t0 ?? 0)) / 1000 : 0,
 			elevation: series.elevation_m?.[i] ?? null,
 			hr: series.hr?.[i] ?? null,
 			// Pace is inverted against speed, so a faster runner sits lower on
-			// the axis; the axis is reversed below to keep "up" meaning faster.
-			paceSecPerKm: speed && speed > 0.5 ? 1000 / speed : null,
+			// the axis; a pace axis is reversed to keep "up" meaning faster.
+			speed: chartSpeed(kind, speed),
 			power: series.power_w?.[i] ?? null,
-			// Cadence is published per-leg and doubled; the doubled one is
+			// Run cadence is published per-leg and doubled; the doubled one is
 			// what Garmin shows and what the summary's spm figure matches.
-			cadence: series.double_cadence?.[i] ?? series.cadence?.[i] ?? null,
+			cadence:
+				(SPORT_DETAIL[kind].cadence?.doubled
+					? series.double_cadence?.[i]
+					: null) ??
+				series.cadence?.[i] ??
+				null,
 			strideLength:
 				strideCm === null || strideCm === undefined ? null : strideCm / 100,
 			verticalRatio: series.vertical_ratio?.[i] ?? null,
@@ -451,38 +512,52 @@ function MetricChart({
 
 function ActivityCharts({
 	details,
+	kind,
 	hasDistance,
 }: {
 	details: ActivityDetails;
+	kind: ActivityKind;
 	hasDistance: boolean;
 }) {
-	const [xAxis, setXAxis] = useState<"elapsed" | "distanceKm">(
-		hasDistance ? "distanceKm" : "elapsed",
+	const [xAxis, setXAxis] = useState<"elapsed" | "distance">(
+		hasDistance ? "distance" : "elapsed",
 	);
-	const data = useMemo(() => buildChartData(details), [details]);
+	const data = useMemo(() => buildChartData(details, kind), [details, kind]);
 
 	if (data.length === 0) return null;
 
 	// Whole kilometres (every 2 or 5 on long runs); the run's own total as a
-	// last tick crowded the one before it.
-	const km = data.at(-1)?.distanceKm ?? 0;
-	const kmStep = km <= 8 ? 1 : km <= 20 ? 2 : 5;
-	const kmTicks = Array.from(
-		{ length: Math.floor(km / kmStep) + 1 },
-		(_, i) => i * kmStep,
+	// last tick crowded the one before it. A swim steps in metres.
+	const total = data.at(-1)?.distance ?? 0;
+	const step =
+		kind === "swimming"
+			? total <= 1000
+				? 100
+				: total <= 2500
+					? 250
+					: 500
+			: total <= 8
+				? 1
+				: total <= 20
+					? 2
+					: 5;
+	const distanceTicks = Array.from(
+		{ length: Math.floor(total / step) + 1 },
+		(_, i) => i * step,
 	);
+	const distanceUnit = kind === "swimming" ? "m" : "km";
 	const xProps = {
 		dataKey: xAxis,
 		type: "number" as const,
 		domain: [0, "dataMax"] as [number, string],
-		ticks: xAxis === "distanceKm" ? kmTicks : undefined,
+		ticks: xAxis === "distance" ? distanceTicks : undefined,
 		tickLine: false,
 		axisLine: false,
 		tickFormatter: (v: number) =>
-			xAxis === "distanceKm" ? `${v} km` : formatDuration(v),
+			xAxis === "distance" ? `${v} ${distanceUnit}` : formatDuration(v),
 	};
 
-	const specs = CHART_SPECS.filter((spec) =>
+	const specs = chartSpecs(kind, hasDistance).filter((spec) =>
 		data.some((point) => point[spec.key] !== null),
 	);
 
@@ -502,9 +577,9 @@ function ActivityCharts({
 							Time
 						</Button>
 						<Button
-							variant={xAxis === "distanceKm" ? "default" : "outline"}
+							variant={xAxis === "distance" ? "default" : "outline"}
 							size="sm"
-							onClick={() => setXAxis("distanceKm")}
+							onClick={() => setXAxis("distance")}
 						>
 							Distance
 						</Button>
@@ -607,8 +682,22 @@ function StatsTab({
 	activity: Activity;
 	metrics: ActivityMetrics;
 }) {
+	const sport = SPORT_DETAIL[metrics.kind];
 	const run = metrics.kind === "strength_training" ? null : metrics;
 	const strength = metrics.kind === "strength_training" ? metrics : null;
+
+	const speed = (value: number | null) =>
+		value ? formatSportSpeed(metrics.kind, value) : null;
+	// An unknown sport shows only what it has: no dashes, and without a
+	// distance no speed or ascent either.
+	const sparse = metrics.kind === "other";
+	const travelled = !sparse || Boolean(activity.distanceM);
+	const duration = (value: number | null) =>
+		sparse && value === null ? null : formatDuration(value);
+	const [avg, avgMoving, best] =
+		sport.speed === "kmh"
+			? ["Avg Speed", "Avg Moving Speed", "Max Speed"]
+			: ["Avg Pace", "Avg Moving Pace", "Best Pace"];
 
 	const activeCalories =
 		metrics.calories !== null && metrics.restingCalories !== null
@@ -628,34 +717,28 @@ function StatsTab({
 			<StatGroup
 				title="Timing"
 				rows={[
-					["Time", formatDuration(activity.durationS)],
-					["Moving Time", formatDuration(metrics.movingDurationS)],
-					["Elapsed Time", formatDuration(metrics.elapsedDurationS)],
+					["Time", duration(activity.durationS)],
+					["Moving Time", duration(metrics.movingDurationS)],
+					["Elapsed Time", duration(metrics.elapsedDurationS)],
 					[
 						"Distance",
-						activity.distanceM ? formatDistance(activity.distanceM) : null,
+						activity.distanceM
+							? formatSportDistance(metrics.kind, activity.distanceM)
+							: null,
 					],
 				]}
 			/>
 
-			{run && (
+			{run && travelled && (
 				<StatGroup
 					title="Pace/Speed"
 					rows={[
-						[
-							"Avg Pace",
-							run.averageSpeedMps ? formatPace(run.averageSpeedMps) : null,
-						],
-						[
-							"Avg Moving Pace",
-							run.avgMovingSpeedMps ? formatPace(run.avgMovingSpeedMps) : null,
-						],
-						["Best Pace", run.maxSpeedMps ? formatPace(run.maxSpeedMps) : null],
+						[avg, speed(run.averageSpeedMps)],
+						[avgMoving, speed(run.avgMovingSpeedMps)],
+						[best, speed(run.maxSpeedMps)],
 						[
 							"Avg Grade-Adjusted Pace",
-							run.avgGradeAdjustedSpeedMps
-								? formatPace(run.avgGradeAdjustedSpeedMps)
-								: null,
+							sport.gradeAdjusted ? speed(run.avgGradeAdjustedSpeedMps) : null,
 						],
 					]}
 				/>
@@ -711,7 +794,7 @@ function StatsTab({
 				]}
 			/>
 
-			{run && (
+			{run && sport.elevation && travelled && (
 				<StatGroup
 					title="Elevation"
 					rows={[
@@ -725,27 +808,44 @@ function StatsTab({
 
 			{run && (
 				<StatGroup
-					title="Running Dynamics"
+					title={sport.movement}
 					rows={[
-						["Avg Run Cadence", number(run.averageCadence, "spm")],
-						["Max Run Cadence", number(run.maxCadence, "spm")],
-						[
-							"Avg Stride Length",
-							run.avgStrideLengthCm === null
-								? null
-								: `${(run.avgStrideLengthCm / 100).toFixed(2)} m`,
-						],
-						["Avg Vertical Ratio", number(run.avgVerticalRatio, "%", 1)],
-						[
-							"Avg Vertical Oscillation",
-							number(run.avgVerticalOscillationCm, "cm", 1),
-						],
-						[
-							"Avg Ground Contact Time",
-							number(run.avgGroundContactTimeMs, "ms"),
-						],
-						["Avg GCT Balance", number(run.avgGroundContactBalance, "%", 1)],
-						["Steps", number(run.steps)],
+						...(sport.cadence
+							? ([
+									[
+										sport.cadence.avg,
+										number(run.averageCadence, sport.cadence.unit),
+									],
+									[
+										sport.cadence.max,
+										number(run.maxCadence, sport.cadence.unit),
+									],
+								] satisfies StatRow[])
+							: []),
+						...(sport.runningForm
+							? ([
+									[
+										"Avg Stride Length",
+										run.avgStrideLengthCm === null
+											? null
+											: `${(run.avgStrideLengthCm / 100).toFixed(2)} m`,
+									],
+									["Avg Vertical Ratio", number(run.avgVerticalRatio, "%", 1)],
+									[
+										"Avg Vertical Oscillation",
+										number(run.avgVerticalOscillationCm, "cm", 1),
+									],
+									[
+										"Avg Ground Contact Time",
+										number(run.avgGroundContactTimeMs, "ms"),
+									],
+									[
+										"Avg GCT Balance",
+										number(run.avgGroundContactBalance, "%", 1),
+									],
+								] satisfies StatRow[])
+							: []),
+						["Steps", sport.steps ? number(run.steps) : null],
 					]}
 				/>
 			)}
@@ -805,79 +905,110 @@ function StatsTab({
 	);
 }
 
-/** Lap columns, dropped wholesale when no lap in the activity has the metric -
- *  a strength session's laps carry little more than time and heart rate. */
-const LAP_COLUMNS: {
+type LapColumn = {
 	label: string;
 	sub: string;
 	value: (lap: ActivityLap) => string | null;
-}[] = [
-	{
-		label: "Time",
-		sub: "",
-		value: (lap) => formatDuration(lap.duration_s),
-	},
-	{
-		label: "Distance",
-		sub: "km",
-		value: (lap) =>
-			lap.distance_m === null ? null : (lap.distance_m / 1000).toFixed(2),
-	},
-	{
-		label: "Avg Pace",
-		sub: "min/km",
-		// Null rather than a dash, so the column disappears on a strength
-		// session's laps instead of standing there empty.
-		value: (lap) =>
-			lap.distance_m && lap.duration_s
-				? formatPace(lap.distance_m / lap.duration_s)
-				: null,
-	},
-	{
-		label: "Avg GAP",
-		sub: "min/km",
-		value: (lap) =>
-			lap.avg_grade_adjusted_speed_mps === null
-				? null
-				: formatPace(lap.avg_grade_adjusted_speed_mps),
-	},
-	{ label: "Avg HR", sub: "bpm", value: (lap) => number(lap.average_hr) },
-	{ label: "Max HR", sub: "bpm", value: (lap) => number(lap.max_hr) },
-	{
-		label: "Ascent",
-		sub: "m",
-		value: (lap) => number(lap.elevation_gain_m),
-	},
-	{
-		label: "Descent",
-		sub: "m",
-		value: (lap) => number(lap.elevation_loss_m),
-	},
-	{ label: "Avg Power", sub: "W", value: (lap) => number(lap.avg_power_w) },
-	{ label: "Max Power", sub: "W", value: (lap) => number(lap.max_power_w) },
-	{
-		label: "Avg Cadence",
-		sub: "spm",
-		value: (lap) => number(lap.average_cadence),
-	},
-	{
-		label: "Avg GCT",
-		sub: "ms",
-		value: (lap) => number(lap.avg_ground_contact_time_ms),
-	},
-	{
-		label: "Avg Stride",
-		sub: "m",
-		value: (lap) =>
-			lap.avg_stride_length_cm === null
-				? null
-				: (lap.avg_stride_length_cm / 100).toFixed(2),
-	},
-	{ label: "Calories", sub: "kcal", value: (lap) => number(lap.calories) },
-];
+};
 
-function LapsTab({ laps }: { laps: ActivityLap[] }) {
-	const columns = LAP_COLUMNS.filter((column) =>
+/** Lap columns, dropped wholesale when no lap in the activity has the metric -
+ *  a strength session's laps carry little more than time and heart rate. */
+function lapColumns(kind: ActivityKind): LapColumn[] {
+	const sport = SPORT_DETAIL[kind];
+	const swim = kind === "swimming";
+	// An unknown sport's lap without distance has no ascent to speak of.
+	const climbed = (lap: ActivityLap, metres: number | null) =>
+		kind === "other" && !lap.distance_m ? null : number(metres);
+
+	return [
+		{
+			label: "Time",
+			sub: "",
+			value: (lap) => formatDuration(lap.duration_s),
+		},
+		{
+			label: "Distance",
+			sub: swim ? "m" : "km",
+			value: (lap) => {
+				if (lap.distance_m === null) return null;
+				if (kind === "other" && !lap.distance_m) return null;
+				return swim
+					? number(lap.distance_m)
+					: (lap.distance_m / 1000).toFixed(2);
+			},
+		},
+		{
+			label: sport.speed === "kmh" ? "Avg Speed" : "Avg Pace",
+			sub: { pace: "min/km", kmh: "km/h", swim: "min/100m" }[sport.speed],
+			// Null rather than a dash, so the column disappears on a strength
+			// session's laps instead of standing there empty.
+			value: (lap) =>
+				lap.distance_m && lap.duration_s
+					? formatSportSpeed(kind, lap.distance_m / lap.duration_s)
+					: null,
+		},
+		...(sport.gradeAdjusted
+			? [
+					{
+						label: "Avg GAP",
+						sub: "min/km",
+						value: (lap: ActivityLap) =>
+							lap.avg_grade_adjusted_speed_mps === null
+								? null
+								: formatPace(lap.avg_grade_adjusted_speed_mps),
+					},
+				]
+			: []),
+		{ label: "Avg HR", sub: "bpm", value: (lap) => number(lap.average_hr) },
+		{ label: "Max HR", sub: "bpm", value: (lap) => number(lap.max_hr) },
+		...(sport.elevation
+			? [
+					{
+						label: "Ascent",
+						sub: "m",
+						value: (lap: ActivityLap) => climbed(lap, lap.elevation_gain_m),
+					},
+					{
+						label: "Descent",
+						sub: "m",
+						value: (lap: ActivityLap) => climbed(lap, lap.elevation_loss_m),
+					},
+				]
+			: []),
+		{ label: "Avg Power", sub: "W", value: (lap) => number(lap.avg_power_w) },
+		{ label: "Max Power", sub: "W", value: (lap) => number(lap.max_power_w) },
+		...(sport.cadence
+			? [
+					{
+						label: sport.cadence.avg.replace("Run ", ""),
+						sub: sport.cadence.unit,
+						value: (lap: ActivityLap) => number(lap.average_cadence),
+					},
+				]
+			: []),
+		...(sport.runningForm
+			? [
+					{
+						label: "Avg GCT",
+						sub: "ms",
+						value: (lap: ActivityLap) => number(lap.avg_ground_contact_time_ms),
+					},
+					{
+						label: "Avg Stride",
+						sub: "m",
+						value: (lap: ActivityLap) =>
+							lap.avg_stride_length_cm === null
+								? null
+								: (lap.avg_stride_length_cm / 100).toFixed(2),
+					},
+				]
+			: []),
+		{ label: "Calories", sub: "kcal", value: (lap) => number(lap.calories) },
+	];
+}
+
+function LapsTab({ laps, kind }: { laps: ActivityLap[]; kind: ActivityKind }) {
+	const columns = lapColumns(kind).filter((column) =>
 		laps.some((lap) => column.value(lap) !== null),
 	);
 
@@ -1134,18 +1265,14 @@ function DetailTabs({
 				{tab === "sets" && details?.exerciseSets && (
 					<SetsTab sets={details.exerciseSets} />
 				)}
-				{tab === "laps" && details?.splits && <LapsTab laps={details.splits} />}
+				{tab === "laps" && details?.splits && (
+					<LapsTab laps={details.splits} kind={metrics.kind} />
+				)}
 				{tab === "zones" && details && <ZonesTab details={details} />}
 			</CardContent>
 		</Card>
 	);
 }
-
-const KIND_LABELS: Record<string, string> = {
-	running: "Running",
-	trail_running: "Trail Running",
-	strength_training: "Strength",
-};
 
 function SummaryTiles({
 	activity,
@@ -1154,34 +1281,48 @@ function SummaryTiles({
 	activity: Activity;
 	metrics: ActivityMetrics | null;
 }) {
-	const avgPace =
+	const kind = metrics?.kind ?? "other";
+	const sport = SPORT_DETAIL[kind];
+	const isStrength = kind === "strength_training";
+	// An unknown sport leaves out what it has no value for, rather than "--".
+	const sparse = kind === "other";
+	const travelled = !isStrength && (!sparse || Boolean(activity.distanceM));
+	const avgSpeed =
 		activity.distanceM && activity.durationS
-			? formatPace(activity.distanceM / activity.durationS)
-			: "--";
-
-	const isStrength = metrics?.kind === "strength_training";
+			? activity.distanceM / activity.durationS
+			: null;
+	const ascent =
+		metrics && metrics.kind !== "strength_training"
+			? metrics.elevationGainM
+			: null;
 
 	return (
 		<Card>
 			<CardContent className="flex flex-wrap gap-x-8 gap-y-5">
-				{!isStrength && (
+				{travelled && (
 					<StatTile
-						value={formatDistance(activity.distanceM)}
+						value={formatSportDistance(kind, activity.distanceM)}
 						label="Distance"
 					/>
 				)}
-				<StatTile value={formatDuration(activity.durationS)} label="Time" />
-				{!isStrength && <StatTile value={avgPace} label="Avg Pace" />}
-				{metrics && metrics.kind !== "strength_training" && (
+				{(!sparse || activity.durationS !== null) && (
+					<StatTile value={formatDuration(activity.durationS)} label="Time" />
+				)}
+				{travelled && (!sparse || avgSpeed !== null) && (
 					<StatTile
-						value={
-							metrics.elevationGainM !== null
-								? `${Math.round(metrics.elevationGainM)} m`
-								: "--"
-						}
-						label="Total Ascent"
+						value={formatSportSpeed(kind, avgSpeed)}
+						label={sport.speed === "kmh" ? "Avg Speed" : "Avg Pace"}
 					/>
 				)}
+				{metrics &&
+					travelled &&
+					sport.elevation &&
+					(!sparse || ascent !== null) && (
+						<StatTile
+							value={ascent !== null ? `${Math.round(ascent)} m` : "--"}
+							label="Total Ascent"
+						/>
+					)}
 				{metrics?.kind === "strength_training" && (
 					<>
 						<StatTile
@@ -1194,12 +1335,14 @@ function SummaryTiles({
 						/>
 					</>
 				)}
-				<StatTile
-					value={
-						metrics?.calories ? `${Math.round(metrics.calories)} kcal` : "--"
-					}
-					label="Calories"
-				/>
+				{(!sparse || Boolean(metrics?.calories)) && (
+					<StatTile
+						value={
+							metrics?.calories ? `${Math.round(metrics.calories)} kcal` : "--"
+						}
+						label="Calories"
+					/>
+				)}
 				{metrics?.averageHr && (
 					<StatTile
 						value={`${Math.round(metrics.averageHr)} bpm`}
@@ -1231,7 +1374,6 @@ function RouteComponent() {
 	}
 
 	const metrics = activity.metrics;
-	const kindLabel = KIND_LABELS[metrics?.kind ?? activity.typeKey];
 	const hasRoute = (details?.route?.length ?? 0) > 0;
 
 	return (
@@ -1249,8 +1391,8 @@ function RouteComponent() {
 				</h2>
 				<p className="text-sm text-muted-foreground">
 					{formatShortDate(activity.startTimeLocal)} at{" "}
-					{formatStartTime(activity.startTimeLocal)}
-					{kindLabel && ` · ${kindLabel}`}
+					{formatStartTime(activity.startTimeLocal)} ·{" "}
+					{sportName(activity.typeKey)}
 				</p>
 			</div>
 
@@ -1306,6 +1448,7 @@ function RouteComponent() {
 			{details && (
 				<ActivityCharts
 					details={details}
+					kind={metrics?.kind ?? "other"}
 					hasDistance={Boolean(activity.distanceM)}
 				/>
 			)}

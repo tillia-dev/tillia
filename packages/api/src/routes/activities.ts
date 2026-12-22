@@ -1,12 +1,24 @@
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
-import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import {
+	and,
+	asc,
+	desc,
+	eq,
+	gte,
+	inArray,
+	lte,
+	notInArray,
+	sql,
+} from "drizzle-orm";
 import { Hono } from "hono";
 import { describeRoute, validator } from "hono-openapi";
 import { z } from "zod";
 import { db } from "../db";
 import * as schema from "../db/schema";
-import { KIND_BY_TYPE_KEY, supportedTypeKeys } from "../lib/garmin/constants";
+import { addDays } from "../lib/cycle";
+import { loadFitness } from "../lib/fitness-store";
+import { KIND_BY_TYPE_KEY, kindOf } from "../lib/garmin/constants";
 import { GarminClient } from "../lib/garmin/sdk";
 import type { ActivityKind } from "../lib/garmin/types";
 
@@ -33,19 +45,38 @@ const RANGE_KEYS = [
 ] as const satisfies (keyof typeof SUMMARY_RANGES)[];
 
 /**
- * The type keys for `kinds`, a comma-separated list of sports (`kind`, one
- * sport, is the same list of one); every sport the app renders without it.
- * Filtering on type keys rather than metrics.kind keeps queries on the
- * (userId, typeKey, startTimeGmt) index.
+ * The condition for `kinds`, a comma-separated list of sports (`kind`, one
+ * sport, is the same list of one); none, so every activity, without it.
+ * "other" is every type key without a kind of its own, so asking for it
+ * excludes the known sports not asked for. Filtering on type keys rather than
+ * metrics.kind keeps queries on the (userId, typeKey, startTimeGmt) index.
  */
-function typeKeysFor(kinds: string | undefined) {
-	if (!kinds) return supportedTypeKeys;
+function kindFilter(kinds: string | undefined) {
+	if (!kinds) return undefined;
 	const wanted = new Set(kinds.split(","));
-	return supportedTypeKeys.filter((key) => {
-		const kind = KIND_BY_TYPE_KEY[key];
-		return kind !== undefined && wanted.has(kind);
-	});
+	const known = Object.entries(KIND_BY_TYPE_KEY);
+	const keys = (asked: boolean) =>
+		known.filter(([, kind]) => wanted.has(kind) === asked).map(([key]) => key);
+	if (!wanted.has("other"))
+		return inArray(schema.activities.typeKey, keys(true));
+	const excluded = keys(false);
+	return excluded.length
+		? notInArray(schema.activities.typeKey, excluded)
+		: undefined;
 }
+
+/**
+ * The caller's own date. No later than tomorrow (the furthest a time zone is
+ * ahead of UTC): the fitness model walks every day up to it.
+ */
+const today = z
+	.string()
+	.regex(/^\d{4}-\d{2}-\d{2}$/)
+	.refine((d) => !Number.isNaN(Date.parse(d)), "not a date")
+	.refine(
+		(d) => d <= addDays(new Date().toISOString().slice(0, 10), 1),
+		"in the future",
+	);
 
 const OUTLINE_POINTS = 40;
 
@@ -86,12 +117,9 @@ export default app
 			const { startDate, endDate } = query;
 			const limit = Number(query.limit ?? 50);
 			const offset = Number(query.offset ?? 0);
-			const typeKeys = typeKeysFor(query.kinds ?? query.kind);
-
-			const filters = [
-				eq(schema.activities.userId, userId),
-				inArray(schema.activities.typeKey, typeKeys),
-			];
+			const filters = [eq(schema.activities.userId, userId)];
+			const sports = kindFilter(query.kinds ?? query.kind);
+			if (sports) filters.push(sports);
 
 			if (startDate) {
 				filters.push(
@@ -168,7 +196,6 @@ export default app
 				.where(
 					and(
 						eq(schema.activities.userId, userId),
-						inArray(schema.activities.typeKey, supportedTypeKeys),
 						gte(schema.activities.startTimeGmt, from.toDate()),
 					),
 				)
@@ -192,7 +219,9 @@ export default app
 					trailRunning: number;
 					cycling: number;
 					swimming: number;
+					walking: number;
 					strength: number;
+					other: number;
 					km: number;
 				}
 			> = {};
@@ -205,7 +234,9 @@ export default app
 					trailRunning: 0,
 					cycling: 0,
 					swimming: 0,
+					walking: 0,
 					strength: 0,
+					other: 0,
 					km: 0,
 				};
 			}
@@ -214,10 +245,11 @@ export default app
 				const bucket = buckets[row.month];
 				if (!bucket) continue;
 
-				const kind = KIND_BY_TYPE_KEY[row.typeKey];
-
 				const minutes = row.totalMinutes ?? 0;
-				switch (kind) {
+				switch (kindOf(row.typeKey)) {
+					case "running":
+						bucket.running += minutes;
+						break;
 					case "trail_running":
 						bucket.trailRunning += minutes;
 						break;
@@ -227,11 +259,15 @@ export default app
 					case "swimming":
 						bucket.swimming += minutes;
 						break;
+					case "walking":
+						bucket.walking += minutes;
+						break;
 					case "strength_training":
 						bucket.strength += minutes;
 						break;
-					default:
-						bucket.running += minutes;
+					case "other":
+						bucket.other += minutes;
+						break;
 				}
 
 				// Every sport's distance, rides and swims included; a strength
@@ -296,7 +332,7 @@ export default app
 				.where(
 					and(
 						eq(schema.activities.userId, userId),
-						inArray(schema.activities.typeKey, typeKeysFor(query.kinds)),
+						kindFilter(query.kinds),
 						gte(schema.activities.startTimeGmt, previousStart.toDate()),
 					),
 				);
@@ -322,13 +358,13 @@ export default app
 
 			for (const row of rows) {
 				const at = dayjs.utc(row.startTimeGmt);
-				const kind = KIND_BY_TYPE_KEY[row.typeKey];
+				const kind = kindOf(row.typeKey);
 				const bucket = at.isBefore(start)
 					? undefined
 					: buckets[bucketStart(at, range.bucket).diff(start, range.bucket)];
-				if (bucket && kind) bucket.bySport[kind] ??= zero();
+				if (bucket) bucket.bySport[kind] ??= zero();
 				const into: (Sums | undefined)[] = bucket
-					? [current, bucket, kind && bucket.bySport[kind]]
+					? [current, bucket, bucket.bySport[kind]]
 					: at.isBefore(start)
 						? [previous]
 						: [current];
@@ -348,15 +384,8 @@ export default app
 			const done = await db
 				.selectDistinct({ typeKey: schema.activities.typeKey })
 				.from(schema.activities)
-				.where(
-					and(
-						eq(schema.activities.userId, userId),
-						inArray(schema.activities.typeKey, supportedTypeKeys),
-					),
-				);
-			const sports = [
-				...new Set(done.map((d) => KIND_BY_TYPE_KEY[d.typeKey])),
-			].filter((k): k is ActivityKind => k !== undefined);
+				.where(eq(schema.activities.userId, userId));
+			const sports = [...new Set(done.map((d) => kindOf(d.typeKey)))];
 
 			return c.json({
 				bucket: range.bucket,
@@ -365,6 +394,21 @@ export default app
 				previous,
 				buckets,
 			});
+		},
+	)
+	.get(
+		"/fitness",
+		describeRoute({
+			tags: ["Activities"],
+			summary: "Fitness, fatigue and form from training load",
+			description:
+				"Daily values over the last 365 days of a model of the caller's training load: fitness (42-day exponential average), fatigue (7-day) and form (the difference). `unscored` counts sessions without a training load, which add nothing; before `settledOn` the fitness line is still ramping up. A model, not medical or training advice.",
+		}),
+		validator("query", z.object({ today: today.optional() })),
+		async (c) => {
+			const asOf =
+				c.req.valid("query").today ?? new Date().toISOString().slice(0, 10);
+			return c.json(await loadFitness(c.var.user.id, asOf));
 		},
 	)
 	.get(

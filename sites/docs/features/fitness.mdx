@@ -1,0 +1,49 @@
+---
+title: Fitness, fatigue and form
+description: How the Exercise page turns Garmin's training load into three lines, and what to make of them.
+---
+
+The Exercise page draws three lines from the training load of your Garmin activities. They show how much you've been training, how much of it is recent, and the difference between the two.
+
+<Warning>
+This is a model of numbers, not a measurement of your body. It is not medical or training advice.
+</Warning>
+
+| Line | What it is |
+| --- | --- |
+| Fitness | Your daily training load averaged over about six weeks. It moves slowly. |
+| Fatigue | The same average over about one week. It jumps after a hard session and fades fast. |
+| Form | Fitness minus fatigue. Below zero, the last week was heavier than you're used to; above zero, lighter. |
+
+## How it is calculated
+
+1. **Each day gets a load.** Garmin gives a session a training load, worked out from heart rate, so it counts how hard a session was as well as how long. Tillia adds up the loads of all the day's sessions, whatever the sport. A rest day is 0.
+2. **Two running averages follow it.** Each day, both averages keep most of yesterday's value and take in a little of today's load:
+
+   ```text
+   today = yesterday × e^(−1/N) + load × (1 − e^(−1/N))
+   ```
+
+   `N` is 42 days for fitness and 7 days for fatigue. Fitness therefore keeps 97.6% of yesterday's value each day, and fatigue 86.7%.
+3. **Form is the difference** between the two on the same day.
+
+This is the usual exponentially weighted model of training load. Recent days count most, and older ones fade out without a cut-off date.
+
+### An example
+
+Starting from zero, one session with a load of 100 moves the lines like this:
+
+| Day | Load | Fitness | Fatigue | Form |
+| --- | --- | --- | --- | --- |
+| 1 | 100 | 2.4 | 13.3 | −11.0 |
+| 2 | 0 | 2.3 | 11.5 | −9.2 |
+| 3 | 0 | 2.2 | 10.0 | −7.8 |
+
+The chart shows whole numbers.
+
+## What to know when reading it
+
+- **The first 12 weeks read too low.** The lines start from zero on the first session with a training load, and fitness needs time to catch up: after 12 weeks of steady training it has reached 86% of its level. Form reads too low with it. The chart shades this part.
+- **Sessions without a training load aren't counted.** Garmin gives none to a session recorded without heart rate, and some watches never work one out. Tillia doesn't guess a load for them. If no session has one, there is no chart.
+- **Every sport counts**, whatever the sport filter on the page shows.
+- **Longer history, better lines.** The model runs over all the activities Tillia holds, even though the chart shows a year at most. See [importing your Garmin history](/integrations/garmin#import-history).

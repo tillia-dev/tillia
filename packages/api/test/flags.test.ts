@@ -235,4 +235,31 @@ describe("strain", () => {
 		expect(strain(falling, [])).toEqual([]);
 		expect(strain(falling, load(1, 0.2))).toEqual([]);
 	});
+
+	// Syncing every sport brings in walks and other light sessions: what one
+	// adds to next to nothing is not a training spike.
+	test("one easy session after a month off is not a spike", () => {
+		expect(strain(falling, load(1, 120))).toEqual([]);
+	});
+
+	test("a light walker's slightly longer walk is not a spike", () => {
+		// 20 a week, then 40: a ratio of 1.6, over a base of 60.
+		const walks = [
+			[0, 40],
+			[7, 20],
+			[14, 20],
+			[21, 20],
+		].flatMap(([ago = 0, perDay = 0]) => load(1, perDay, ago));
+		expect(strain(falling, walks)).toEqual([]);
+	});
+
+	test("one big week before the break is no habit to compare with", () => {
+		expect(strain(falling, [...load(1, 200), ...load(1, 150, 10)])).toEqual([]);
+	});
+
+	test("two weeks of the three are enough of a habit", () => {
+		// 60 + 60 before, 90 this week: 90 / (210 / 4) = 1.7.
+		const loads = [...load(1, 90), ...load(1, 60, 8), ...load(1, 60, 15)];
+		expect(strain(falling, loads)).toHaveLength(1);
+	});
 });

@@ -378,11 +378,25 @@ def format_activity_summary(raw: dict) -> dict:
         "resting_calories": raw.get("bmrCalories"),
         "average_hr": pick(raw, "averageHR", "avgHr"),
         "max_hr": pick(raw, "maxHR", "maxHr"),
+        # One field for every sport: its unit (steps/min, rpm, strokes/min)
+        # follows the sport.
         "average_cadence": pick(
-            raw, "averageRunningCadenceInStepsPerMinute", "averageRunCadence"
+            raw,
+            "averageRunningCadenceInStepsPerMinute",
+            "averageRunCadence",
+            "averageBikingCadenceInRevPerMinute",
+            "averageBikeCadence",
+            "averageSwimCadenceInStrokesPerMinute",
+            "averageSwimCadence",
         ),
         "max_cadence": pick(
-            raw, "maxRunningCadenceInStepsPerMinute", "maxRunCadence"
+            raw,
+            "maxRunningCadenceInStepsPerMinute",
+            "maxRunCadence",
+            "maxBikingCadenceInRevPerMinute",
+            "maxBikeCadence",
+            "maxSwimCadenceInStrokesPerMinute",
+            "maxSwimCadence",
         ),
         "steps": raw.get("steps"),
         "avg_stride_length_cm": pick(raw, "avgStrideLength", "strideLength"),
@@ -499,6 +513,11 @@ def format_activity_details(raw: dict) -> dict:
         "performance_condition": "directPerformanceCondition",
     }
 
+    # A ride or swim has no run cadence: one series, in the sport's own unit.
+    for key in ("directBikeCadence", "directSwimCadence"):
+        if wanted["cadence"] not in index_by_key and key in index_by_key:
+            wanted["cadence"] = key
+
     series: dict[str, list] = {name: [] for name in wanted}
     for point in raw.get("activityDetailMetrics") or []:
         metrics = point.get("metrics") or []
@@ -560,11 +579,20 @@ def format_activity_splits(raw: dict | None) -> list[dict]:
             "elevation_loss_m": lap.get("elevationLoss"),
             "average_hr": pick(lap, "averageHR", "avgHr"),
             "max_hr": pick(lap, "maxHR", "maxHr"),
+            # As on the summary: the unit follows the sport.
             "average_cadence": pick(
-                lap, "averageRunCadence", "averageRunningCadenceInStepsPerMinute"
+                lap,
+                "averageRunCadence",
+                "averageRunningCadenceInStepsPerMinute",
+                "averageBikeCadence",
+                "averageSwimCadence",
             ),
             "max_cadence": pick(
-                lap, "maxRunCadence", "maxRunningCadenceInStepsPerMinute"
+                lap,
+                "maxRunCadence",
+                "maxRunningCadenceInStepsPerMinute",
+                "maxBikeCadence",
+                "maxSwimCadence",
             ),
             "avg_power_w": pick(lap, "averagePower", "avgPower"),
             "max_power_w": lap.get("maxPower"),
