@@ -2,7 +2,13 @@ import dayjs from "dayjs";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "../db";
 import * as schema from "../db/schema";
-import { oneAtATime, syncIntegration } from "./sync";
+import {
+	oneAtATime,
+	type SyncResult,
+	syncIntegration,
+	unexpected,
+} from "./sync";
+import { syncErrorMessage } from "./sync-status";
 
 let working = false;
 
@@ -69,11 +75,15 @@ function importMonth(job: Job, month: dayjs.Dayjs) {
 			from.toDate(),
 			from.format("YYYY-MM-DD"),
 			to.toDate(),
-		);
-		const error = result.error ?? result.activitiesError;
-		return error
-			? { error }
-			: { stored: (result.imported ?? 0) + (result.activities ?? 0) };
+		).catch((e: unknown): SyncResult => ({ failure: unexpected(e) }));
+		const { failure } = result;
+		// A day or two that failed doesn't stop the walk, or one bad day would
+		// make an import impossible to finish.
+		if (failure && failure.code !== "incomplete") {
+			console.log(`jobs: ${failure.code} (${failure.detail})`);
+			return { error: syncErrorMessage(integration.vendor, failure.code) };
+		}
+		return { stored: (result.imported ?? 0) + (result.activities ?? 0) };
 	}).catch((e: unknown): MonthResult => ({ error: String(e) }));
 }
 

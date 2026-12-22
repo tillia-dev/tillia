@@ -46,8 +46,10 @@ Tillia serves MCP protocol `2026-07-28` (stateless: no handshake, the version tr
 | `read_document` | A document's text, in pages of up to 50,000 characters, and its results with review status. | read |
 | `get_lab_summary` | Every marker with accepted results: latest value, the one before, reference range. | read |
 | `get_lab_results` | Accepted results over time for up to 20 markers, with reference ranges. | read |
-| `get_sync_status` | Each integration's sync state. Never returns tokens or passwords. | read |
+| `get_sync_status` | Each integration's sync state: whether it is failing and why, when it last worked and when it last brought in data. Never returns tokens or passwords. | read |
 | `sync_integrations` | Fetch the last week from Withings and Garmin now. | write |
+
+For Withings and Garmin, `get_sync_status` gives `sync.status` (`pending` before the first sync, `ok` or `failing`), the last attempt, since when it has been failing, and the error: its message and a kind, `reconnect` (the member must connect the source again) or `temporary` (tried again by itself). `lastSyncedAt` is the last sync that worked and `lastDataAt` when data last arrived, which tells a quiet day from a broken sync. WHOOP's `sync` is `null`, and both its dates are when an export last added days.
 
 Each uploaded document is also a resource, `tillia://documents/{id}`, holding its full text, for clients that attach resources to a conversation.
 

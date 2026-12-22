@@ -134,6 +134,20 @@ for (const [what, change, says] of [
 	});
 }
 
+// A notification server given with a path or without a scheme would send
+// members' topics somewhere the admin didn't mean.
+for (const value of ["ntfy.example.com", "https://ntfy.example.com/alerts"]) {
+	test(`TILLIA_NTFY_URL=${value}: exits non-zero, the database untouched`, async () => {
+		const before = await Bun.file(file).bytes();
+		const { code, stderr } = await start((vars) => {
+			vars.TILLIA_NTFY_URL = value;
+		});
+		expect(code).not.toBe(0);
+		expect(stderr).toContain("TILLIA_NTFY_URL must be");
+		expect(await Bun.file(file).bytes()).toEqual(before);
+	});
+}
+
 // A session length of 0 or "30m" would sign everyone out at once, or silently
 // fall back: either way the start stops and says what it wants.
 for (const value of ["0", "-5", "30m"]) {

@@ -52,6 +52,14 @@ the user, before starting a second.
   change it, except that one setting `TILLIA_OIDC_*` clashes with local
   sign-in.
 
+## Failing syncs and alerts
+
+While `packages/e2e/.dev/fail-garmin` exists, the fake Garmin fails: write
+`auth`, `rate`, `down` or one method name such as `get_all_day_stress`.
+`packages/e2e/.dev/fail-withings` holds a Withings status (401: reconnect,
+601: rate limited). Remove the file to recover. Notifications go to a fake
+ntfy: set any topic, and read `packages/e2e/.dev/ntfy.log`.
+
 ## Sign in through T3, not the user's browser
 
 Use the T3 preview tools (`preview_open`, `preview_snapshot`, `preview_act`).

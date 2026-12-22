@@ -39,6 +39,7 @@ the docs: `sites/docs`, starting with `configuration.mdx`.
 | local mode's owner | `/api/members` (list, `POST /invites`, `DELETE /invites/:id`, `DELETE /:id`) | the session cookie, owner only |
 | scripts | `POST /api/cron/withings`, `/api/cron/garmin`, `/api/import/whoop` | `Bearer <personal key>`: that member's own integrations |
 | Withings | `GET /api/withings/callback` | none (OAuth redirect; the `state` is signed) |
+| this server, calling out for sync alerts | `POST` to the root of `TILLIA_NTFY_URL` | none; the member's topic is in the JSON body |
 
 Each member sees only their own data: every query is scoped to the caller,
 and the API's tests hold two members to it. The Garmin service keeps one
@@ -75,6 +76,11 @@ Behaviour that the docs describe from the outside, and where it lives:
   by `user.id`. Each tool declares annotations and an `outputSchema`.
 - **Scheduler** (`src/lib/scheduler.ts`, `src/lib/sync.ts`): one run at a time;
   a run still going when the next is due is skipped.
+- **Sync status and alerts** (`src/lib/sync-status.ts`, `src/lib/ntfy.ts`):
+  `syncAndRecord` stores each sync's outcome on the integration (history
+  imports don't). A failure is told once it has lasted `ALERT_AFTER_MINUTES`,
+  and the recovery once; a message ntfy didn't take is retried at the next
+  sync.
 - **Garmin service** (`src/lib/garmin/service.ts`): spawns `python3
   packages/garmin/main.py` on 127.0.0.1 with a free port and a fresh
   `GARMIN_ADMIN_KEY`; restarts it with backoff (1 s, doubling, up to a minute);

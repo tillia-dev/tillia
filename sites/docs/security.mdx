@@ -5,7 +5,7 @@ description: What Tillia encrypts and hashes, and how to report a vulnerability.
 
 ## Stored credentials
 
-Garmin emails and passwords and Withings OAuth tokens are encrypted at rest with **AES-256-GCM**, under a key derived (HKDF-SHA256) from `ENCRYPTION_KEY`, with a fresh random IV per value. GCM's tag means a value altered in the database fails to decrypt rather than opening to something else. No API response carries these values, encrypted or not.
+Garmin emails and passwords, Withings OAuth tokens and members' [ntfy topics](/notifications) are encrypted at rest with **AES-256-GCM**, under a key derived (HKDF-SHA256) from `ENCRYPTION_KEY`, with a fresh random IV per value. GCM's tag means a value altered in the database fails to decrypt rather than opening to something else. No API response carries these values, encrypted or not.
 
 `ENCRYPTION_KEY` must be 64 hex characters (32 random bytes, `openssl rand -hex 32`). Any other form, or a value that looks typed rather than random, stops the start before the database is opened.
 
@@ -13,7 +13,7 @@ The key also signs Withings' OAuth `state`.
 
 ### Changing the key
 
-There is no rotation for values already stored under a v1 key: if you change `ENCRYPTION_KEY`, stored Garmin credentials and Withings tokens no longer decrypt, and members must reconnect those integrations. Everything else is unaffected. Keep the key with your backups' secrets.
+There is no rotation for values already stored under a v1 key: if you change `ENCRYPTION_KEY`, stored Garmin credentials, Withings tokens and ntfy topics no longer decrypt: members must reconnect those integrations and save their topic again. Everything else is unaffected. Keep the key with your backups' secrets.
 
 ## Hashed secrets
 
@@ -31,6 +31,7 @@ Personal keys stored in the clear by older versions are hashed at the next start
 - Local sign-in is rate limited (5 failures per email, 20 per address, per 15 minutes).
 - With an `https` origin the session cookie is `__Host-` prefixed and `Secure`; state-changing requests with the cookie must come from `ORIGIN`.
 - Uploaded documents are served with `Content-Security-Policy: sandbox` and `nosniff`.
+- With `TILLIA_NTFY_URL` set, the server sends [sync alerts](/notifications) there. They carry no health data.
 - Every query is scoped to the signed-in member.
 - The image runs as an unprivileged user.
 

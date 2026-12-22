@@ -31,7 +31,12 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from garminconnect import Garmin
+from garminconnect import (
+    Garmin,
+    GarminConnectAuthenticationError,
+    GarminConnectNotFoundError,
+    GarminConnectTooManyRequestsError,
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -120,6 +125,25 @@ def safe_api_call(method, *args, **kwargs) -> tuple[bool, Any, str | None]:
         return True, result, None
     except Exception as e:
         return False, None, f"Error: {e}"
+
+
+def fetch(method, *args):
+    """The library's answer, or None when Garmin has nothing for the request.
+    Failures raise: the API has to tell them from a quiet day."""
+    try:
+        return method(*args) or None
+    except GarminConnectNotFoundError:
+        return None
+
+
+def error_status(error: Exception) -> int:
+    """What a failed request answers: the API reads 401 as the member's
+    sign-in being dead and 429 as Garmin limiting requests."""
+    if isinstance(error, GarminConnectTooManyRequestsError):
+        return 429
+    if isinstance(error, GarminConnectAuthenticationError):
+        return 401
+    return 502
 
 
 def get_date_param(query: dict, param: str, default: date) -> date:
@@ -592,7 +616,7 @@ class GarminHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         """Handle GET requests."""
         if not self.check_auth():
-            self.send_error_response("Unauthorized", 401)
+            self.send_error_response("Unauthorized", 403)
             return
 
         parsed = urlparse(self.path)
@@ -626,10 +650,9 @@ class GarminHandler(BaseHTTPRequestHandler):
 
             elif path == "/user/summary":
                 target_date = get_date_param(query, "date", config.today)
-                success, result, error = safe_api_call(
-                    api.get_user_summary, target_date.isoformat()
+                self.send_json_response(
+                    fetch(api.get_user_summary, target_date.isoformat())
                 )
-                self.send_json_response(result if success else {"error": error})
 
             elif path == "/stats":
                 target_date = get_date_param(query, "date", config.today)
@@ -676,41 +699,44 @@ class GarminHandler(BaseHTTPRequestHandler):
 
             elif path == "/sleep":
                 target_date = get_date_param(query, "date", config.today)
-                success, result, error = safe_api_call(
-                    api.get_sleep_data, target_date.isoformat()
+                result = fetch(api.get_sleep_data, target_date.isoformat())
+                self.send_json_response(
+                    format_sleep_data(result) if result else None
                 )
-                if success and result:
-                    sleep_payload = format_sleep_data(result)
-                    self.send_json_response(sleep_payload)
-                else:
-                    self.send_json_response({"error": error})
 
             elif path == "/hr":
                 target_date = get_date_param(query, "date", config.today)
-                success, result, error = safe_api_call(
-                    api.get_heart_rates, target_date.isoformat()
+                result = fetch(api.get_heart_rates, target_date.isoformat())
+                self.send_json_response(
+                    format_heart_rate_data(result) if result else None
                 )
-                if success and result:
-                    hr_payload = format_heart_rate_data(result)
-                    self.send_json_response(hr_payload)
-                else:
-                    self.send_json_response({"error": error})
 
             elif path == "/hrv":
                 start_date = get_date_param(query, "start", config.week_start)
                 end_date = get_date_param(query, "end", config.today)
                 hrv_data = []
+                failed = None
                 current = start_date
                 while current <= end_date:
-                    success, result, error = safe_api_call(
-                        api.get_hrv_data, current.isoformat()
-                    )
-                    if success and result:
-                        hrv_data.append({
-                            "date": current.isoformat(),
-                            "data": result
-                        })
+                    try:
+                        result = fetch(api.get_hrv_data, current.isoformat())
+                    except (
+                        GarminConnectAuthenticationError,
+                        GarminConnectTooManyRequestsError,
+                    ):
+                        raise
+                    except Exception as e:
+                        logger.warning(f"HRV for {current} failed: {e}")
+                        failed = e
+                    else:
+                        if result:
+                            hrv_data.append({
+                                "date": current.isoformat(),
+                                "data": result
+                            })
                     current += timedelta(days=1)
+                if failed and not hrv_data:
+                    raise failed
                 self.send_json_response(format_hrv_data(hrv_data))
 
             elif path == "/rhr":
@@ -722,18 +748,16 @@ class GarminHandler(BaseHTTPRequestHandler):
 
             elif path == "/stress":
                 target_date = get_date_param(query, "date", config.today)
-                success, result, error = safe_api_call(
-                    api.get_all_day_stress, target_date.isoformat()
+                self.send_json_response(
+                    fetch(api.get_all_day_stress, target_date.isoformat())
                 )
-                self.send_json_response(result if success else {"error": error})
 
             elif path == "/body-battery":
                 start_date = get_date_param(query, "start", config.week_start)
                 end_date = get_date_param(query, "end", config.today)
-                success, result, error = safe_api_call(
+                self.send_json_response(fetch(
                     api.get_body_battery, start_date.isoformat(), end_date.isoformat()
-                )
-                self.send_json_response(result if success else {"error": error})
+                ))
 
             elif path == "/body-composition":
                 target_date = get_date_param(query, "date", config.today)
@@ -786,17 +810,15 @@ class GarminHandler(BaseHTTPRequestHandler):
 
             elif path == "/spo2":
                 target_date = get_date_param(query, "date", config.today)
-                success, result, error = safe_api_call(
-                    api.get_spo2_data, target_date.isoformat()
+                self.send_json_response(
+                    fetch(api.get_spo2_data, target_date.isoformat())
                 )
-                self.send_json_response(result if success else {"error": error})
 
             elif path == "/respiration":
                 target_date = get_date_param(query, "date", config.today)
-                success, result, error = safe_api_call(
-                    api.get_respiration_data, target_date.isoformat()
+                self.send_json_response(
+                    fetch(api.get_respiration_data, target_date.isoformat())
                 )
-                self.send_json_response(result if success else {"error": error})
 
             elif path == "/hydration":
                 target_date = get_date_param(query, "date", config.today)
@@ -840,39 +862,29 @@ class GarminHandler(BaseHTTPRequestHandler):
                 start_date = get_date_param(query, "start", config.week_start)
                 end_date = get_date_param(query, "end", config.today)
                 activity_type = query.get("type", [None])[0]
-                success, result, error = safe_api_call(
+                result = fetch(
                     api.get_activities_by_date,
                     start_date.isoformat(),
                     end_date.isoformat(),
                     activity_type,
                     "asc",
                 )
-                if success:
-                    self.send_json_response(
-                        [format_activity_summary(a) for a in (result or [])]
-                    )
-                else:
-                    self.send_error_response(error or "Failed to fetch activities")
+                self.send_json_response(
+                    [format_activity_summary(a) for a in (result or [])]
+                )
 
             elif path.startswith("/activities/") and path.endswith("/details"):
                 activity_id = path.split("/")[2]
-                success, result, error = safe_api_call(
-                    api.get_activity_details, activity_id
-                )
-                if success and result:
+                result = fetch(api.get_activity_details, activity_id)
+                if result:
                     self.send_json_response(format_activity_details(result))
                 else:
-                    self.send_error_response(error or "Failed to fetch details")
+                    self.send_error_response("Failed to fetch details")
 
             elif path.startswith("/activities/") and path.endswith("/splits"):
                 activity_id = path.split("/")[2]
-                success, result, error = safe_api_call(
-                    api.get_activity_splits, activity_id
-                )
-                if success:
-                    self.send_json_response({"laps": format_activity_splits(result)})
-                else:
-                    self.send_error_response(error or "Failed to fetch splits")
+                result = fetch(api.get_activity_splits, activity_id)
+                self.send_json_response({"laps": format_activity_splits(result)})
 
             elif path.startswith("/activities/") and path.endswith("/extras"):
                 # Every part of this is a separate upstream call but they're
@@ -918,12 +930,12 @@ class GarminHandler(BaseHTTPRequestHandler):
 
         except Exception as e:
             logger.exception("Error handling request")
-            self.send_error_response(str(e))
+            self.send_error_response(str(e), error_status(e))
 
     def do_POST(self):
         """Handle POST requests."""
         if not self.check_auth():
-            self.send_error_response("Unauthorized", 401)
+            self.send_error_response("Unauthorized", 403)
             return
 
         parsed = urlparse(self.path)
@@ -948,7 +960,9 @@ class GarminHandler(BaseHTTPRequestHandler):
 
             except Exception as e:
                 logger.exception("Failed to update credentials")
-                self.send_error_response(f"Failed to update credentials: {str(e)}")
+                self.send_error_response(
+                    f"Failed to update credentials: {str(e)}", error_status(e)
+                )
         else:
             self.send_error_response("Not found", 404)
 

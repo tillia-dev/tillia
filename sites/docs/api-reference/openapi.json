@@ -2688,6 +2688,160 @@
 				],
 				"summary": "Labs summary"
 			}
+		},
+		"/api/notifications": {
+			"get": {
+				"operationId": "getApiNotifications",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "The ntfy server (null when notifications are off) and whether a topic is set"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Notifications"
+				],
+				"summary": "Notification settings"
+			}
+		},
+		"/api/notifications/ntfy": {
+			"put": {
+				"operationId": "putApiNotificationsNtfy",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Saved"
+					},
+					"400": {
+						"description": "Not a valid ntfy topic"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					},
+					"409": {
+						"description": "No notification server is set up"
+					}
+				},
+				"tags": [
+					"Notifications"
+				],
+				"summary": "Set my ntfy topic",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"topic": {
+										"type": "string",
+										"pattern": "^[-_A-Za-z0-9]{1,64}$",
+										"description": "1 to 64 letters, digits, - or _"
+									}
+								},
+								"required": [
+									"topic"
+								]
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"operationId": "deleteApiNotificationsNtfy",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Removed"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Notifications"
+				],
+				"summary": "Remove my ntfy topic"
+			}
+		},
+		"/api/notifications/ntfy/test": {
+			"post": {
+				"operationId": "postApiNotificationsNtfyTest",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Sent"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					},
+					"409": {
+						"description": "No notification server, or no topic set"
+					},
+					"502": {
+						"description": "The ntfy server didn't take it"
+					}
+				},
+				"tags": [
+					"Notifications"
+				],
+				"summary": "Send me a test notification"
+			}
 		}
 	}
 }

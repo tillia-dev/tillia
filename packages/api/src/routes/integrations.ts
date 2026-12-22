@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "../db";
 import * as schema from "../db/schema";
 import { enqueueImport } from "../lib/jobs";
+import { syncState } from "../lib/sync-status";
 
 /** A history import as the web app reads it: where it is, not how it runs. */
 const importState = (job: typeof schema.jobs.$inferSelect) => ({
@@ -51,6 +52,10 @@ export default app
 					vendor: schema.integrations.vendor,
 					expiresAt: schema.integrations.expiresAt,
 					createdAt: schema.integrations.createdAt,
+					lastSyncAttemptAt: schema.integrations.lastSyncAttemptAt,
+					lastSyncSuccessAt: schema.integrations.lastSyncSuccessAt,
+					syncFailingSince: schema.integrations.syncFailingSince,
+					syncError: schema.integrations.syncError,
 				})
 				.from(schema.integrations)
 				.where(
@@ -61,9 +66,9 @@ export default app
 					),
 				);
 
-			// There is no lastSyncedAt column: a sync is only ever observable as the
-			// rows it wrote, so the newest row's createdAt is the last sync. Two
-			// grouped queries rather than one per integration.
+			// The newest row written is when data last arrived (and, for WHOOP,
+			// which only has uploads, when it last synced). Two grouped queries
+			// rather than one per integration.
 			const [observationSyncs, activitySyncs] = await Promise.all([
 				db
 					.select({
@@ -93,7 +98,14 @@ export default app
 			);
 
 			return c.json(
-				integrations.map((integration) => {
+				integrations.map((row) => {
+					const {
+						lastSyncAttemptAt,
+						lastSyncSuccessAt,
+						syncFailingSince,
+						syncError,
+						...integration
+					} = row;
 					const seconds = [
 						// Rows written before integrationId was recorded consistently are
 						// still attributable by vendor, the same fallback the delete uses.
@@ -110,11 +122,16 @@ export default app
 					].filter((v): v is number => typeof v === "number");
 
 					const job = imports.get(integration.id);
+					const lastDataAt = seconds.length
+						? new Date(Math.max(...seconds) * 1000)
+						: null;
 					return {
 						...integration,
-						lastSyncedAt: seconds.length
-							? new Date(Math.max(...seconds) * 1000)
-							: null,
+						// The last sync that worked, which a quiet day still is.
+						lastSyncedAt:
+							integration.vendor === "whoop" ? lastDataAt : lastSyncSuccessAt,
+						lastDataAt,
+						sync: syncState(row),
 						// The latest history import; null for one never queued (WHOOP).
 						import: job ? importState(job) : null,
 					};

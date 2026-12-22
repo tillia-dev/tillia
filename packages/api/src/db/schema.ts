@@ -43,6 +43,10 @@ export const users = sqliteTable("users", {
 	// them there. Members who had data before onboarding existed count as done.
 	onboardedAt: integer("onboarded_at", { mode: "timestamp" }),
 
+	// Where sync alerts go (lib/sync-status.ts), encrypted: whoever knows an
+	// ntfy topic can read it.
+	ntfyTopic: text("ntfy_topic"),
+
 	createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(
 		() => new Date(),
 	),
@@ -66,6 +70,24 @@ export const integrations = sqliteTable("integrations", {
 
 	garminEmail: text("garmin_email"),
 	garminPassword: text("garmin_password"),
+
+	// How the syncs are going (lib/sync-status.ts). `syncFailingSince` is the
+	// first failure since the last success, `syncAlertedAt` when the member
+	// was told about it.
+	lastSyncAttemptAt: integer("last_sync_attempt_at", { mode: "timestamp" }),
+	lastSyncSuccessAt: integer("last_sync_success_at", { mode: "timestamp" }),
+	syncFailingSince: integer("sync_failing_since", { mode: "timestamp" }),
+	syncAlertedAt: integer("sync_alerted_at", { mode: "timestamp" }),
+	syncError: text("sync_error", {
+		enum: [
+			"sign_in",
+			"rate_limited",
+			"unavailable",
+			"incomplete",
+			"not_set_up",
+			"unexpected",
+		],
+	}),
 
 	userId: text("user_id").notNull(),
 	createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(

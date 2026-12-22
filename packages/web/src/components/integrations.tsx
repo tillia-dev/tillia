@@ -25,6 +25,11 @@ import {
 import { useAppForm } from "@/components/form";
 import { NotSetUp } from "@/components/not-set-up";
 import { Group, Row } from "@/components/settings";
+import {
+	formatWhen,
+	SyncFailureAlert,
+	SyncSummary,
+} from "@/components/sync-state";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -552,12 +557,7 @@ export function Integrations() {
 								<p className="text-sm font-medium">
 									{vendorName(integration.vendor)}
 								</p>
-								<p className="truncate text-xs text-muted-foreground">
-									Last synced{" "}
-									{integration.lastSyncedAt
-										? formatDate(integration.lastSyncedAt)
-										: "never"}
-								</p>
+								<SyncSummary integration={integration} />
 							</div>
 							<ChevronRight className="size-4 text-muted-foreground" />
 						</Link>
@@ -625,12 +625,18 @@ export function IntegrationDetail({ vendor }: { vendor: string }) {
 	const name = vendorName(integration.vendor);
 	return (
 		<>
+			<SyncFailureAlert name={name} integration={integration} />
 			<Group label="Status">
 				<Row label="Connected">{formatDate(integration.createdAt)}</Row>
 				<Row label="Last synced">
 					{integration.lastSyncedAt
-						? formatDate(integration.lastSyncedAt)
-						: "never"}
+						? formatWhen(integration.lastSyncedAt)
+						: "Not synced yet"}
+				</Row>
+				<Row label="Last new data">
+					{integration.lastDataAt
+						? formatWhen(integration.lastDataAt)
+						: "None yet"}
 				</Row>
 			</Group>
 

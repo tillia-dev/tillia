@@ -25,6 +25,10 @@ GARMIN_ADMIN_KEY=... python main.py
 | `HOST` | every interface | |
 | `PORT` | `3011` | |
 
+A wrong or missing key answers `403`. A failed Garmin request answers `401`
+when the member's sign-in is no longer accepted, `429` when Garmin is limiting
+requests and `502` otherwise: the server tells the member which.
+
 There is no `.env` loading: set the variables in the environment. Keep it on
 a private network: it holds live Garmin sessions, and the admin key is its
 only protection.

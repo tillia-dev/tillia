@@ -18,6 +18,7 @@ import integrationsRoute from "./routes/integrations";
 import labsRoute from "./routes/labs";
 import meRoute from "./routes/me";
 import membersRoute from "./routes/members";
+import notificationsRoute from "./routes/notifications";
 import sleepRoute from "./routes/sleep";
 import trendsRoute from "./routes/trends";
 import withingsRoute from "./routes/withings";
@@ -45,6 +46,7 @@ export const routes = api
 	.use("/flags/*", requireUser)
 	.use("/documents/*", requireUser)
 	.use("/labs/*", requireUser)
+	.use("/notifications/*", requireUser)
 	.route("/me", meRoute)
 	.route("/instance", instanceRoute)
 	.route("/members", membersRoute)
@@ -59,7 +61,8 @@ export const routes = api
 	.route("/cycle", cycleRoute)
 	.route("/flags", flagsRoute)
 	.route("/documents", documentsRoute)
-	.route("/labs", labsRoute);
+	.route("/labs", labsRoute)
+	.route("/notifications", notificationsRoute);
 
 export type AppType = typeof routes;
 

@@ -13,23 +13,25 @@ export const port = Number(Bun.env.PORT ?? 3010);
  * /auth, /mcp. A bare origin, http or https: it is the session cookie's
  * scope, the OAuth issuer and the audience of every access token.
  */
-export const origin = originFrom(required("ORIGIN"));
+export const origin = originFrom(
+	"ORIGIN",
+	required("ORIGIN"),
+	"https://tillia.example.com",
+);
 
-function originFrom(value: string) {
+function originFrom(name: string, value: string, example: string) {
 	let url: URL;
 	try {
 		url = new URL(value);
 	} catch {
-		throw new Error(
-			`ORIGIN must be a URL like https://tillia.example.com, got ${value}`,
-		);
+		throw new Error(`${name} must be a URL like ${example}, got ${value}`);
 	}
 	if (
 		(url.protocol !== "https:" && url.protocol !== "http:") ||
 		url.origin !== value.replace(/\/$/, "")
 	)
 		throw new Error(
-			`ORIGIN must be a bare http(s) origin (no path), like https://tillia.example.com, got ${value}`,
+			`${name} must be a bare http(s) origin (no path), like ${example}, got ${value}`,
 		);
 	return url.origin;
 }
@@ -126,6 +128,19 @@ export const withingsRedirectUri =
 export const withingsApiUrl = (
 	Bun.env.WITHINGS_API_URL || "https://wbsapi.withings.net"
 ).replace(/\/+$/, "");
+
+/**
+ * The ntfy server sync alerts are sent through (lib/ntfy.ts). Unset,
+ * notifications are off: no default, so nothing leaves for a public server
+ * nobody chose.
+ */
+export const ntfyUrl = Bun.env.TILLIA_NTFY_URL
+	? originFrom(
+			"TILLIA_NTFY_URL",
+			Bun.env.TILLIA_NTFY_URL,
+			"https://ntfy.example.com",
+		)
+	: undefined;
 
 /**
  * The SQLite file. db/index.ts opens and migrates it on import, after this

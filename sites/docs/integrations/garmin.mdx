@@ -28,7 +28,7 @@ What to expect:
 
 - A long history takes a while, as it is one Garmin request after another. You can leave the page: it carries on, and one a restart interrupted picks up from the month it had reached.
 - The Garmin service handles one request at a time, so the import takes its turn with the periodic sync, month by month, and syncs never run at the same time.
-- If Garmin fails, the import stops with its error in Settings → Integrations → Garmin; press **Import history** to run it again.
+- A few failed requests don't stop an import. If Garmin fails altogether, it stops with its error in Settings → Integrations → Garmin; press **Import history** to run it again.
 
 ## Disable Garmin
 
@@ -68,4 +68,4 @@ Keep it on a private network: it holds live Garmin sessions, and the admin key i
 
 ## When it breaks
 
-Garmin changes break the library from time to time. Fixes come upstream in `garminconnect`; update Tillia to pick up a release that pins the fixed version. Meanwhile, Garmin syncs fail and are logged; other integrations keep syncing.
+Garmin changes break the library from time to time. Fixes come upstream in `garminconnect`; update Tillia to pick up a release that pins the fixed version. Meanwhile, Garmin syncs fail, [show as failing](/sync#when-a-sync-fails) and are logged; other integrations keep syncing.

@@ -27,7 +27,12 @@
 					},
 					{
 						"group": "Setup",
-						"pages": ["configuration", "authentication", "sync"]
+						"pages": [
+							"configuration",
+							"authentication",
+							"sync",
+							"notifications"
+						]
 					},
 					{
 						"group": "Integrations",

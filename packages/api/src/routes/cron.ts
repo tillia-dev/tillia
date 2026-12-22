@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { describeRoute, validator } from "hono-openapi";
 import { z } from "zod";
@@ -7,7 +7,8 @@ import type { AuthEnv } from "../auth";
 import { db } from "../db";
 import * as schema from "../db/schema";
 import { requirePersonalKey, requireUser } from "../lib/auth";
-import { syncIntegration } from "../lib/sync";
+import { syncAndRecord, unexpected, WHOOP_NOT_SYNCED } from "../lib/sync";
+import { syncErrorMessage } from "../lib/sync-status";
 
 const app = new Hono<AuthEnv>();
 
@@ -41,17 +42,28 @@ export default app
 							),
 						)
 						.limit(1);
-					const result = integration
-						? await syncIntegration(integration, from)
-						: { error: "Integration not found" };
+					if (!integration) {
+						results.push({
+							source: vendor,
+							status: "error",
+							error: "Integration not found",
+						});
+						continue;
+					}
+					const { imported, failure } = await syncAndRecord(integration, from);
 					results.push({
 						source: vendor,
-						status: result.error ? "error" : "success",
-						imported: result.imported,
-						error: result.error,
+						status: failure ? "error" : "success",
+						imported,
+						error: failure && syncErrorMessage(vendor, failure.code),
 					});
 				} catch (e) {
-					results.push({ source: vendor, status: "error", error: String(e) });
+					console.error(`sync: ${vendor}: ${unexpected(e).detail}`);
+					results.push({
+						source: vendor,
+						status: "error",
+						error: syncErrorMessage(vendor, "unexpected"),
+					});
 				}
 			}
 
@@ -88,6 +100,8 @@ export default app
 					and(
 						// vendor is a URL segment; an unknown one matches no integration.
 						sql`${schema.integrations.vendor} = ${vendor}`,
+						// What the member typed in has nothing to sync.
+						ne(schema.integrations.vendor, "manual"),
 						eq(schema.integrations.userId, user.id),
 					),
 				)
@@ -97,13 +111,24 @@ export default app
 				return c.json({ error: "Integration not found" }, 404);
 			}
 
-			const result = await syncIntegration(
+			if (integration.vendor === "whoop")
+				return c.json({ error: WHOOP_NOT_SYNCED }, 500);
+
+			const { failure, ...counts } = await syncAndRecord(
 				integration,
 				startDate
 					? dayjs(startDate).toDate()
 					: dayjs().subtract(1, "week").toDate(),
 				startDate,
 			);
-			return c.json(result, result.error ? 500 : 200);
+			return failure
+				? c.json(
+						{
+							...counts,
+							error: syncErrorMessage(integration.vendor, failure.code),
+						},
+						500,
+					)
+				: c.json(counts, 200);
 		},
 	);

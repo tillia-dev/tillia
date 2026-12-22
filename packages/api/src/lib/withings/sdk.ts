@@ -7,8 +7,40 @@ import { db } from "../../db";
 import * as schema from "../../db/schema";
 import { decrypt, encrypt } from "../../utils/crypto";
 import { fetcher } from "../../utils/fetcher";
+import { failureFrom, type SyncFailure } from "../sync-status";
 import { measurementsMapping } from "./constants";
 import { errorSchema, measureSchema, oauthSchema } from "./types";
+
+/** Statuses Withings answers when the grant or token is no longer good. */
+const SIGN_IN = new Set([101, 102, 200, 277, 343, 401, 2553, 2554, 2555]);
+
+/**
+ * Why a request failed: an HTTP or network error, or the status in the body.
+ * A dead refresh token comes as 503 "invalid refresh_token"; the same 503 for
+ * a bad client id or secret is the owner's to fix, not the member's.
+ */
+function failureOf(
+	call: "oauth2" | "measure",
+	error: Error | null,
+	data: {
+		status: 0 | "error";
+		code?: number;
+		error?: string | null | undefined;
+	} | null,
+): SyncFailure {
+	if (error || data?.code === undefined) return failureFrom(error);
+	const deadGrant =
+		call === "oauth2" && /refresh.?token|invalid_grant/i.test(data.error ?? "");
+	return {
+		code:
+			data.code === 601
+				? "rate_limited"
+				: SIGN_IN.has(data.code) || deadGrant
+					? "sign_in"
+					: "unavailable",
+		detail: `Withings status ${data.code} on ${call}`,
+	};
+}
 
 export class WithingsClient {
 	private readonly baseUrl = withingsApiUrl;
@@ -38,10 +70,10 @@ export class WithingsClient {
 
 		const { data, error } = await fetcher(
 			`${this.baseUrl}/v2/oauth2?${searchParams.toString()}`,
-			z.discriminatedUnion("status", [errorSchema, oauthSchema]),
+			z.union([oauthSchema, errorSchema]),
 		);
 
-		if (error || data.status === 1) {
+		if (error || data.status === "error") {
 			console.log(error);
 
 			return {
@@ -67,15 +99,16 @@ export class WithingsClient {
 
 		const { data, error } = await fetcher(
 			`${this.baseUrl}/v2/oauth2?${searchParams.toString()}`,
-			z.discriminatedUnion("status", [errorSchema, oauthSchema]),
+			z.union([oauthSchema, errorSchema]),
 		);
 
-		if (error || data.status === 1) {
+		if (error || data.status === "error") {
 			console.log(error);
 
 			return {
 				success: false,
 				data: null,
+				failure: failureOf("oauth2", error, data),
 			} as const;
 		}
 
@@ -106,7 +139,7 @@ export class WithingsClient {
 
 			const { data, error } = await fetcher(
 				`${this.baseUrl}/measure?${searchParams.toString()}`,
-				z.discriminatedUnion("status", [errorSchema, measureSchema]),
+				z.union([measureSchema, errorSchema]),
 				{
 					method: "POST",
 					headers: {
@@ -115,12 +148,13 @@ export class WithingsClient {
 				},
 			);
 
-			if (error || data.status === 1) {
+			if (error || data.status === "error") {
 				console.log(error);
 
 				return {
 					success: false,
 					data: null,
+					failure: failureOf("measure", error, data),
 				} as const;
 			}
 
@@ -143,16 +177,20 @@ export class WithingsClient {
 		to?: Date,
 	) {
 		if (!integration.refreshToken) {
-			return err("No refresh token");
+			return err<never, SyncFailure>({
+				code: "sign_in",
+				detail: "No refresh token stored",
+			});
 		}
 
-		const { success, data: accessTokenData } = await this.refreshAccessToken(
+		const refreshed = await this.refreshAccessToken(
 			decrypt(integration.refreshToken),
 		);
 
-		if (!success) {
-			return err("Failed to refresh access token");
+		if (!refreshed.success) {
+			return err(refreshed.failure);
 		}
+		const accessTokenData = refreshed.data;
 
 		await db
 			.update(schema.integrations)
@@ -169,12 +207,16 @@ export class WithingsClient {
 				),
 			);
 
-		const { success: measurementSuccess, data: measurementData } =
-			await this.getMeasurements(accessTokenData.access_token, from, to);
+		const fetched = await this.getMeasurements(
+			accessTokenData.access_token,
+			from,
+			to,
+		);
 
-		if (!measurementSuccess) {
-			return err("Failed to fetch data");
+		if (!fetched.success) {
+			return err(fetched.failure);
 		}
+		const measurementData = fetched.data;
 
 		let imported = 0;
 

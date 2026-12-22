@@ -5,6 +5,10 @@ for an account whose device data starts on DEVICE_START and runs to today.
 Days before that answer the way Garmin does for days without data (fields
 null, or None). Every call is appended to $FAKE_GARMIN_LOG as
 "<method> <args...>", one line each.
+
+While the file $FAKE_GARMIN_FAIL names exists, calls fail by its content:
+`auth`, `rate` or `down` (every data call and login), or a method name such
+as `get_all_day_stress` (only that one, as a connection error).
 """
 
 import hashlib
@@ -16,6 +20,7 @@ from pathlib import Path
 
 DEVICE_START = date(2023, 3, 1)
 LOG = os.environ.get("FAKE_GARMIN_LOG")
+FAIL = os.environ.get("FAKE_GARMIN_FAIL")
 PAGE = 20
 # Saved "tokens" live here, one file per token folder the service names, so
 # a login survives a restart as Garmin's does. The folder's name is hashed,
@@ -27,6 +32,19 @@ def _log(method: str, *args) -> None:
     if LOG:
         with open(LOG, "a") as f:
             f.write(" ".join([method, *map(str, args)]) + "\n")
+    _fail(method)
+
+
+def _fail(method: str) -> None:
+    if not FAIL or not os.path.exists(FAIL):
+        return
+    mode = Path(FAIL).read_text().strip()
+    if mode == "auth":
+        raise GarminConnectAuthenticationError("fake: sign-in refused")
+    if mode == "rate":
+        raise GarminConnectTooManyRequestsError("fake: too many requests")
+    if mode in ("down", method):
+        raise GarminConnectConnectionError("fake: unreachable")
 
 
 def _day(text: str) -> date:
@@ -60,6 +78,10 @@ class GarminConnectConnectionError(Exception):
 
 
 class GarminConnectTooManyRequestsError(Exception):
+    pass
+
+
+class GarminConnectNotFoundError(GarminConnectConnectionError):
     pass
 
 

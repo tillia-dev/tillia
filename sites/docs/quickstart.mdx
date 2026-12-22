@@ -31,13 +31,13 @@ The compose file runs the published image, `ghcr.io/tillia-dev/tillia:latest`. T
 </Step>
 <Step title="Generate the encryption key">
 
-`ENCRYPTION_KEY` encrypts stored Garmin passwords and Withings tokens. It must be 64 hex characters; the server refuses to start with anything else.
+`ENCRYPTION_KEY` encrypts stored Garmin passwords, Withings tokens and ntfy topics. It must be 64 hex characters; the server refuses to start with anything else.
 
 ```sh
 openssl rand -hex 32
 ```
 
-Put the output in `.env` as `ENCRYPTION_KEY=...` and keep a copy somewhere safe: losing it means members have to reconnect Withings and Garmin.
+Put the output in `.env` as `ENCRYPTION_KEY=...` and keep a copy somewhere safe: losing it means members have to reconnect Withings and Garmin and save their ntfy topic again.
 
 </Step>
 <Step title="Create the owner account">

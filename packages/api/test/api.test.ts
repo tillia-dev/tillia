@@ -1641,7 +1641,7 @@ describe("the periodic sync (lib/scheduler.ts runs it)", () => {
 		expect(results?.map((r) => r.userId)).toEqual(
 			expect.arrayContaining([member.sub, "member2"]),
 		);
-		expect(results?.every((r) => r.error)).toBe(true);
+		expect(results?.every((r) => r.failure)).toBe(true);
 	});
 
 	test("there is no sync route: nothing outside the server starts one", async () => {
@@ -1931,7 +1931,12 @@ describe("WHOOP export import", () => {
 				} as Parameters<typeof syncIntegration>[0],
 				new Date(),
 			),
-		).toEqual({ error: "WHOOP is imported from an export, not synced" });
+		).toEqual({
+			failure: {
+				code: "unexpected",
+				detail: "WHOOP is imported from an export, not synced",
+			},
+		});
 	});
 });
 

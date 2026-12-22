@@ -18,6 +18,17 @@ TILLIA_SYNC_INTERVAL_MINUTES=60   # 0 turns the periodic sync off
 - One member's failure is logged and the next member is synced.
 - A run that fails as a whole is logged, and the next runs as usual.
 
+## When a sync fails
+
+A failing Withings or Garmin sync shows in **Settings → Integrations**, with its reason, and in a notice in the app. It is one of two kinds:
+
+- **Needs reconnecting**: the source no longer accepts the saved sign-in. Connect it again.
+- **Temporary**: for example the source is limiting requests or can't be reached. Tillia tries again at the next sync. If the reason says the source isn't set up any more, ask whoever runs Tillia.
+
+A sync that fetched only part of the data counts as failed, even though what it did fetch is saved. **Last synced** is the last sync that worked, including one that found nothing new.
+
+To be told when a sync keeps failing, set up [notifications](/notifications).
+
 ## Import history
 
 Connecting Garmin or Withings queues a history import. It needs no start date: it starts at the current month and walks back one month at a time, newest first, saving each month before the next, and stops after 12 months in a row with nothing. It takes its turn with the periodic sync month by month, and one a restart interrupted carries on from the month it had reached.
@@ -43,7 +54,7 @@ curl -X POST "https://tillia.example.com/api/cron/garmin?startDate=2025-01-01" \
   -H "Authorization: Bearer tillia_sk_..."
 ```
 
-Without `startDate`, the last week is synced. The response is the sync's result; `404` means the member hasn't connected that integration, `401` that the key is wrong. This is one sync from a date, not the month by month history import.
+Without `startDate`, the last week is synced. The response is the sync's result; a sync that fails answers `500` with an `error` saying why. `404` means the member hasn't connected that integration, `401` that the key is wrong. This is one sync from a date, not the month by month history import.
 
 ### Queue a history import
 

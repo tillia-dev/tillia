@@ -4,7 +4,9 @@
  * itself on the 1st, 10th and 20th of every month from FIRST_DATA to today.
  * Answers are paged, PAGE_SIZE groups at a time, with `more` and `offset` as
  * Withings sends them, so a client that ignores paging stores a third of
- * the data. Every getmeas request is appended to `requests`.
+ * the data. Every getmeas request is appended to `requests`. While `fail`
+ * returns a status, every request answers it instead, in the body of a 200
+ * as Withings does.
  */
 export const FIRST_DATA = "2024-01";
 export const PAGE_SIZE = 2;
@@ -24,13 +26,21 @@ export function weighings(now = new Date()) {
 	return dates;
 }
 
-export function startWithingsFake() {
+type Failing = { status: number; error?: string };
+
+export function startWithingsFake({
+	fail,
+}: {
+	fail?: () => Failing | undefined;
+} = {}) {
 	const requests: { start: number; end: number; offset: number | null }[] = [];
 	const groups = weighings();
 	const server = Bun.serve({
 		port: 0,
 		fetch(req) {
 			const url = new URL(req.url);
+			const failing = fail?.();
+			if (failing) return Response.json({ ...failing, body: {} });
 			if (url.pathname === "/v2/oauth2")
 				return Response.json({
 					status: 0,
