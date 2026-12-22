@@ -129,7 +129,7 @@ test("a Withings history import stores every weighing from every page, and stops
 		.digest("base64url");
 	const callback = await fetch(
 		`${origin}/api/withings/callback?code=fake-code&state=${initiated}:${signature}`,
-		{ redirect: "manual" },
+		{ headers: { cookie }, redirect: "manual" },
 	);
 	expect(callback.headers.get("location")).toContain("success=true");
 

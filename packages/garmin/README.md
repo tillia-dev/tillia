@@ -25,6 +25,17 @@ GARMIN_ADMIN_KEY=... python main.py
 | `HOST` | every interface | |
 | `PORT` | `3011` | |
 
+`POST /update-credentials` (`{account, email, password, fresh?}`) signs in
+with the password only when the account's saved session is missing, for
+another email, or refused by Garmin; a rate limit or network error keeps the
+saved tokens. `"fresh": true` always checks the password, and a failed sign-in
+keeps the old session. It answers 401 for a refused sign-in, 429 when Garmin
+limits sign-ins, 502 otherwise. `DELETE /account` (with `X-Garmin-Account`)
+deletes that account's tokens.
+
+Next to each token directory, `accounts/<account>.email` holds a hash of the
+account and email, to tell when the email changed.
+
 There is no `.env` loading: set the variables in the environment. Keep it on
 a private network: it holds live Garmin sessions, and the admin key is its
 only protection.
@@ -35,6 +46,7 @@ only protection.
 pip install -r requirements.txt -r requirements-dev.txt
 python -m py_compile main.py
 ruff check .
+python -m unittest
 ```
 
 `requirements.txt` pins the whole dependency tree (the image installs it with

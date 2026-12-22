@@ -73,13 +73,9 @@ export function useConnectWithings(
 		mutationKey: ["connectWithings"],
 		mutationFn: async () => {
 			const res = await client.api.withings.connect.$get();
-			const json = await res.json();
+			if (!res.ok) throw new Error("Failed to connect Withings");
 
-			if ("error" in json) {
-				throw new Error(json.error || "Failed to connect Withings");
-			}
-
-			return json;
+			return res.json();
 		},
 		onSuccess: (...params) => {
 			options?.onSuccess?.(...params);
@@ -102,7 +98,7 @@ export function useConnectGarmin(
 				json: { email, password },
 			});
 
-			if (res.status !== 201) {
+			if (!res.ok) {
 				const { error } = await res.json();
 				// A validation failure (400) carries the zod error object, not a message.
 				throw new Error(

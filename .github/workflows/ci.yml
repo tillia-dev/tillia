@@ -69,6 +69,7 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: python -m py_compile main.py
       - run: ruff check .
+      - run: python -m unittest
 
   docker:
     name: Docker build (linux/amd64)

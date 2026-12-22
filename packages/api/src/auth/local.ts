@@ -11,6 +11,7 @@ import { authMode, dataDir, MIN_PASSWORD, origin } from "../config";
 import { db } from "../db";
 import * as schema from "../db/schema";
 import { hashApiKey } from "../lib/api-key";
+import { forgetGarminAccount } from "../lib/garmin/accounts";
 import { generateApiKey, id } from "../utils/id";
 import { nameFromEmail } from "./name";
 import { randomToken, sha256 } from "./page";
@@ -264,7 +265,8 @@ export async function withdrawInvite(inviteId: string) {
 
 /**
  * Removes a member and everything that is theirs: sessions, MCP grants,
- * integrations, every reading, their documents (rows and files). Nothing
+ * integrations, every reading, their documents (rows and files), import
+ * jobs, invites to their email and saved Garmin sessions. Nothing
  * of theirs stays behind to be read by whoever gets the id next.
  */
 export async function removeMember(userId: string) {
@@ -272,6 +274,15 @@ export async function removeMember(userId: string) {
 		.select({ filePath: schema.documents.filePath })
 		.from(schema.documents)
 		.where(eq(schema.documents.userId, userId));
+	const garminAccounts = await db
+		.select({ id: schema.integrations.id })
+		.from(schema.integrations)
+		.where(
+			and(
+				eq(schema.integrations.userId, userId),
+				eq(schema.integrations.vendor, "garmin"),
+			),
+		);
 	// bun:sqlite transactions are synchronous: every statement runs here.
 	const removed = db.transaction((tx) => {
 		const activityIds = tx
@@ -292,18 +303,25 @@ export async function removeMember(userId: string) {
 			schema.activities,
 			schema.observations,
 			schema.integrations,
+			schema.jobs,
 			schema.sessions,
 			schema.oauthCodes,
 			schema.oauthTokens,
 		])
 			tx.delete(table).where(eq(table.userId, userId)).run();
-		return tx
+		const users = tx
 			.delete(schema.users)
 			.where(eq(schema.users.id, userId))
-			.returning({ id: schema.users.id })
+			.returning({ email: schema.users.email })
 			.all();
+		for (const { email } of users)
+			tx.delete(schema.invites)
+				.where(eq(schema.invites.email, normalizeEmail(email)))
+				.run();
+		return users;
 	});
 	if (removed.length === 0) return false;
+	for (const { id } of garminAccounts) await forgetGarminAccount(id);
 	for (const { filePath } of files)
 		await Bun.file(join(dataDir, filePath))
 			.delete()

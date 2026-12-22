@@ -41,6 +41,37 @@ Returns service health status. No authentication required.
 
 ---
 
+### Sign In
+
+```
+POST /update-credentials
+```
+
+```json
+{"account": "abc", "email": "you@example.com", "password": "...", "fresh": false}
+```
+
+Signs the account in. The password is only used when the saved session is
+missing, for another email, or refused by Garmin; `fresh: true` always uses it,
+and a failed sign-in keeps the old session.
+
+**Response:** `{"status": "success"}`, or `{"error": "..."}` with 401 (sign-in
+refused), 429 (Garmin is limiting sign-ins) or 502.
+
+---
+
+### Delete Account
+
+```
+DELETE /account
+X-Garmin-Account: abc
+```
+
+Deletes the account's saved tokens. **Response:** `{"status": "deleted"}`, also
+when there was nothing to delete.
+
+---
+
 ### Sleep Data
 
 ```

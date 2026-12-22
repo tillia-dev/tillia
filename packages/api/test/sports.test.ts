@@ -275,11 +275,16 @@ describe("a connection from before every sport was asked for", () => {
 		expect(starts()).toEqual(["2010-01-01"]);
 	});
 
-	test("goes no further back than the floor of the latest history import", async () => {
+	// A reconnect queues an import that starts at the newest reading. Taken as
+	// the floor, it would lose every older ride and swim for good.
+	test.each([
+		["the member's floor", "2024-05-10", "2024-05-10"],
+		["no floor", null, "2010-01-01"],
+	])("after a reconnect still goes back to %s", async (_, given, start) => {
 		const { db } = await import("../src/db/index.ts");
 		const schema = await import("../src/db/schema.ts");
 		const { id } = await connection(ada, null);
-		const job = (startDate: string, created: string) => ({
+		const job = (startDate: string | null, created: string) => ({
 			kind: "import" as const,
 			status: "done" as const,
 			startDate,
@@ -289,12 +294,9 @@ describe("a connection from before every sport was asked for", () => {
 		});
 		await db
 			.insert(schema.jobs)
-			.values([
-				job("2020-01-01", "2026-01-01"),
-				job("2024-05-10", "2026-02-01"),
-			]);
+			.values([job(given, "2026-01-01"), job("2026-02-01", "2026-02-02")]);
 		expect(await sync(id)).toBe(true);
-		expect(starts()).toEqual(["2024-05-10"]);
+		expect(starts()).toEqual([start]);
 	});
 
 	test("a sync from a given date doesn't count as that one read", async () => {
