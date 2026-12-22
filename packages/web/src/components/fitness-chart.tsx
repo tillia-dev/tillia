@@ -17,13 +17,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatShortDate } from "@/lib/activity";
-import {
-	formatForm,
-	lastDays,
-	needsSettlingNote,
-	unscoredCount,
-	unscoredNote,
-} from "@/lib/fitness";
+import { docsUrl } from "@/lib/docs";
+import { formatForm, lastDays } from "@/lib/fitness";
 
 const RANGES = [
 	{ days: 90, short: "3M", long: "3 months" },
@@ -42,20 +37,12 @@ type Fitness = Awaited<
 	ReturnType<NonNullable<ReturnType<typeof fitnessOptions>["queryFn"]>>
 >;
 
-/** "Dec 7", with the year when it isn't this one. */
-function startLabel(start: string, today: string) {
-	const year = start.slice(0, 4);
-	return year === today.slice(0, 4)
-		? formatShortDate(start)
-		: `${formatShortDate(start)}, ${year}`;
-}
-
 function Chart({
 	data,
 	today,
 	range,
 }: {
-	data: Fitness & { start: string; settledOn: string };
+	data: Fitness & { settledOn: string };
 	today: string;
 	range: number;
 }) {
@@ -64,7 +51,6 @@ function Chart({
 	const shown =
 		(hovered === undefined ? undefined : days[hovered]) ?? days.at(-1);
 	const unsettled = days.filter((d) => d.date < data.settledOn);
-	const unscored = unscoredCount(days);
 	// A year is read by month, as long as there are months to mark.
 	const months = days.filter((d) => d.date.endsWith("-01")).map((d) => d.date);
 	const byMonth = range === 365 && months.length > 1;
@@ -199,45 +185,14 @@ function Chart({
 						/>
 					</ComposedChart>
 				</ChartContainer>
-				<div className="flex flex-col gap-2 text-xs text-muted-foreground">
-					<dl className="flex flex-col gap-1">
-						<div>
-							<dt className="inline font-medium">Fitness: </dt>
-							<dd className="inline">
-								The training load you've been carrying, averaged over about six
-								weeks. It moves slowly.
-							</dd>
-						</div>
-						<div>
-							<dt className="inline font-medium">Fatigue: </dt>
-							<dd className="inline">
-								The same average over about one week. It jumps after a hard
-								session and fades fast.
-							</dd>
-						</div>
-						<div>
-							<dt className="inline font-medium">Form: </dt>
-							<dd className="inline">
-								Fitness minus fatigue. Below zero, this week was heavier than
-								you're used to; above zero, lighter.
-							</dd>
-						</div>
-					</dl>
-					<p>
-						Every sport counts, whatever the filter above. This is a model
-						worked out from Garmin's training load, not a measurement of your
-						body, and not medical or training advice.
-					</p>
-					{needsSettlingNote(today, data.settledOn, days) && (
-						<p>
-							The lines start from zero on {startLabel(data.start, today)}, the
-							first session here with a training load. Fitness takes about 12
-							weeks to catch up, so it reads too low in the shaded part, and
-							form with it.
-						</p>
-					)}
-					{unscored > 0 && <p>{unscoredNote(unscored)}</p>}
-				</div>
+				<a
+					href={docsUrl("features/fitness")}
+					target="_blank"
+					rel="noreferrer"
+					className="self-start text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+				>
+					How this is calculated
+				</a>
 			</CardContent>
 		</Card>
 	);
@@ -256,7 +211,7 @@ export function FitnessChart() {
 	if (data?.start && data.settledOn) {
 		body = (
 			<Chart
-				data={{ ...data, start: data.start, settledOn: data.settledOn }}
+				data={{ ...data, settledOn: data.settledOn }}
 				today={today}
 				range={range}
 			/>

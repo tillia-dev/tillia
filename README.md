@@ -17,6 +17,8 @@ scheduler, and the Python service it uses for Garmin.
   endorsed by Garmin, and it can break when Garmin changes things.
 - **WHOOP**: recovery, strain, HRV, skin temperature and sleep, imported
   from WHOOP's data export (or NOOP's, in the same format).
+- **Fitness, fatigue and form**: a chart of training load over time, from every
+  sport ([how it's calculated](https://tillia.dev/docs/features/fitness)).
 - **Cycle tracking**: period, waking temperature, cervical mucus and LH tests,
   with ovulation detection from the temperature shift and predictions.
 - **Lab results and documents**: upload lab reports and other records.

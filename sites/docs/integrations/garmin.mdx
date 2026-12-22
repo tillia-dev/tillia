@@ -22,19 +22,7 @@ If the Python dependencies can't be loaded, Garmin is unavailable: the app says 
 
 Every activity type Garmin records is synced. Runs, rides, swims, walks, hikes and strength sessions are shown in their own terms: a pace per kilometre for a run or walk, km/h, power and rpm for a ride, a pace per 100 m for a swim, sets and reps for strength. Any other sport is listed under **Other** with Garmin's own name for it, and shows whatever Garmin recorded.
 
-### Fitness, fatigue and form
-
-The Exercise page draws three lines from the training load Garmin gives each session, whatever the sport:
-
-| Line | What it is |
-| --- | --- |
-| Fitness | Daily training load averaged over about six weeks (an exponentially weighted average with a 42-day time constant). It moves slowly. |
-| Fatigue | The same average over about one week (a 7-day time constant). It jumps after a hard session and fades fast. |
-| Form | Fitness minus fatigue on the same day. Below zero, the last week was heavier than usual; above zero, lighter. |
-
-- The lines start from zero on the first session with a training load, so the first 12 weeks read too low. The chart shades them.
-- A session Garmin gave no training load (recorded without heart rate, or on a watch that doesn't work it out) isn't counted, and the chart says how many there were. Tillia doesn't guess a load for it.
-- It is a model of the numbers, not a measurement of the body, and not medical or training advice.
+The Exercise page also turns their training load into a chart of [fitness, fatigue and form](/features/fitness).
 
 ## Import history
 
