@@ -425,6 +425,11 @@ export function SignInScreen({
 				</main>
 				<p className="text-[13px] text-muted-foreground">
 					{app} is open source. Nothing it shows is medical advice.
+					<br />
+					Version{" "}
+					<span className="font-mono">
+						{(import.meta.env.VITE_GIT_SHA || "dev").slice(0, 7)}
+					</span>
 				</p>
 			</div>
 		</div>
