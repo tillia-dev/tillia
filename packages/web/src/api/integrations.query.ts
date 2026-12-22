@@ -25,13 +25,14 @@ export function integrationsOptions(options: Options = {}) {
 		queryKey: ["integrations"],
 		queryFn: () => fn(),
 		staleTime: 10 * 1000,
-		// Only while a history import is queued or running: then its progress moves.
+		// Every few seconds while a history import is queued or running, for its
+		// progress; otherwise now and then, so an open app learns a sync stopped.
 		refetchInterval: (query) =>
 			query.state.data?.some(
 				(i) => i.import?.status === "queued" || i.import?.status === "running",
 			)
 				? 3000
-				: false,
+				: 5 * 60 * 1000,
 		...options,
 	});
 }

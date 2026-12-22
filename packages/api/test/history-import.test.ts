@@ -326,7 +326,7 @@ describe("walking back", () => {
 		});
 		const state = await finished(ada);
 		expect(state.status).toBe("failed");
-		expect(state.error).toContain("No refresh token");
+		expect(state.error).toContain("Reconnect it");
 		// Nothing saved as done: the failed month is still the cursor.
 		expect(state.cursor).toBeNull();
 	});

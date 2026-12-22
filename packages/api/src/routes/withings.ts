@@ -8,6 +8,7 @@ import { db } from "../db";
 import * as schema from "../db/schema";
 import { requireUser } from "../lib/auth";
 import { enqueueCatchUp, enqueueImport } from "../lib/jobs";
+import { NOT_TRIED_YET } from "../lib/sync-status";
 import { WithingsClient } from "../lib/withings/sdk";
 import { encrypt } from "../utils/crypto";
 
@@ -132,7 +133,7 @@ export default app
 			if (existing) {
 				await db
 					.update(schema.integrations)
-					.set(connection)
+					.set({ ...connection, ...NOT_TRIED_YET })
 					.where(
 						and(
 							eq(schema.integrations.id, existing.id),

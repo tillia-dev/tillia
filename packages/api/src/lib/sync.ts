@@ -1,9 +1,11 @@
 import dayjs from "dayjs";
-import { and, eq, sql } from "drizzle-orm";
+import { and, DrizzleQueryError, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import * as schema from "../db/schema";
 import { GarminClient } from "./garmin/sdk";
+import { garminAvailable } from "./garmin/service";
 import { purgeLeftovers } from "./remove-integration";
+import { recordSync, type SyncFailure } from "./sync-status";
 import { WithingsClient } from "./withings/sdk";
 
 type Integration = typeof schema.integrations.$inferSelect;
@@ -11,11 +13,30 @@ type Integration = typeof schema.integrations.$inferSelect;
 export type SyncResult = {
 	imported?: number | undefined;
 	activities?: number | undefined;
-	activitiesError?: string | undefined;
-	error?: string | undefined;
+	failure?: SyncFailure | undefined;
 };
 
-const DISCONNECTED = "The integration was disconnected";
+export const WHOOP_NOT_SYNCED = "WHOOP is imported from an export, not synced";
+
+/** A thrown error: a bug or the database, not the vendor. */
+export function unexpected(error: unknown): SyncFailure {
+	// A failed query's message carries its parameters, which are the member's
+	// readings and tokens: log its cause only.
+	const cause = error instanceof DrizzleQueryError ? error.cause : error;
+	return { code: "unexpected", detail: String(cause) };
+}
+
+/** Whether this server still has what the vendor's sync needs. */
+function setUp(vendor: "withings" | "garmin") {
+	return vendor === "garmin"
+		? garminAvailable()
+		: Boolean(Bun.env.WITHINGS_CLIENT_ID && Bun.env.WITHINGS_CLIENT_SECRET);
+}
+
+const DISCONNECTED: SyncFailure = {
+	code: "unexpected",
+	detail: "The integration was disconnected",
+};
 
 /** The integration as it is now, or undefined once removed. */
 async function currentRow({ id, userId }: Integration) {
@@ -50,9 +71,14 @@ export async function syncIntegration(
 ): Promise<SyncResult> {
 	// Nothing to fetch: WHOOP's data comes in as an uploaded export.
 	if (integration.vendor === "whoop")
-		return { error: "WHOOP is imported from an export, not synced" };
+		return { failure: { code: "unexpected", detail: WHOOP_NOT_SYNCED } };
+	const vendor = integration.vendor === "withings" ? "withings" : "garmin";
+	if (!setUp(vendor))
+		return {
+			failure: { code: "not_set_up", detail: `${vendor} is not set up` },
+		};
 	const row = await currentRow(integration);
-	if (!row) return { error: DISCONNECTED };
+	if (!row) return { failure: DISCONNECTED };
 
 	const outcome = await syncVendor(row, from, startDate, to).then(
 		(result) => ({ result }),
@@ -60,7 +86,7 @@ export async function syncIntegration(
 	);
 	if (!(await currentRow(row))) {
 		await purgeLeftovers(row);
-		return { error: DISCONNECTED };
+		return { failure: DISCONNECTED };
 	}
 	if ("error" in outcome) throw outcome.error;
 	return outcome.result;
@@ -78,23 +104,55 @@ async function syncVendor(
 			from,
 			to,
 		);
-		return data.isErr()
-			? { error: String(data.error) }
-			: { imported: data.value };
+		return data.isErr() ? { failure: data.error } : { imported: data.value };
 	}
 
 	const client = new GarminClient();
 	const data = await client.syncMeasurements(integration, from, to);
-	if (data.isErr()) return { error: String(data.error) };
+	if (data.isErr()) return { failure: data.error };
+	const { imported, missed } = data.value;
 	const activities = await client.syncActivities(integration, {
 		from: startDate ? dayjs(startDate).toDate() : undefined,
 		to,
 	});
 	return {
-		imported: data.value,
+		imported,
 		activities: activities.isErr() ? 0 : activities.value,
-		activitiesError: activities.isErr() ? String(activities.error) : undefined,
+		failure: activities.isErr()
+			? activities.error
+			: missed > 0
+				? { code: "incomplete", detail: `${missed} requests failed` }
+				: undefined,
 	};
+}
+
+/**
+ * A sync of the last days, as the hourly run and a member's Sync do it: the
+ * outcome is recorded on the integration (lib/sync-status.ts). Never throws.
+ * History imports call syncIntegration: they are about old months, not how
+ * syncing is going now.
+ */
+export async function syncAndRecord(
+	integration: Integration,
+	from: Date,
+	startDate?: string,
+): Promise<SyncResult> {
+	const result = await syncIntegration(integration, from, startDate).catch(
+		(e: unknown): SyncResult => ({ failure: unexpected(e) }),
+	);
+	const { vendor, userId } = integration;
+	if (result.failure)
+		console.log(
+			`sync: ${vendor} for ${userId}: ${result.failure.code} (${result.failure.detail})`,
+		);
+	try {
+		await recordSync(integration, result.failure);
+	} catch (e) {
+		console.error(
+			`sync: ${vendor} for ${userId} not recorded: ${unexpected(e).detail}`,
+		);
+	}
+	return result;
 }
 
 let running = false;
@@ -137,13 +195,11 @@ async function syncAll() {
 				.from(schema.integrations)
 				.where(sql`${schema.integrations.vendor} = ${vendor}`);
 			for (const integration of integrations) {
-				const result = await syncIntegration(integration, from).catch(
-					(e: unknown) => ({ error: String(e) }) as SyncResult,
-				);
+				const result = await syncAndRecord(integration, from);
 				results.push({ userId: integration.userId, vendor, ...result });
 				console.log(
 					`sync: ${vendor} for ${integration.userId}: ${
-						result.error ? `failed: ${result.error}` : "ok"
+						result.failure ? `failed: ${result.failure.code}` : "ok"
 					}`,
 				);
 			}

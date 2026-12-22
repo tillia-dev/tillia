@@ -10,11 +10,16 @@
  * readable across restarts), and the logs. The environment is passed to the
  * dev server directly; a packages/api/.env.local can't override it, but one
  * that sets TILLIA_OIDC_* would clash with local sign-in.
+ *
+ * Syncs fail while .dev/fake-garmin-control.json says so (garmin-fake) or
+ * .dev/fail-withings (a status, such as 401 or 601) exists. Notifications go
+ * to a fake ntfy, which appends them to .dev/ntfy.log.
  */
 import { createHmac, randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
-import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
+import { existsSync, readFileSync } from "node:fs";
+import { appendFile, chmod, mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { startNtfyFake } from "./ntfy-fake";
 import { startWithingsFake } from "./withings-fake";
 
 const ROOT = join(import.meta.dir, "../..");
@@ -50,7 +55,17 @@ await chmod(shim, 0o755);
 
 const dbFile = join(DIR, "tillia.db");
 const firstRun = !existsSync(dbFile);
-const withings = startWithingsFake();
+const failWithings = join(DIR, "fail-withings");
+const withings = startWithingsFake({
+	fail: () =>
+		existsSync(failWithings)
+			? { status: Number(readFileSync(failWithings, "utf8")) }
+			: undefined,
+});
+const ntfy = startNtfyFake(
+	(message) =>
+		void appendFile(join(DIR, "ntfy.log"), `${JSON.stringify(message)}\n`),
+);
 
 const dev = Bun.spawn(["bun", "run", "dev"], {
 	cwd: ROOT,
@@ -65,6 +80,7 @@ const dev = Bun.spawn(["bun", "run", "dev"], {
 		WITHINGS_CLIENT_ID: "fake-client",
 		WITHINGS_CLIENT_SECRET: "fake-secret",
 		WITHINGS_API_URL: withings.url,
+		TILLIA_NTFY_URL: ntfy.url,
 	},
 	stdout: "inherit",
 	stderr: "inherit",
@@ -72,6 +88,7 @@ const dev = Bun.spawn(["bun", "run", "dev"], {
 const stop = () => {
 	dev.kill();
 	withings.server.stop(true);
+	ntfy.server.stop(true);
 };
 process.on("SIGINT", stop);
 process.on("SIGTERM", stop);
@@ -96,6 +113,7 @@ tillia dev with fakes
 `);
 await dev.exited;
 withings.server.stop(true);
+ntfy.server.stop(true);
 
 /** The owner connects both fakes; each connection queues its history import. */
 async function seed() {

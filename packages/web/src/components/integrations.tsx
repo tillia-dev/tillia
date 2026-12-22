@@ -25,6 +25,11 @@ import {
 import { useAppForm } from "@/components/form";
 import { NotSetUp } from "@/components/not-set-up";
 import { Group, Row } from "@/components/settings";
+import {
+	formatWhen,
+	SyncFailureAlert,
+	SyncSummary,
+} from "@/components/sync-state";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -556,12 +561,7 @@ export function Integrations() {
 								<p className="text-sm font-medium">
 									{vendorName(integration.vendor)}
 								</p>
-								<p className="truncate text-xs text-muted-foreground">
-									Last synced{" "}
-									{integration.lastSyncedAt
-										? formatDate(integration.lastSyncedAt)
-										: "never"}
-								</p>
+								<SyncSummary integration={integration} />
 							</div>
 							<ChevronRight className="size-4 text-muted-foreground" />
 						</Link>
@@ -627,14 +627,32 @@ export function IntegrationDetail({ vendor }: { vendor: string }) {
 		);
 
 	const name = vendorName(integration.vendor);
+	const reconnect =
+		integration.vendor === "garmin" && instance?.garmin ? (
+			<GarminConnectSheet reconnect />
+		) : integration.vendor === "withings" && instance?.withings ? (
+			<WithingsConnectButton label="Reconnect" />
+		) : null;
+	// Then the button is in the alert, where it's asked for, and only there.
+	const needsReconnect = integration.sync?.error?.kind === "reconnect";
 	return (
 		<>
+			<SyncFailureAlert
+				name={name}
+				integration={integration}
+				action={needsReconnect && reconnect}
+			/>
 			<Group label="Status">
 				<Row label="Connected">{formatDate(integration.createdAt)}</Row>
 				<Row label="Last synced">
 					{integration.lastSyncedAt
-						? formatDate(integration.lastSyncedAt)
-						: "never"}
+						? formatWhen(integration.lastSyncedAt)
+						: "Not synced yet"}
+				</Row>
+				<Row label="Last new data">
+					{integration.lastDataAt
+						? formatWhen(integration.lastDataAt)
+						: "None yet"}
 				</Row>
 			</Group>
 
@@ -660,21 +678,14 @@ export function IntegrationDetail({ vendor }: { vendor: string }) {
 				</Group>
 			)}
 
-			{(integration.vendor === "garmin" || integration.vendor === "withings") &&
-				instance?.[integration.vendor] && (
-					<Group
-						note={`Signs in again and keeps everything ${name} brought in.`}
-					>
-						<div className="flex min-h-12 items-center justify-between gap-3 px-4 py-2">
-							<span className="text-sm">Reconnect {name}</span>
-							{integration.vendor === "garmin" ? (
-								<GarminConnectSheet reconnect />
-							) : (
-								<WithingsConnectButton label="Reconnect" />
-							)}
-						</div>
-					</Group>
-				)}
+			{reconnect && !needsReconnect && (
+				<Group note={`Signs in again and keeps everything ${name} brought in.`}>
+					<div className="flex min-h-12 items-center justify-between gap-3 px-4 py-2">
+						<span className="text-sm">Reconnect {name}</span>
+						{reconnect}
+					</div>
+				</Group>
+			)}
 
 			<Group
 				note={

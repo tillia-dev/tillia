@@ -436,7 +436,12 @@ describe("removing an integration", () => {
 		};
 		const result = await syncIntegration(mine, new Date());
 		expect(removed).toBe(200);
-		expect(result).toEqual({ error: "The integration was disconnected" });
+		expect(result).toEqual({
+			failure: {
+				code: "unexpected",
+				detail: "The integration was disconnected",
+			},
+		});
 		expect(await rowsOf(ada.sub)).toEqual(NOTHING);
 		expect(await allDetails()).toBe(0);
 		expect(await files()).toEqual([]);
@@ -685,7 +690,7 @@ describe("Withings", () => {
 			expect(await callback(state, cookie, "SECRET-CODE")).toBe(
 				"internal_error",
 			);
-			expect((await syncIntegration(mine, new Date())).error).toBeDefined();
+			expect((await syncIntegration(mine, new Date())).failure).toBeDefined();
 		} finally {
 			withingsServer = startWithings(port);
 		}
@@ -696,6 +701,58 @@ describe("Withings", () => {
 		expect(log).toContain("Withings token refresh failed");
 		for (const secret of ["SECRET-CLIENT", "SECRET-REFRESH", "SECRET-CODE"])
 			expect(log).not.toContain(secret);
+	});
+});
+
+// The hourly run is up to an hour away: until it ran, the member would still
+// be told to reconnect, having just done it.
+describe("a failure recorded before a reconnect", () => {
+	const fail = (id: string) =>
+		db
+			.update(schema.integrations)
+			.set({
+				lastSyncAttemptAt: new Date(),
+				syncError: "sign_in",
+				syncFailingSince: dayjs().subtract(2, "day").toDate(),
+				syncAlertedAt: new Date(),
+			})
+			.where(eq(schema.integrations.id, id));
+	const statusOf = async (user: Member) => {
+		const res = await request("/api/integrations", { headers: await as(user) });
+		const [row] = (await res.json()) as {
+			sync: { status: string };
+			syncAlert: boolean;
+		}[];
+		return [row?.sync.status, row?.syncAlert];
+	};
+	const reconnect = {
+		garmin: async () => void (await connectGarmin()),
+		withings: async () =>
+			void (await callback(await stateFor(ada), await session(ada))),
+	};
+
+	for (const vendor of ["garmin", "withings"] as const)
+		test(`${vendor}: is cleared by it, for that member only`, async () => {
+			const mine = await connected(ada, vendor);
+			const theirs = await connected(grace, vendor);
+			await fail(mine.id);
+			await fail(theirs.id);
+			expect(await statusOf(ada)).toEqual(["failing", true]);
+
+			await reconnect[vendor]();
+			await settled();
+			expect(await statusOf(ada)).toEqual(["pending", false]);
+			// Or a new failure would never be told: this one already was.
+			expect((await integrationRow(mine.id))?.syncAlertedAt).toBeNull();
+			expect(await statusOf(grace)).toEqual(["failing", true]);
+		});
+
+	test("stays when Garmin refuses the new sign-in", async () => {
+		const mine = await connected(ada, "garmin");
+		await fail(mine.id);
+		garmin.signIn = 401;
+		await connectGarmin();
+		expect(await statusOf(ada)).toEqual(["failing", true]);
 	});
 });
 

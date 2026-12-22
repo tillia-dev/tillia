@@ -708,9 +708,9 @@ export function createServer({ user, api }: Caller) {
 	server.registerTool(
 		"get_sync_status",
 		{
-			title: "Get sync status",
+			title: "Get sync status and failures",
 			description:
-				"Which integrations (Withings, Garmin, WHOOP) are connected and when each last brought in data (for WHOOP, when an uploaded export last added days), to tell a quiet day from a broken sync.",
+				"Which integrations (Withings, Garmin, WHOOP) are connected, whether each one's sync is failing and why, when it last worked (lastSyncedAt) and last brought in data (lastDataAt): a quiet day or a broken sync. A sync error of kind `reconnect` means the member must connect that source again; `temporary` is retried by itself. WHOOP comes from uploaded exports, so its sync is null and its dates are when an export last added days.",
 			inputSchema: z.object({}),
 			outputSchema: z.object({
 				integrations: z.array(
@@ -720,6 +720,20 @@ export function createServer({ user, api }: Caller) {
 						connectedAt: z.string().nullable(),
 						tokenExpiresAt: z.string().nullable(),
 						lastSyncedAt: z.string().nullable(),
+						lastDataAt: z.string().nullable(),
+						sync: z
+							.object({
+								status: z.enum(["pending", "ok", "failing"]),
+								lastAttemptAt: z.string().nullable(),
+								failingSince: z.string().nullable(),
+								error: z
+									.object({
+										kind: z.enum(["reconnect", "temporary"]),
+										message: z.string(),
+									})
+									.nullable(),
+							})
+							.nullable(),
 					}),
 				),
 			}),
@@ -731,12 +745,14 @@ export function createServer({ user, api }: Caller) {
 			const rows = await res.json();
 			return result({
 				integrations: rows.map(
-					({ id, vendor, createdAt, expiresAt, lastSyncedAt }) => ({
+					({ id, vendor, createdAt, expiresAt, ...row }) => ({
 						id,
 						vendor,
 						connectedAt: createdAt,
 						tokenExpiresAt: expiresAt,
-						lastSyncedAt,
+						lastSyncedAt: row.lastSyncedAt,
+						lastDataAt: row.lastDataAt,
+						sync: row.sync,
 					}),
 				),
 			});

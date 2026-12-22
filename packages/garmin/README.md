@@ -25,13 +25,16 @@ GARMIN_ADMIN_KEY=... python main.py
 | `HOST` | every interface | |
 | `PORT` | `3011` | |
 
+A wrong or missing key answers `403`. A failed Garmin request answers `401`
+when the member's sign-in is no longer accepted, `429` when Garmin is limiting
+requests and `502` otherwise: the server tells the member which.
+
 `POST /update-credentials` (`{account, email, password, fresh?}`) signs in
 with the password only when the account's saved session is missing, for
 another email, or refused by Garmin; a rate limit or network error keeps the
 saved tokens. `"fresh": true` always checks the password, and a failed sign-in
-keeps the old session. It answers 401 for a refused sign-in, 429 when Garmin
-limits sign-ins, 502 otherwise. `DELETE /account` (with `X-Garmin-Account`)
-deletes that account's tokens.
+keeps the old session. `DELETE /account` (with `X-Garmin-Account`) deletes that
+account's tokens.
 
 Next to each token directory, `accounts/<account>.email` holds a hash of the
 account and email, to tell when the email changed.

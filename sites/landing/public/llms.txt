@@ -14,6 +14,7 @@ Integrations: Withings (official API), Garmin Connect (unofficial), WHOOP and NO
 
 - [Full documentation index](https://tillia.dev/docs/llms.txt): every docs page, as Markdown
 - [Authentication](https://tillia.dev/docs/authentication.md): local accounts or OpenID Connect
+- [Notifications](https://tillia.dev/docs/notifications.md): ntfy alerts when a sync keeps failing
 - [Operations](https://tillia.dev/docs/operations.md): data layout, backups, upgrades, reverse proxies
 - [MCP](https://tillia.dev/docs/features/mcp.md): connecting Claude and other MCP clients, with OAuth
 - [API reference](https://tillia.dev/docs/api-reference/introduction.md): the HTTP API, its credentials and every endpoint

@@ -1,11 +1,19 @@
 import { z } from "zod";
 
-export const errorSchema = z.object({
-	// status can be anything > 0, but we use literal for discriminated unions
-	status: z.literal(1).catch(1),
-	error: z.string(),
-	body: z.object({}),
-});
+// Withings puts its status in the body of an HTTP 200: 0 is success, any
+// other number says what went wrong. Read into one shape, so a union with an
+// answer's own schema narrows.
+export const errorSchema = z
+	.object({
+		status: z.number().refine((status) => status !== 0),
+		error: z.string().nullish(),
+		body: z.unknown().nullish(),
+	})
+	.transform(({ status, error }) => ({
+		status: "error" as const,
+		code: status,
+		error,
+	}));
 
 export const oauthSchema = z.object({
 	status: z.literal(0),

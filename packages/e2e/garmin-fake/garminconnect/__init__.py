@@ -13,8 +13,9 @@ Every call is appended to $FAKE_GARMIN_LOG as
 $FAKE_GARMIN_CONTROL names an optional JSON file, read on every call, that
 makes Garmin misbehave: {"password": "x"} refuses any other password,
 {"revoked_at": <unix seconds>} ends sessions issued before then, and
-{"fail": "rate_limit" | "network"} fails every real call. get_full_name is
-cached by the library, so none of these reach it.
+{"fail": "auth" | "rate_limit" | "network"} fails every real call, and
+{"fail": "<method>"} only that one. get_full_name is cached by the library, so
+none of these reach it.
 """
 
 import json
@@ -72,6 +73,10 @@ class GarminConnectConnectionError(Exception):
 
 
 class GarminConnectTooManyRequestsError(Exception):
+    pass
+
+
+class GarminConnectNotFoundError(GarminConnectConnectionError):
     pass
 
 
@@ -142,11 +147,13 @@ def _session(day: date, n: int, key: str, name: str) -> dict:
     return item
 
 
-def _reach_garmin() -> None:
+def _reach_garmin(method: str) -> None:
     fail = _control().get("fail")
+    if fail == "auth":
+        raise GarminConnectAuthenticationError("401 Unauthorized")
     if fail == "rate_limit":
         raise GarminConnectTooManyRequestsError("429 Too Many Requests")
-    if fail == "network":
+    if fail in ("network", method):
         raise GarminConnectConnectionError("network unreachable")
 
 
@@ -205,7 +212,7 @@ class Garmin:
         token = Path(tokenstore) / "garmin_tokens.json" if tokenstore else None
         if token and token.exists():
             _log("login")
-            _reach_garmin()
+            _reach_garmin("login")
             saved = json.loads(token.read_text())
             _check_session(saved["issued_at"])
             self.email, self.issued_at = saved["email"], saved["issued_at"]
@@ -213,7 +220,7 @@ class Garmin:
         if not self.email or not self.password:
             raise GarminConnectAuthenticationError("no saved tokens")
         _log("password_login")
-        _reach_garmin()
+        _reach_garmin("password_login")
         if self.password != _control().get("password", self.password):
             raise GarminConnectAuthenticationError("401 Unauthorized")
         self.issued_at = time.time()
@@ -226,7 +233,7 @@ class Garmin:
 
     def _call(self, method: str, *args) -> None:
         _log(method, *args)
-        _reach_garmin()
+        _reach_garmin(method)
         _check_session(self.issued_at)
 
     def get_full_name(self):

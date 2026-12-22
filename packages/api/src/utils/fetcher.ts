@@ -1,5 +1,12 @@
 import type { z } from "zod";
 
+/** An answer that wasn't a success, with its status for callers that care. */
+export class HttpError extends Error {
+	constructor(readonly status: number) {
+		super(`HTTP error: ${status}`);
+	}
+}
+
 type Success<T> = {
 	data: T;
 	error: null;
@@ -27,7 +34,7 @@ export async function fetcher<S extends z.ZodTypeAny, E = Error>(
 		if (!res.ok) {
 			return {
 				data: null,
-				error: new Error(`HTTP error: ${res.status}`),
+				error: new HttpError(res.status),
 			} as Failure<E>;
 		}
 

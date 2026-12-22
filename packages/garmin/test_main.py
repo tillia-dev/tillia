@@ -229,7 +229,7 @@ class Endpoints(Base):
     def test_delete_needs_the_key(self):
         self.connect()
         before = self.files()
-        self.assertEqual(self.call("DELETE", "/account", "a1", key="no")[0], 401)
+        self.assertEqual(self.call("DELETE", "/account", "a1", key="no")[0], 403)
         self.assertEqual(self.files(), before)
 
 

@@ -8,6 +8,7 @@ import { GarminClient } from "../lib/garmin/sdk";
 import { garminAvailable } from "../lib/garmin/service";
 import { enqueueCatchUp, enqueueImport } from "../lib/jobs";
 import { purgeLeftovers, removeIntegration } from "../lib/remove-integration";
+import { NOT_TRIED_YET } from "../lib/sync-status";
 import { decrypt, encrypt } from "../utils/crypto";
 
 const SIGN_IN_FAILURES = {
@@ -96,7 +97,7 @@ export default app
 				}
 				const [updated] = await db
 					.update(schema.integrations)
-					.set(credentials)
+					.set({ ...credentials, ...NOT_TRIED_YET })
 					.where(
 						and(
 							eq(schema.integrations.id, integration.id),

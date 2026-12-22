@@ -23,6 +23,7 @@ import { useHomeData } from "@/components/home/use-home";
 import { when } from "@/components/metric-card";
 import { ScoreRow } from "@/components/score-row";
 import { SleepNightCard } from "@/components/sleep-night";
+import { SyncNotice } from "@/components/sync-notice";
 import { Empty, EmptyDescription } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -46,18 +47,23 @@ function RouteComponent() {
 
 	if (d.stats.length === 0 && !d.night && d.markers.length === 0) {
 		return (
-			<Empty>
-				<EmptyDescription>
-					Nothing measured in the past year. Connect Withings or Garmin in
-					Settings, or add a lab report under Documents.
-				</EmptyDescription>
-			</Empty>
+			<>
+				<SyncNotice />
+				<Empty>
+					<EmptyDescription>
+						Nothing measured in the past year. Connect Withings or Garmin in
+						Settings, or add a lab report under Documents.
+					</EmptyDescription>
+				</Empty>
+			</>
 		);
 	}
 
 	return (
 		<div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
 			<div className="flex flex-col gap-8">
+				{/* On a phone the column below comes last, too late for this. */}
+				<SyncNotice className="lg:hidden" />
 				<ScoreRow byEntity={d.byEntity} />
 				<FlagsCard d={d} />
 				{d.night && (
@@ -122,6 +128,7 @@ function RouteComponent() {
 				</section>
 			</div>
 			<StickyAside>
+				<SyncNotice className="max-lg:hidden" />
 				<BloodTestPrompt d={d} />
 				<div className="max-lg:hidden">
 					<DocumentsCard d={d} />

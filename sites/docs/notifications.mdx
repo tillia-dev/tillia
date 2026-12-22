@@ -1,0 +1,47 @@
+---
+title: Notifications
+description: Get a message through ntfy when a sync keeps failing.
+---
+
+Tillia can tell a member when their Withings or Garmin sync keeps failing, through [ntfy](https://ntfy.sh), a push notification service with apps for phones. Notifications are off until whoever runs Tillia names an ntfy server, and each member then chooses whether to get them.
+
+WHOOP is imported from an export, so it has no sync to report.
+
+## What is sent
+
+- **One message when a sync has been failing for 24 hours.** Shorter failures usually pass by themselves, and show only in Settings.
+- **One message when it works again**, if the failure was reported.
+
+A message ntfy didn't accept is tried again at the next sync. A sync [from a script](/sync#from-a-script) counts like a periodic one. History imports don't.
+
+## What a message contains
+
+The source's name, the reason in plain words, and a link to that source's settings page on your Tillia. It carries no health data. The link does tell the ntfy server your instance's address.
+
+## Set up Tillia
+
+Set `TILLIA_NTFY_URL` to the ntfy server, either `https://ntfy.sh` or your own, then restart the container:
+
+```sh
+TILLIA_NTFY_URL=https://ntfy.example.com
+```
+
+It is a bare `http` or `https` origin, with no path. Anything else stops the start. Tillia has to reach that address, and so does each member's ntfy app.
+
+## Set up a member
+
+1. Open **Settings → Integrations → Sync alerts**.
+2. Pick a long, random topic.
+3. In the ntfy app, subscribe to that topic on the server shown in Tillia.
+4. Save the topic in Tillia.
+5. Press **Send test notification** and check that it arrives.
+
+A topic is 1 to 64 letters, digits, `-` or `_`.
+
+## Privacy
+
+- The topic is stored [encrypted](/security) and never shown again. To change it, save a new one.
+- On an ntfy server without access control, anyone who knows a topic can read its messages. That is why it should be long and random.
+- `ntfy.sh` is a public service run by a third party. To keep the messages at home, run your own ntfy server.
+- An ntfy server that requires a login to publish isn't supported yet.
+- Members set only a topic, never an address, so nobody can make the server call an address of their choosing.

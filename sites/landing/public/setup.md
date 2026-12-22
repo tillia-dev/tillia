@@ -8,7 +8,7 @@ Tillia is one Docker container (web app, API, sync scheduler, MCP server and an 
 
 - **Ask, don't guess**, for anything only the human knows: the address people will use, the owner's email, the sign-in mode. Ask them all at once in step 1.
 - **Never print secrets** (`ENCRYPTION_KEY`, the owner password, OIDC client secret) in your replies or in logs. Write them straight into `.env`.
-- **Tell the human to keep a copy of `ENCRYPTION_KEY`** somewhere safe. If it's lost, every member has to reconnect Withings and Garmin; nothing else is lost.
+- **Tell the human to keep a copy of `ENCRYPTION_KEY`** somewhere safe. If it's lost, every member has to reconnect Withings and Garmin and save their ntfy topic again; nothing else is lost.
 - **Don't expose Tillia to the internet over plain http.** On a public address, put it behind a reverse proxy with TLS (step 6).
 - **Ask once for changes outside Tillia's directory.** If the reverse proxy, identity provider, DNS or any other service is shared with other apps, list every change you'll make to them up front and ask the human once before making them, instead of stopping at each one.
 - If a step fails, read `docker compose logs tillia`: a configuration mistake stops the start with a message that names the variable. Fix that variable; don't work around it.
@@ -21,7 +21,7 @@ Ask these together:
 2. **How should people sign in?**
    - **Local accounts** (simplest): Tillia's own email and password. Ask for the owner's email. Generate the password for them (step 3) unless they want to choose one (at least 10 characters).
    - **OpenID Connect**: an existing provider such as Authelia, Authentik or Keycloak. Ask for the issuer URL, and tell them to register Tillia as a confidential client with the redirect URI `<ORIGIN>/auth/callback` and, if the provider asks for one ("initiate login URI", "launch URL"), the login start URL `<ORIGIN>/auth/login`, then give you the client ID and secret.
-3. **Optional, can be done later:** Withings developer app credentials, whether to turn off the unofficial Garmin integration, and an OpenAI-compatible endpoint for reading uploaded lab reports.
+3. **Optional, can be done later:** Withings developer app credentials, whether to turn off the unofficial Garmin integration, an ntfy server for alerts when a sync keeps failing, and an OpenAI-compatible endpoint for reading uploaded lab reports.
 
 ## 2. Check the machine
 
@@ -128,6 +128,7 @@ Each needs a line or two in `.env`, then `docker compose up -d`.
 
 - **Withings**: `WITHINGS_CLIENT_ID` and `WITHINGS_CLIENT_SECRET` from https://developer.withings.com, with the callback `<ORIGIN>/api/withings/callback` registered there. https://tillia.dev/docs/integrations/withings.md
 - **Garmin (unofficial)**: on by default, each member signs in with their own Garmin account. `TILLIA_GARMIN=off` disables it. https://tillia.dev/docs/integrations/garmin.md
+- **Sync alerts**: `TILLIA_NTFY_URL`, the bare `http(s)` origin of an ntfy server (`https://ntfy.sh`, a public third party, or their own; one that needs a login to publish isn't supported). Each member then sets a topic in Settings. https://tillia.dev/docs/notifications.md
 - **WHOOP / NOOP**: nothing to configure; members upload an export. https://tillia.dev/docs/integrations/whoop.md
 - **Reading lab reports**: `AI_BASE_URL`, `AI_TOKEN` and optionally `AI_MODEL`, for any OpenAI-compatible endpoint that accepts images and PDFs. Uploaded documents are sent there. https://tillia.dev/docs/features/documents.md
 - **MCP for AI assistants**: nothing to configure. Add `<ORIGIN>/mcp` as a remote MCP server in the client; it signs in with OAuth. The address must be reachable from where the client runs. https://tillia.dev/docs/features/mcp.md

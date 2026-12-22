@@ -12,7 +12,7 @@ Every variable is checked at start, before the database is opened. A missing or 
 | Variable | Description |
 | --- | --- |
 | `ORIGIN` | Where people reach Tillia, as a bare origin with no path: `https://tillia.example.com`. It is the session cookie's scope, the OAuth issuer for MCP, the base of every redirect and the audience of every access token. `http` works for a LAN install; see [cookies](/authentication#session-cookies). |
-| `ENCRYPTION_KEY` | Encrypts stored Garmin credentials and Withings tokens, and signs Withings' OAuth state. Exactly 64 hex characters (32 bytes): `openssl rand -hex 32`. Values that look typed rather than random are refused. See [Security](/security). |
+| `ENCRYPTION_KEY` | Encrypts stored Garmin credentials, Withings tokens and ntfy topics, and signs Withings' OAuth state. Exactly 64 hex characters (32 bytes): `openssl rand -hex 32`. Values that look typed rather than random are refused. See [Security](/security). |
 | `DB_FILE_NAME` | The SQLite file. Set to `/data/tillia.db` by the image. Uploaded documents and Garmin sessions are stored in the same directory. |
 
 Plus exactly one sign-in mode, below.
@@ -39,6 +39,7 @@ Set the variables of **one** mode. Setting variables of both modes, or of neithe
 | --- | --- | --- |
 | `TILLIA_SESSION_TTL` | `30` | How long a browser session lasts without use, in minutes. Using Tillia in a session's second half renews it. See [session cookies](/authentication#session-cookies). |
 | `TILLIA_SYNC_INTERVAL_MINUTES` | `60` | How often every member's integrations sync. `0` turns the periodic sync off. See [Sync](/sync). |
+| `TILLIA_NTFY_URL` | | The ntfy server that sync alerts are sent through, as a bare `http` or `https` origin: `https://ntfy.example.com`. Unset, notifications are off. See [Notifications](/notifications). |
 | `WITHINGS_CLIENT_ID` | | Your Withings app's client ID. Without it and the secret, Withings can't be connected. See [Withings](/integrations/withings). |
 | `WITHINGS_CLIENT_SECRET` | | Your Withings app's secret. |
 | `WITHINGS_REDIRECT_URI` | `<ORIGIN>/api/withings/callback` | Exactly as registered with Withings. Set it only when the registered URL differs. Another host must reach the same Tillia as `ORIGIN`: see [Withings](/integrations/withings#how-it-works). |

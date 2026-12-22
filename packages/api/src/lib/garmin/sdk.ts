@@ -6,8 +6,9 @@ import { z } from "zod";
 import { db } from "../../db";
 import * as schema from "../../db/schema";
 import { decrypt } from "../../utils/crypto";
-import { fetcher } from "../../utils/fetcher";
+import { fetcher, HttpError } from "../../utils/fetcher";
 import { purgeLeftovers } from "../remove-integration";
+import { failureFrom, type SyncFailure } from "../sync-status";
 import { type garminKeys, garminTypes, kindOf } from "./constants";
 import type { ActivityKind, ActivityMetrics } from "./types";
 
@@ -328,7 +329,10 @@ export class GarminClient {
 	 */
 	async authenticate(integration: typeof schema.integrations.$inferSelect) {
 		if (!integration.garminEmail || !integration.garminPassword) {
-			return err("No email/password");
+			return err<never, SyncFailure>({
+				code: "sign_in",
+				detail: "No email or password stored",
+			});
 		}
 		const { data, error } = await fetcher(
 			`${this.baseUrl}/update-credentials`,
@@ -349,7 +353,7 @@ export class GarminClient {
 
 		return data?.status === "success"
 			? ok()
-			: err(`Garmin sign-in failed: ${String(error ?? "no answer")}`);
+			: err(failureFrom(error ?? "no answer"));
 	}
 
 	/**
@@ -418,7 +422,7 @@ export class GarminClient {
 
 		if (error) {
 			console.error("Failed to fetch activities:", error);
-			return err(String(error));
+			return err(failureFrom(error));
 		}
 
 		// What's already stored may be richer than what this list returns:
@@ -576,7 +580,7 @@ export class GarminClient {
 			.limit(1);
 		if (!integration) return err("The activity's Garmin integration is gone");
 		const auth = await this.authenticate(integration);
-		if (auth.isErr()) return err(auth.error);
+		if (auth.isErr()) return err(auth.error.detail);
 		const options = { headers: this.headersFor(integration) };
 
 		const [details, splits, extras] = await Promise.all([
@@ -706,11 +710,33 @@ export class GarminClient {
 			integrationId: string;
 		}> = [];
 
+		// Set once Garmin refuses the sign-in or limits requests: nothing more
+		// is asked, so a rate-limited account isn't hammered.
+		let blocked: SyncFailure | undefined;
+		let missed = 0;
+		/** One read from the service; null data is "nothing for those days". */
+		const get = async <S extends z.ZodType>(path: string, schema: S) => {
+			if (blocked) return { data: null, error: null };
+			const result = await fetcher(
+				`${this.baseUrl}${path}`,
+				schema.nullable(),
+				{ headers },
+			);
+			const { error } = result;
+			if (
+				error instanceof HttpError &&
+				(error.status === 401 || error.status === 429)
+			)
+				blocked = failureFrom(error);
+			else if (error) missed++;
+			return result;
+		};
+
 		// Fetch sleep data for each date
 		for (const date of dates) {
 			try {
-				const { data: sleepData, error: sleepError } = await fetcher(
-					`${this.baseUrl}/sleep?date=${date}`,
+				const { data: sleepData, error: sleepError } = await get(
+					`/sleep?date=${date}`,
 					z.object({
 						date: z.string().transform((v) => dayjs(v)),
 						// Garmin hasn't finished scoring very recent nights yet, so
@@ -760,14 +786,10 @@ export class GarminClient {
 							.array(z.object({ time: z.number(), bpm: z.number() }))
 							.optional(),
 					}),
-					{
-						headers,
-					},
 				);
 
 				if (sleepError) {
 					console.error("Failed to fetch sleep data for", date, sleepError);
-					continue;
 				}
 
 				if (sleepData) {
@@ -890,8 +912,8 @@ export class GarminClient {
 
 			// Fetch HR data for each date
 			try {
-				const { data: hrData, error: hrError } = await fetcher(
-					`${this.baseUrl}/hr?date=${date}`,
+				const { data: hrData, error: hrError } = await get(
+					`/hr?date=${date}`,
 					z.object({
 						date: z.string().transform((v) => dayjs(v)),
 						// Garmin returns these as null for dates without a finished
@@ -907,9 +929,6 @@ export class GarminClient {
 							}),
 						),
 					}),
-					{
-						headers,
-					},
 				);
 
 				if (hrError) {
@@ -1002,8 +1021,8 @@ export class GarminClient {
 			const chunk = dates.slice(i, i + HRV_CHUNK_SIZE);
 
 			try {
-				const { data: hrvData, error: hrvError } = await fetcher(
-					`${this.baseUrl}/hrv?start=${chunk[0]}&end=${chunk[chunk.length - 1]}`,
+				const { data: hrvData, error: hrvError } = await get(
+					`/hrv?start=${chunk[0]}&end=${chunk[chunk.length - 1]}`,
 					z.array(
 						z.object({
 							date: z.string().transform((v) => dayjs(v)),
@@ -1024,7 +1043,6 @@ export class GarminClient {
 							),
 						}),
 					),
-					{ headers },
 				);
 
 				if (hrvError) {
@@ -1146,10 +1164,9 @@ export class GarminClient {
 		for (const date of dates) {
 			const day = dayjs(date);
 
-			const respiration = await fetcher(
-				`${this.baseUrl}/respiration?date=${date}`,
+			const respiration = await get(
+				`/respiration?date=${date}`,
 				z.object({ avgSleepRespirationValue: z.number().nullish() }),
-				{ headers },
 			);
 			if (respiration.error) {
 				console.error(
@@ -1160,36 +1177,34 @@ export class GarminClient {
 			} else {
 				pushDaily(
 					"sleep_respiration_avg",
-					respiration.data.avgSleepRespirationValue,
+					respiration.data?.avgSleepRespirationValue,
 					day,
 				);
 			}
 
-			const spo2 = await fetcher(
-				`${this.baseUrl}/spo2?date=${date}`,
+			const spo2 = await get(
+				`/spo2?date=${date}`,
 				z.object({ avgSleepSpO2: z.number().nullish() }),
-				{ headers },
 			);
 			if (spo2.error) {
 				console.error("Failed to fetch SpO2 for", date, spo2.error);
 			} else {
-				pushDaily("sleep_spo2_avg", spo2.data.avgSleepSpO2, day);
+				pushDaily("sleep_spo2_avg", spo2.data?.avgSleepSpO2, day);
 			}
 
-			const stress = await fetcher(
-				`${this.baseUrl}/stress?date=${date}`,
+			const stress = await get(
+				`/stress?date=${date}`,
 				z.object({ avgStressLevel: z.number().nullish() }),
-				{ headers },
 			);
 			if (stress.error) {
 				console.error("Failed to fetch stress for", date, stress.error);
 			} else {
-				pushDaily("stress_avg", stress.data.avgStressLevel, day);
+				pushDaily("stress_avg", stress.data?.avgStressLevel, day);
 			}
 
 			// Today's totals are partial; the next sync's upsert replaces them.
-			const summary = await fetcher(
-				`${this.baseUrl}/user/summary?date=${date}`,
+			const summary = await get(
+				`/user/summary?date=${date}`,
 				z.object({
 					totalSteps: z.number().nullish(),
 					moderateIntensityMinutes: z.number().nullish(),
@@ -1200,11 +1215,10 @@ export class GarminClient {
 					activeKilocalories: z.number().nullish(),
 					bmrKilocalories: z.number().nullish(),
 				}),
-				{ headers },
 			);
 			if (summary.error) {
 				console.error("Failed to fetch daily summary for", date, summary.error);
-			} else {
+			} else if (summary.data) {
 				pushDaily("steps", summary.data.totalSteps, day);
 				pushDaily(
 					"intensity_minutes_moderate",
@@ -1236,8 +1250,8 @@ export class GarminClient {
 
 		for (let i = 0; i < dates.length; i += HRV_CHUNK_SIZE) {
 			const chunk = dates.slice(i, i + HRV_CHUNK_SIZE);
-			const battery = await fetcher(
-				`${this.baseUrl}/body-battery?start=${chunk[0]}&end=${chunk[chunk.length - 1]}`,
+			const battery = await get(
+				`/body-battery?start=${chunk[0]}&end=${chunk[chunk.length - 1]}`,
 				z.array(
 					z.object({
 						date: z.string(),
@@ -1245,7 +1259,6 @@ export class GarminClient {
 						drained: z.number().nullish(),
 					}),
 				),
-				{ headers },
 			);
 			if (battery.error) {
 				console.error(
@@ -1255,7 +1268,7 @@ export class GarminClient {
 				);
 				continue;
 			}
-			for (const row of battery.data) {
+			for (const row of battery.data ?? []) {
 				pushDaily("body_battery_charged", row.charged, dayjs(row.date));
 				pushDaily("body_battery_drained", row.drained, dayjs(row.date));
 			}
@@ -1264,10 +1277,6 @@ export class GarminClient {
 		// Nothing in the range (a quiet week, a month before the watch) is
 		// not a failure: the history import counts on it to know it has
 		// reached the start.
-		if (observations.length === 0) {
-			return ok(0);
-		}
-
 		let imported = 0;
 
 		for (const obs of observations) {
@@ -1291,6 +1300,7 @@ export class GarminClient {
 			imported += result.length;
 		}
 
-		return ok(imported);
+		// What was collected before Garmin stopped answering is kept.
+		return blocked ? err(blocked) : ok({ imported, missed });
 	}
 }

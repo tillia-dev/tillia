@@ -17,6 +17,7 @@ export type DocsPage =
 	| "features/fitness"
 	| "features/documents"
 	| "features/mcp"
+	| "notifications"
 	| "sync";
 
 export function docsUrl(page: DocsPage) {
