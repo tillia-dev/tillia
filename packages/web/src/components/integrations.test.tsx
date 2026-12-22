@@ -8,10 +8,13 @@
 import { describe, expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
+import { instanceOptions } from "@/api/instance.query";
+import { integrationsOptions } from "@/api/integrations.query";
 import { docsUrl } from "@/lib/docs";
 import {
 	AvailableIntegration,
 	availableIntegrations,
+	IntegrationDetail,
 	Integrations,
 } from "./integrations";
 
@@ -140,4 +143,60 @@ describe("Available Integrations", () => {
 		for (const name of ["Oura", "Apple Health", "Fitbit"])
 			expect(html).not.toContain(name);
 	});
+});
+
+// A changed password or a lost ENCRYPTION_KEY is mended by signing in again.
+// Without this the only way out is Remove, which deletes the history.
+describe("A connected source's page", () => {
+	const detail = (
+		vendor: "garmin" | "withings",
+		configured: boolean,
+		sync: unknown = null,
+	) => {
+		const client = new QueryClient();
+		// Only what the page reads, so seeded past the queries' full types.
+		client.setQueryData<unknown>(integrationsOptions().queryKey, [
+			{ id: "1", vendor, createdAt: "2026-01-01", import: null, sync },
+		]);
+		client.setQueryData<unknown>(instanceOptions.queryKey, {
+			garmin: configured,
+			withings: configured,
+		});
+		return renderToStaticMarkup(
+			<QueryClientProvider client={client}>
+				<IntegrationDetail vendor={vendor} />
+			</QueryClientProvider>,
+		);
+	};
+
+	for (const vendor of ["garmin", "withings"] as const) {
+		test(`${vendor}: offers Reconnect when the server has it set up`, () => {
+			expect(detail(vendor, true)).toContain(">Reconnect</button>");
+		});
+
+		test(`${vendor}: no Reconnect that could only fail when it hasn't`, () => {
+			const html = detail(vendor, false);
+			expect(html).toContain("Remove");
+			expect(html).not.toContain("Reconnect");
+		});
+
+		// Two of the same button leave the member to guess which one counts.
+		test(`${vendor}: a dead sign-in has its one Reconnect in the alert`, () => {
+			const failing = (kind: string) => ({
+				status: "failing",
+				error: { kind, message: "Why it failed." },
+			});
+			const reconnects = (html: string) =>
+				html.split(">Reconnect</button>").length - 1;
+			const alertOf = (html: string) =>
+				html.slice(html.indexOf('role="alert"'), html.indexOf("Status"));
+			const dead = detail(vendor, true, failing("reconnect"));
+			expect(reconnects(dead)).toBe(1);
+			expect(reconnects(alertOf(dead))).toBe(1);
+			// Signing in again doesn't fix the rest, so the alert doesn't offer it.
+			const down = detail(vendor, true, failing("temporary"));
+			expect(reconnects(down)).toBe(1);
+			expect(reconnects(alertOf(down))).toBe(0);
+		});
+	}
 });

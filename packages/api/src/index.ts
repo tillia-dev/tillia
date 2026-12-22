@@ -3,6 +3,7 @@ import { app } from "./app";
 import { ensureOwner } from "./auth";
 import { dataDir, port, syncIntervalMinutes } from "./config";
 import { rematchResults, resumeReading } from "./lib/documents";
+import { forgetOrphanedAccounts } from "./lib/garmin/accounts";
 import { startGarminService } from "./lib/garmin/service";
 import { resumeJobs } from "./lib/jobs";
 import { startScheduler } from "./lib/scheduler";
@@ -26,6 +27,9 @@ export type * from "./lib/garmin/types";
 
 // Local mode: the owner's account exists and TILLIA_ADMIN_PASSWORD opens it.
 await ensureOwner();
+
+// Saved Garmin sessions whose integration is gone, before anything uses them.
+await forgetOrphanedAccounts();
 
 // The garmin service, as a child process, unless it runs elsewhere or is
 // off. Its Garmin sessions live beside the database, on the data volume.

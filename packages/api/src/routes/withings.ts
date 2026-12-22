@@ -1,12 +1,14 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, eq } from "drizzle-orm";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { describeRoute } from "hono-openapi";
+import { sessionUser } from "../auth/session";
 import { encryptionKey, origin, withingsRedirectUri } from "../config";
 import { db } from "../db";
 import * as schema from "../db/schema";
 import { requireUser } from "../lib/auth";
-import { enqueueImport } from "../lib/jobs";
+import { enqueueCatchUp, enqueueImport } from "../lib/jobs";
+import { NOT_TRIED_YET } from "../lib/sync-status";
 import { WithingsClient } from "../lib/withings/sdk";
 import { encrypt } from "../utils/crypto";
 
@@ -15,8 +17,8 @@ import { encrypt } from "../utils/crypto";
 // logins that were otherwise successful.
 const STATE_TTL_MS = 10 * 60 * 1000;
 
-// The callback needs no sign-in, so `state` is all that says whose
-// integration it is: signed, it can only be one /connect gave that user.
+// `state` says whose integration the callback is for: signed, it can only be
+// one /connect gave that user, and the browser must be signed in as them.
 const signState = (payload: string) =>
 	createHmac("sha256", encryptionKey)
 		.update(`withings-state:${payload}`)
@@ -36,86 +38,73 @@ function verifyState(state: string) {
 
 const app = new Hono();
 
+/** To the web app's result page. */
+const backToApp = (c: Context, error?: string) =>
+	c.redirect(
+		new URL(
+			`/withings/callback?${new URLSearchParams(
+				error ? { error, success: "false" } : { success: "true" },
+			)}`,
+			origin,
+		),
+	);
+
 export default app
 	.get(
 		"/callback",
-		describeRoute({ tags: ["Withings"], summary: "Withings OAuth callback" }),
+		describeRoute({
+			tags: ["Withings"],
+			summary: "Withings OAuth callback",
+			description:
+				"Where Withings sends the browser back. It must hold the session of the member who started the connection. When WITHINGS_REDIRECT_URI is on another host, it first redirects to this one.",
+			responses: {
+				302: {
+					description:
+						"To the app's result page, with success or an error code (invalid_request, access_denied, invalid_state, wrong_member, other_account, internal_error)",
+				},
+			},
+		}),
 		async (c) => {
 			const code = c.req.query("code");
 			const state = c.req.query("state");
-			const returnSearchParams = new URLSearchParams();
+			const denied = c.req.query("error");
 
-			if (!code || !state) {
-				returnSearchParams.append("error", "invalid_request");
-				returnSearchParams.append("success", "false");
-
-				return c.redirect(
-					new URL(
-						`/withings/callback?${returnSearchParams.toString()}`,
-						origin,
-					),
-				);
+			// Registered on another host: the session cookie isn't sent there.
+			// Decided from config, and once, so it can't loop.
+			if (
+				new URL(withingsRedirectUri).origin !== origin &&
+				c.req.query("relayed") !== "1"
+			) {
+				const here = new URL("/api/withings/callback", origin);
+				for (const [name, value] of Object.entries({
+					code,
+					state,
+					error: denied,
+				}))
+					if (value !== undefined) here.searchParams.set(name, value);
+				here.searchParams.set("relayed", "1");
+				return c.redirect(here);
 			}
+
+			if (!code || !state)
+				return backToApp(
+					c,
+					denied === "access_denied" ? "access_denied" : "invalid_request",
+				);
 
 			const userId = verifyState(state);
+			if (!userId) return backToApp(c, "invalid_state");
 
-			if (!userId) {
-				returnSearchParams.append("error", "invalid_state");
-				returnSearchParams.append("success", "false");
-
-				return c.redirect(
-					new URL(
-						`/withings/callback?${returnSearchParams.toString()}`,
-						origin,
-					),
-				);
-			}
+			// Before the code is spent: a state sent to someone else must not
+			// link their Withings account to the member who made it.
+			if ((await sessionUser(c))?.id !== userId)
+				return backToApp(c, "wrong_member");
 
 			const client = new WithingsClient();
 			const { success, data } = await client.getAuthorizationCode(code);
+			if (!success) return backToApp(c, "internal_error");
 
-			if (!success) {
-				returnSearchParams.append("error", "internal_error");
-				returnSearchParams.append("success", "false");
-
-				return c.redirect(
-					new URL(
-						`/withings/callback?${returnSearchParams.toString()}`,
-						origin,
-					),
-				);
-			}
-
-			const [created] = await db
-				.insert(schema.integrations)
-				.values({
-					vendor: "withings",
-					accessToken: encrypt(data.access_token),
-					refreshToken: encrypt(data.refresh_token),
-					externalUserId: data.userid.toString(),
-					scope: data.scope,
-					expiresAt: new Date(Date.now() + data.expires_in * 1000),
-					userId,
-				})
-				.returning();
-			// The history import runs in the background (lib/jobs.ts).
-			if (created) await enqueueImport(created);
-
-			returnSearchParams.append("success", "true");
-
-			return c.redirect(
-				new URL(`/withings/callback?${returnSearchParams.toString()}`, origin),
-			);
-		},
-	)
-	.get(
-		"/connect",
-		describeRoute({ tags: ["Withings"], summary: "Connect Withings" }),
-		requireUser,
-		async (c) => {
-			const userId = c.var.user.id;
-
-			const [integration] = await db
+			const [existing] = await db
 				.select()
 				.from(schema.integrations)
 				.where(
@@ -125,10 +114,55 @@ export default app
 					),
 				)
 				.limit(1);
+			const externalUserId = data.userid.toString();
+			// Two people's weighings must not end up in one history.
+			if (
+				existing?.externalUserId &&
+				existing.externalUserId !== externalUserId
+			)
+				return backToApp(c, "other_account");
 
-			if (integration) {
-				return c.json({ error: "User already connected" }, 400);
+			const connection = {
+				accessToken: encrypt(data.access_token),
+				refreshToken: encrypt(data.refresh_token),
+				externalUserId,
+				scope: data.scope,
+				expiresAt: new Date(Date.now() + data.expires_in * 1000),
+			};
+			// The history import runs in the background (lib/jobs.ts).
+			if (existing) {
+				await db
+					.update(schema.integrations)
+					.set({ ...connection, ...NOT_TRIED_YET })
+					.where(
+						and(
+							eq(schema.integrations.id, existing.id),
+							eq(schema.integrations.userId, userId),
+						),
+					);
+				await enqueueCatchUp(existing);
+			} else {
+				const [created] = await db
+					.insert(schema.integrations)
+					.values({ vendor: "withings", ...connection, userId })
+					.returning();
+				if (created) await enqueueImport(created);
 			}
+
+			return backToApp(c);
+		},
+	)
+	.get(
+		"/connect",
+		describeRoute({
+			tags: ["Withings"],
+			summary: "Connect or reconnect Withings",
+			description:
+				"The Withings authorization URL to open. When already connected, finishing it replaces the tokens and keeps the data; it must be the same Withings account.",
+		}),
+		requireUser,
+		async (c) => {
+			const userId = c.var.user.id;
 
 			const searchParams = new URLSearchParams();
 

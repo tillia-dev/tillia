@@ -4,47 +4,39 @@ packages/garmin/main.py calls, answering from deterministic synthetic data
 for an account whose device data starts on DEVICE_START and runs to today.
 Days before that answer the way Garmin does for days without data (fields
 null, or None). Every call is appended to $FAKE_GARMIN_LOG as
-"<method> <args...>", one line each.
+"<method> <args...>", one line each: "login" for a sign-in from saved tokens,
+"password_login" for one with the password.
 
-While the file $FAKE_GARMIN_FAIL names exists, calls fail by its content:
-`auth`, `rate` or `down` (every data call and login), or a method name such
-as `get_all_day_stress` (only that one, as a connection error).
+$FAKE_GARMIN_CONTROL names an optional JSON file, read on every call, that
+makes Garmin misbehave: {"password": "x"} refuses any other password,
+{"revoked_at": <unix seconds>} ends sessions issued before then, and
+{"fail": "auth" | "rate_limit" | "network"} fails every real call, and
+{"fail": "<method>"} only that one. get_full_name is cached by the library, so
+none of these reach it.
 """
 
-import hashlib
 import json
 import os
-import tempfile
+import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 DEVICE_START = date(2023, 3, 1)
 LOG = os.environ.get("FAKE_GARMIN_LOG")
-FAIL = os.environ.get("FAKE_GARMIN_FAIL")
 PAGE = 20
-# Saved "tokens" live here, one file per token folder the service names, so
-# a login survives a restart as Garmin's does. The folder's name is hashed,
-# never joined into a path.
-TOKENS = Path(tempfile.gettempdir()) / "tillia-fake-garmin"
+CONTROL = os.environ.get("FAKE_GARMIN_CONTROL")
 
 
 def _log(method: str, *args) -> None:
     if LOG:
         with open(LOG, "a") as f:
             f.write(" ".join([method, *map(str, args)]) + "\n")
-    _fail(method)
 
 
-def _fail(method: str) -> None:
-    if not FAIL or not os.path.exists(FAIL):
-        return
-    mode = Path(FAIL).read_text().strip()
-    if mode == "auth":
-        raise GarminConnectAuthenticationError("fake: sign-in refused")
-    if mode == "rate":
-        raise GarminConnectTooManyRequestsError("fake: too many requests")
-    if mode in ("down", method):
-        raise GarminConnectConnectionError("fake: unreachable")
+def _control() -> dict:
+    if CONTROL and os.path.exists(CONTROL):
+        return json.loads(Path(CONTROL).read_text())
+    return {}
 
 
 def _day(text: str) -> date:
@@ -83,6 +75,22 @@ class GarminConnectTooManyRequestsError(Exception):
 
 class GarminConnectNotFoundError(GarminConnectConnectionError):
     pass
+
+
+def _reach_garmin(method: str) -> None:
+    fail = _control().get("fail")
+    if fail == "auth":
+        raise GarminConnectAuthenticationError("401 Unauthorized")
+    if fail == "rate_limit":
+        raise GarminConnectTooManyRequestsError("429 Too Many Requests")
+    if fail in ("network", method):
+        raise GarminConnectConnectionError("network unreachable")
+
+
+def _check_session(issued_at: float) -> None:
+    revoked_at = _control().get("revoked_at")
+    if revoked_at is not None and issued_at < revoked_at:
+        raise GarminConnectAuthenticationError("401 Unauthorized")
 
 
 def _activities() -> list[dict]:
@@ -142,27 +150,48 @@ class Garmin:
     def __init__(self, email=None, password=None, *args, **kwargs):
         self.email = email
         self.password = password
+        self.issued_at = 0.0
 
     def login(self, tokenstore=None):
-        _log("login")
-        if tokenstore:
-            TOKENS.mkdir(exist_ok=True)
-            key = hashlib.sha256(str(tokenstore).encode()).hexdigest()
-            token = TOKENS / f"{key}.json"
-            if token.exists():
-                self.email = json.loads(token.read_text())["email"]
-                return None, None
-            if not self.email:
-                raise GarminConnectAuthenticationError("no saved tokens")
-            token.write_text(json.dumps({"email": self.email}))
+        """Saved tokens first, then the password, as the library does. They are
+        a file in the folder, so deleting the folder ends the session."""
+        token = Path(tokenstore) / "garmin_tokens.json" if tokenstore else None
+        if token and token.exists():
+            _log("login")
+            _reach_garmin("login")
+            saved = json.loads(token.read_text())
+            _check_session(saved["issued_at"])
+            self.email, self.issued_at = saved["email"], saved["issued_at"]
+            return None, None
+        if not self.email or not self.password:
+            raise GarminConnectAuthenticationError("no saved tokens")
+        _log("password_login")
+        _reach_garmin("password_login")
+        if self.password != _control().get("password", self.password):
+            raise GarminConnectAuthenticationError("401 Unauthorized")
+        self.issued_at = time.time()
+        if token:
+            token.parent.mkdir(parents=True, exist_ok=True)
+            token.write_text(
+                json.dumps({"email": self.email, "issued_at": self.issued_at})
+            )
         return None, None
+
+    def _call(self, method: str, *args) -> None:
+        _log(method, *args)
+        _reach_garmin(method)
+        _check_session(self.issued_at)
 
     def get_full_name(self):
         _log("get_full_name")
         return "Fake Runner"
 
+    def get_user_profile(self):
+        self._call("get_user_profile")
+        return {"userData": {"measurementSystem": "metric"}}
+
     def get_sleep_data(self, cdate: str):
-        _log("get_sleep_data", cdate)
+        self._call("get_sleep_data", cdate)
         day = _day(cdate)
         if not _has_data(day):
             # What Garmin answers for a day the watch didn't exist.
@@ -224,7 +253,7 @@ class Garmin:
         }
 
     def get_heart_rates(self, cdate: str):
-        _log("get_heart_rates", cdate)
+        self._call("get_heart_rates", cdate)
         day = _day(cdate)
         if not _has_data(day):
             return {
@@ -250,7 +279,7 @@ class Garmin:
         }
 
     def get_hrv_data(self, cdate: str):
-        _log("get_hrv_data", cdate)
+        self._call("get_hrv_data", cdate)
         day = _day(cdate)
         if not _has_data(day):
             return None
@@ -277,7 +306,7 @@ class Garmin:
         }
 
     def get_all_day_stress(self, cdate: str):
-        _log("get_all_day_stress", cdate)
+        self._call("get_all_day_stress", cdate)
         day = _day(cdate)
         return {
             "calendarDate": cdate,
@@ -286,7 +315,7 @@ class Garmin:
         }
 
     def get_spo2_data(self, cdate: str):
-        _log("get_spo2_data", cdate)
+        self._call("get_spo2_data", cdate)
         day = _day(cdate)
         return {
             "calendarDate": cdate,
@@ -294,7 +323,7 @@ class Garmin:
         }
 
     def get_respiration_data(self, cdate: str):
-        _log("get_respiration_data", cdate)
+        self._call("get_respiration_data", cdate)
         day = _day(cdate)
         return {
             "calendarDate": cdate,
@@ -304,7 +333,7 @@ class Garmin:
         }
 
     def get_user_summary(self, cdate: str):
-        _log("get_user_summary", cdate)
+        self._call("get_user_summary", cdate)
         day = _day(cdate)
         if not _has_data(day):
             return {
@@ -333,7 +362,7 @@ class Garmin:
         }
 
     def get_body_battery(self, startdate: str, enddate: str | None = None):
-        _log("get_body_battery", startdate, enddate)
+        self._call("get_body_battery", startdate, enddate)
         out = []
         day = _day(startdate)
         last = _day(enddate or startdate)
@@ -353,7 +382,7 @@ class Garmin:
         self, startdate, enddate=None, activitytype=None, sortorder=None
     ):
         """Pages 20 at a time and returns the whole list, like the library."""
-        _log("get_activities_by_date", startdate, enddate, activitytype, sortorder)
+        self._call("get_activities_by_date", startdate, enddate, activitytype, sortorder)
         start = _day(startdate)
         end = _day(enddate) if enddate else date.today()
         matching = [

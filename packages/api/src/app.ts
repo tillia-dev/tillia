@@ -26,11 +26,17 @@ import { spa } from "./static";
 
 const api = new Hono().basePath("/api");
 
-api.use(logger());
+// Withings' callback carries a one-time code in its query: not for the log.
+api.use(
+	logger((line) =>
+		console.log(line.replace(/([?&](?:code|state)=)[^&\s]*/g, "$1[hidden]")),
+	),
+);
 
 // Not every /api route is behind a sign-in: /cron/:vendor takes a
-// user's personal API key, /withings/callback is Withings
-// redirecting the browser back, and /import takes either.
+// user's personal API key, /withings/callback is Withings redirecting the
+// browser back (it checks the session itself, to answer with a redirect),
+// and /import takes either.
 export const routes = api
 	.get(
 		"/",

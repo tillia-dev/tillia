@@ -22,7 +22,7 @@ TILLIA_SYNC_INTERVAL_MINUTES=60   # 0 turns the periodic sync off
 
 A failing Withings or Garmin sync shows in **Settings → Integrations**, with its reason. After 24 hours of failing, an alert on Home says so too. It is one of two kinds:
 
-- **Needs reconnecting**: the source no longer accepts the saved sign-in. Connect it again.
+- **Needs reconnecting**: the source no longer accepts the saved sign-in. Press **Reconnect** on its page in Settings → Integrations.
 - **Temporary**: for example the source is limiting requests or can't be reached. Tillia tries again at the next sync. If the reason says the source isn't set up any more, ask whoever runs Tillia.
 
 A sync that fetched only part of the data counts as failed, even though what it did fetch is saved. **Last synced** is the last sync that worked, including one that found nothing new.
@@ -34,6 +34,8 @@ To be told when a sync keeps failing, set up [notifications](/notifications).
 Connecting Garmin or Withings queues a history import. It needs no start date: it starts at the current month and walks back one month at a time, newest first, saving each month before the next, and stops after 12 months in a row with nothing. It takes its turn with the periodic sync month by month, and one a restart interrupted carries on from the month it had reached.
 
 Progress shows on each integration's page in Settings → Integrations. To run one again, for example after an upgrade or to fill a gap, press **Import history** there. An import already queued or running is returned as it is, never doubled. A script can do the same: see [From a script](#from-a-script).
+
+Reconnecting queues an import too. After a finished import it only fills the gap since the newest reading.
 
 See [Garmin](/integrations/garmin#import-history) and [Withings](/integrations/withings#import-history) for what to expect.
 

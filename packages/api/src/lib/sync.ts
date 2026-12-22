@@ -1,9 +1,10 @@
 import dayjs from "dayjs";
-import { DrizzleQueryError, sql } from "drizzle-orm";
+import { and, DrizzleQueryError, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import * as schema from "../db/schema";
 import { GarminClient } from "./garmin/sdk";
 import { garminAvailable } from "./garmin/service";
+import { purgeLeftovers } from "./remove-integration";
 import { recordSync, type SyncFailure } from "./sync-status";
 import { WithingsClient } from "./withings/sdk";
 
@@ -32,6 +33,25 @@ function setUp(vendor: "withings" | "garmin") {
 		: Boolean(Bun.env.WITHINGS_CLIENT_ID && Bun.env.WITHINGS_CLIENT_SECRET);
 }
 
+const DISCONNECTED: SyncFailure = {
+	code: "unexpected",
+	detail: "The integration was disconnected",
+};
+
+/** The integration as it is now, or undefined once removed. */
+async function currentRow({ id, userId }: Integration) {
+	const [row] = await db
+		.select()
+		.from(schema.integrations)
+		.where(
+			and(
+				eq(schema.integrations.id, id),
+				eq(schema.integrations.userId, userId),
+			),
+		);
+	return row;
+}
+
 /**
  * One integration's sync since `from`. Garmin's activities are keyed and
  * range-resolved independently of the observation import, so a failure there
@@ -39,6 +59,9 @@ function setUp(vendor: "withings" | "garmin") {
  * re-imports that whole window rather than resuming from the newest stored
  * activity, which is how a backfill after a schema change is driven. `to`
  * ends the window (default: now), for importing a month at a time.
+ *
+ * Callers may hold a row read a while ago, so it is read again here, and an
+ * integration removed while syncing gets what was just written taken away.
  */
 export async function syncIntegration(
 	integration: Integration,
@@ -54,7 +77,28 @@ export async function syncIntegration(
 		return {
 			failure: { code: "not_set_up", detail: `${vendor} is not set up` },
 		};
-	if (vendor === "withings") {
+	const row = await currentRow(integration);
+	if (!row) return { failure: DISCONNECTED };
+
+	const outcome = await syncVendor(row, from, startDate, to).then(
+		(result) => ({ result }),
+		(error: unknown) => ({ error }),
+	);
+	if (!(await currentRow(row))) {
+		await purgeLeftovers(row);
+		return { failure: DISCONNECTED };
+	}
+	if ("error" in outcome) throw outcome.error;
+	return outcome.result;
+}
+
+async function syncVendor(
+	integration: Integration,
+	from: Date,
+	startDate?: string,
+	to?: Date,
+): Promise<SyncResult> {
+	if (integration.vendor === "withings") {
 		const data = await new WithingsClient().syncMeasurements(
 			integration,
 			from,

@@ -35,9 +35,14 @@ Restart the container. Members can now connect Withings from the app.
 ## How it works
 
 - Connecting sends the member to Withings to sign in and allow access (scope `user.metrics`), then back to the callback URL.
-- The callback needs no Tillia session: the OAuth `state` is signed with `ENCRYPTION_KEY` and names the member who started the connection. It is valid for 10 minutes, to leave time for Withings' own two-factor step.
+- The callback needs the member's own Tillia session, in the same browser that started the connection. The OAuth `state` is signed with `ENCRYPTION_KEY`, names that member and is valid for 10 minutes, to leave time for Withings' own two-factor step. Without the session check, a link one person started could save another person's Withings account under their name.
+- With `WITHINGS_REDIRECT_URI` on another host, the browser arrives there without the session cookie. That host passes it on to `<ORIGIN>/api/withings/callback`, so it must reach the same Tillia.
 - Withings' tokens are stored encrypted (AES-256-GCM) and refreshed as needed. They are never returned by the API.
 - Measurements sync with the other integrations: see [Sync](/sync).
+
+## Reconnect
+
+To sign in to Withings again, press **Reconnect** in Settings → Integrations → Withings. Everything already brought in stays, and an import fills the gap. Use the same Withings account: a different one is refused and nothing changes. To switch accounts, remove Withings first.
 
 ## Import history
 

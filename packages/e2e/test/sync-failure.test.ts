@@ -15,7 +15,7 @@ const OWNER = { email: "owner@example.com", password: "correct horse battery" };
 let dir: string;
 let origin: string;
 let server: Bun.Subprocess | undefined;
-let failFile: string;
+let control: string;
 let serverLog: string;
 
 async function freePort() {
@@ -28,7 +28,7 @@ async function freePort() {
 beforeAll(async () => {
 	dir = await mkdtemp(join(tmpdir(), "tillia-e2e-"));
 	origin = `http://127.0.0.1:${await freePort()}`;
-	failFile = join(dir, "fail-garmin");
+	control = join(dir, "fake-garmin-control.json");
 	serverLog = join(dir, "server.log");
 
 	const python = Bun.which("python3");
@@ -38,7 +38,7 @@ beforeAll(async () => {
 	const shim = join(bin, "python3");
 	await writeFile(
 		shim,
-		`#!/bin/sh\nexport PYTHONPATH='${join(import.meta.dir, "../garmin-fake")}'\nexport FAKE_GARMIN_FAIL='${failFile}'\nexec '${python}' "$@"\n`,
+		`#!/bin/sh\nexport PYTHONPATH='${join(import.meta.dir, "../garmin-fake")}'\nexport FAKE_GARMIN_CONTROL='${control}'\nexec '${python}' "$@"\n`,
 	);
 	await chmod(shim, 0o755);
 
@@ -131,13 +131,13 @@ test("each way Garmin fails is told apart, and a good sync clears it", async () 
 	};
 
 	for (const [mode, kind] of [
-		["rate", "temporary"],
+		["rate_limit", "temporary"],
 		["auth", "reconnect"],
 		["get_all_day_stress", "temporary"],
 	] as const) {
-		await writeFile(failFile, mode);
+		await writeFile(control, JSON.stringify({ fail: mode }));
 		expect(await syncNow()).toEqual(["failing", kind]);
 	}
-	await rm(failFile);
+	await rm(control);
 	expect(await syncNow()).toEqual(["ok", null]);
 });

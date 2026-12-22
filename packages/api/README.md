@@ -38,7 +38,7 @@ the docs: `sites/docs`, starting with `configuration.mdx`.
 | MCP clients, signing in | `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `POST /oauth/register`, `/oauth/authorize` → the web app's `/consent`, `POST /oauth/token` | none, then the person's session on `/consent` |
 | local mode's owner | `/api/members` (list, `POST /invites`, `DELETE /invites/:id`, `DELETE /:id`) | the session cookie, owner only |
 | scripts | `POST /api/cron/withings`, `/api/cron/garmin`, `/api/import/whoop` | `Bearer <personal key>`: that member's own integrations |
-| Withings | `GET /api/withings/callback` | none (OAuth redirect; the `state` is signed) |
+| Withings, sending the browser back | `GET /api/withings/callback` | the signed `state` and the session cookie of the same member |
 | this server, calling out for sync alerts | `POST` to the root of `TILLIA_NTFY_URL` | none; the member's topic is in the JSON body |
 
 Each member sees only their own data: every query is scoped to the caller,
@@ -74,6 +74,14 @@ Behaviour that the docs describe from the outside, and where it lives:
   `hc<AppType>` client (`apiAs` in `src/app.ts`), so they get the same scoping
   and validation as the web app; the daily metrics, cycle and flags tools query
   by `user.id`. Each tool declares annotations and an `outputSchema`.
+- **Connections** (`src/lib/remove-integration.ts`): removing an integration
+  (or a member) deletes what it brought in, its import jobs and its saved
+  Garmin session; a sync running at the time cleans up after itself, and boot
+  drops Garmin sessions no integration owns. Connecting again keeps the row
+  and data and imports only what is missing (`enqueueCatchUp`).
+- **Withings callback** (`src/routes/withings.ts`): when
+  `WITHINGS_REDIRECT_URI` is on another host, it redirects to `ORIGIN` first,
+  where the session cookie is.
 - **Scheduler** (`src/lib/scheduler.ts`, `src/lib/sync.ts`): one run at a time;
   a run still going when the next is due is skipped.
 - **Sync status and alerts** (`src/lib/sync-status.ts`, `src/lib/ntfy.ts`):

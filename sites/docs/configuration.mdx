@@ -42,7 +42,7 @@ Set the variables of **one** mode. Setting variables of both modes, or of neithe
 | `TILLIA_NTFY_URL` | | The ntfy server that sync alerts are sent through, as a bare `http` or `https` origin: `https://ntfy.example.com`. Unset, notifications are off. See [Notifications](/notifications). |
 | `WITHINGS_CLIENT_ID` | | Your Withings app's client ID. Without it and the secret, Withings can't be connected. See [Withings](/integrations/withings). |
 | `WITHINGS_CLIENT_SECRET` | | Your Withings app's secret. |
-| `WITHINGS_REDIRECT_URI` | `<ORIGIN>/api/withings/callback` | Exactly as registered with Withings. Set it only when the registered URL differs. |
+| `WITHINGS_REDIRECT_URI` | `<ORIGIN>/api/withings/callback` | Exactly as registered with Withings. Set it only when the registered URL differs. Another host must reach the same Tillia as `ORIGIN`: see [Withings](/integrations/withings#how-it-works). |
 | `WITHINGS_API_URL` | `https://wbsapi.withings.net` | Withings' API. Set it only to point Tillia at a stand-in, for tests. |
 | `TILLIA_GARMIN` | | `off` disables Garmin entirely: the Garmin service isn't started. See [Garmin](/integrations/garmin). |
 | `GARMIN_API_URL` | | The URL of a Garmin service you run separately. When set, Tillia doesn't start its own. |

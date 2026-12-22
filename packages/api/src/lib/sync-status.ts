@@ -37,7 +37,7 @@ export function syncErrorMessage(
 ) {
 	const name = NAMES[vendor];
 	return {
-		sign_in: `${name} no longer accepts the saved sign-in. Connect it again to resume syncing.`,
+		sign_in: `${name} no longer accepts the saved sign-in. Reconnect it to resume syncing.`,
 		rate_limited: `${name} is limiting requests. Tillia tries again at the next sync.`,
 		unavailable: `${name} couldn't be reached or answered with an error. Tillia tries again at the next sync.`,
 		incomplete: `Some of ${name}'s data couldn't be fetched. Tillia tries again at the next sync.`,
@@ -96,6 +96,18 @@ export const ALERT_AFTER_HOURS = 24;
 export const alertDue = (failingSince: Date | null, now = new Date()) =>
 	failingSince !== null &&
 	now.getTime() - failingSince.getTime() >= ALERT_AFTER_HOURS * 3_600_000;
+
+/**
+ * Set along with the new sign-in on a reconnect: what was recorded is about
+ * the old one. Left in place, the member would be told to reconnect until
+ * the next run, right after doing it.
+ */
+export const NOT_TRIED_YET = {
+	lastSyncAttemptAt: null,
+	syncError: null,
+	syncFailingSince: null,
+	syncAlertedAt: null,
+} as const satisfies Partial<Integration>;
 
 type Synced = Pick<Integration, "id" | "userId" | "vendor">;
 

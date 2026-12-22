@@ -42,6 +42,10 @@ function failureOf(
 	};
 }
 
+/** The reason only: an error object can carry the request it came from. */
+const logFailure = (action: string, { detail }: SyncFailure) =>
+	console.log(`Withings ${action} failed: ${detail}`);
+
 export class WithingsClient {
 	private readonly baseUrl = withingsApiUrl;
 	private readonly clientId: string;
@@ -58,64 +62,47 @@ export class WithingsClient {
 		this.clientSecret = Bun.env.WITHINGS_CLIENT_SECRET;
 	}
 
-	async getAuthorizationCode(code: string) {
-		const searchParams = new URLSearchParams();
-
-		searchParams.append("action", "requesttoken");
-		searchParams.append("grant_type", "authorization_code");
-		searchParams.append("client_id", this.clientId);
-		searchParams.append("client_secret", this.clientSecret);
-		searchParams.append("code", code);
-		searchParams.append("redirect_uri", withingsRedirectUri);
-
+	/**
+	 * Withings' token endpoint. Everything goes in the form body: a URL ends
+	 * up in logs (theirs, a proxy's, and in a failed fetch's error).
+	 */
+	private async requestToken(action: string, params: Record<string, string>) {
 		const { data, error } = await fetcher(
-			`${this.baseUrl}/v2/oauth2?${searchParams.toString()}`,
+			`${this.baseUrl}/v2/oauth2`,
 			z.union([oauthSchema, errorSchema]),
+			{
+				method: "POST",
+				body: new URLSearchParams({
+					action: "requesttoken",
+					client_id: this.clientId,
+					client_secret: this.clientSecret,
+					...params,
+				}),
+			},
 		);
 
 		if (error || data.status === "error") {
-			console.log(error);
-
-			return {
-				success: false,
-				data: null,
-			} as const;
+			const failure = failureOf("oauth2", error, data);
+			logFailure(action, failure);
+			return { success: false, data: null, failure } as const;
 		}
 
-		return {
-			success: true,
-			data: data.body,
-		} as const;
+		return { success: true, data: data.body } as const;
 	}
 
-	async refreshAccessToken(refreshToken: string) {
-		const searchParams = new URLSearchParams();
+	getAuthorizationCode(code: string) {
+		return this.requestToken("code exchange", {
+			grant_type: "authorization_code",
+			code,
+			redirect_uri: withingsRedirectUri,
+		});
+	}
 
-		searchParams.append("action", "requesttoken");
-		searchParams.append("grant_type", "refresh_token");
-		searchParams.append("client_id", this.clientId);
-		searchParams.append("client_secret", this.clientSecret);
-		searchParams.append("refresh_token", refreshToken);
-
-		const { data, error } = await fetcher(
-			`${this.baseUrl}/v2/oauth2?${searchParams.toString()}`,
-			z.union([oauthSchema, errorSchema]),
-		);
-
-		if (error || data.status === "error") {
-			console.log(error);
-
-			return {
-				success: false,
-				data: null,
-				failure: failureOf("oauth2", error, data),
-			} as const;
-		}
-
-		return {
-			success: true,
-			data: data.body,
-		} as const;
+	refreshAccessToken(refreshToken: string) {
+		return this.requestToken("token refresh", {
+			grant_type: "refresh_token",
+			refresh_token: refreshToken,
+		});
 	}
 
 	/**
@@ -149,12 +136,13 @@ export class WithingsClient {
 			);
 
 			if (error || data.status === "error") {
-				console.log(error);
+				const failure = failureOf("measure", error, data);
+				logFailure("measurement fetch", failure);
 
 				return {
 					success: false,
 					data: null,
-					failure: failureOf("measure", error, data),
+					failure,
 				} as const;
 			}
 
@@ -200,10 +188,12 @@ export class WithingsClient {
 				scope: accessTokenData.scope,
 				expiresAt: new Date(Date.now() + accessTokenData.expires_in * 1000),
 			})
+			// Only over the token this sync used: a reconnect meanwhile wins.
 			.where(
 				and(
-					eq(schema.integrations.vendor, "withings"),
+					eq(schema.integrations.id, integration.id),
 					eq(schema.integrations.userId, integration.userId),
+					eq(schema.integrations.refreshToken, integration.refreshToken),
 				),
 			);
 
@@ -303,6 +293,7 @@ export class WithingsClient {
 					],
 					set: {
 						value: sql`excluded.value`,
+						integrationId: sql`excluded.integration_id`,
 					},
 				})
 				.returning();

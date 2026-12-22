@@ -11,7 +11,7 @@
  * dev server directly; a packages/api/.env.local can't override it, but one
  * that sets TILLIA_OIDC_* would clash with local sign-in.
  *
- * Syncs fail while .dev/fail-garmin (a mode, garmin-fake) or
+ * Syncs fail while .dev/fake-garmin-control.json says so (garmin-fake) or
  * .dev/fail-withings (a status, such as 401 or 601) exists. Notifications go
  * to a fake ntfy, which appends them to .dev/ntfy.log.
  */
@@ -49,7 +49,7 @@ if (!python) throw new Error("python3 is needed for the Garmin service");
 const shim = join(DIR, "bin", "python3");
 await writeFile(
 	shim,
-	`#!/bin/sh\nexport PYTHONPATH='${join(import.meta.dir, "garmin-fake")}'\nexport FAKE_GARMIN_LOG='${join(DIR, "fake-garmin.log")}'\nexport FAKE_GARMIN_FAIL='${join(DIR, "fail-garmin")}'\nexec '${python}' "$@"\n`,
+	`#!/bin/sh\nexport PYTHONPATH='${join(import.meta.dir, "garmin-fake")}'\nexport FAKE_GARMIN_LOG='${join(DIR, "fake-garmin.log")}'\nexport FAKE_GARMIN_CONTROL='${join(DIR, "fake-garmin-control.json")}'\nexec '${python}' "$@"\n`,
 );
 await chmod(shim, 0o755);
 
@@ -160,7 +160,8 @@ async function seed() {
 		.digest("base64url");
 	const callback = await fetch(
 		`${API}/api/withings/callback?code=fake-code&state=${initiated}:${signature}`,
-		{ redirect: "manual" },
+		// Only the member who started a connection may finish it.
+		{ headers: { cookie }, redirect: "manual" },
 	);
 	console.log(`seed: withings callback ${callback.status}`);
 }
