@@ -11,12 +11,10 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import { WITHINGS_RETURN_KEY } from "@/lib/onboarding";
+import { withingsErrorMessage, withingsResult } from "@/lib/withings";
 
 export const Route = createFileRoute("/withings/callback")({
-	validateSearch: (search: Record<string, unknown>) => ({
-		success: search.success === "true",
-		error: typeof search.error === "string" ? search.error : undefined,
-	}),
+	validateSearch: withingsResult,
 	component: RouteComponent,
 });
 
@@ -50,9 +48,7 @@ function RouteComponent() {
 					<CardDescription>
 						{success
 							? "Your Withings account has been linked successfully."
-							: error
-								? `Something went wrong (${error}). Please try again.`
-								: "Something went wrong. Please try again."}
+							: withingsErrorMessage(error)}
 					</CardDescription>
 				</CardHeader>
 				<CardContent />

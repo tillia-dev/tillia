@@ -12,7 +12,7 @@ Tillia reads sleep, resting heart rate, HRV, stress and body battery, and activi
 ## How it works
 
 - A small Python service (`packages/garmin`) talks to Garmin Connect. The image includes it, and the server runs it as a child process on `127.0.0.1` inside the container, on a free port, with a new admin key at each start. Its log lines appear in the server's log, prefixed `garmin:`. If it dies it is restarted, after 1 second and then up to a minute between attempts.
-- A member connects by entering their Garmin email and password in Tillia. They are stored encrypted (AES-256-GCM) in the database, never returned by the API, and used to sign in again when Garmin's session expires.
+- A member connects by entering their Garmin email and password in Tillia. They are stored encrypted (AES-256-GCM) in the database, never returned by the API, and used to sign in again when Garmin's session expires. A temporary Garmin error, such as a rate limit or a network failure, keeps the saved session.
 - The service keeps one Garmin session per member's account, in `garmin/` beside the database: `/data/garmin` in the image.
 - Two-factor authentication on the Garmin account isn't supported: the service has no way to ask for the code.
 
@@ -29,6 +29,16 @@ What to expect:
 - A long history takes a while, as it is one Garmin request after another. You can leave the page: it carries on, and one a restart interrupted picks up from the month it had reached.
 - The Garmin service handles one request at a time, so the import takes its turn with the periodic sync, month by month, and syncs never run at the same time.
 - If Garmin fails, the import stops with its error in Settings → Integrations → Garmin; press **Import history** to run it again.
+
+## Reconnect
+
+To sign in again, for example after changing your Garmin password, press **Reconnect** in Settings → Integrations → Garmin and enter your email and password. Everything already brought in stays, and an import fills the gap. If Garmin refuses the sign-in or can't be reached, nothing changes.
+
+Reconnect with the same Garmin account. To switch to another account, remove Garmin first.
+
+## Remove
+
+**Remove Garmin** deletes what Garmin brought in: readings, sleep, activities with their routes, and the import history. It also deletes the stored email and password and the saved Garmin session.
 
 ## Disable Garmin
 
@@ -65,6 +75,8 @@ GARMIN_ADMIN_KEY=... GARMINTOKENS=/srv/garmin python main.py
 ```
 
 Keep it on a private network: it holds live Garmin sessions, and the admin key is its only protection.
+
+When a member removes Garmin, Tillia calls this service to delete their session. If it can't be reached, the removal still goes through, and the server log names the account folder to delete by hand, under `accounts/` in `GARMINTOKENS`, with the `.old` folder and `.email` file of the same name if present.
 
 ## When it breaks
 

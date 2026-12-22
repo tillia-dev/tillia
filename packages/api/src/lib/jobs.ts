@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import * as schema from "../db/schema";
 import { oneAtATime, syncIntegration } from "./sync";
@@ -34,6 +34,51 @@ export async function enqueueImport(
 }
 
 type Job = typeof schema.jobs.$inferSelect;
+
+/**
+ * After a reconnect: imports what is missing. From the newest reading when
+ * the last import finished; the whole walk again (with its floor) when it
+ * failed or there was none. A `startDate` given wins, and an import already
+ * queued or running is left to it.
+ */
+export async function enqueueCatchUp(
+	integration: Pick<
+		typeof schema.integrations.$inferSelect,
+		"id" | "userId" | "vendor"
+	>,
+	startDate?: string,
+) {
+	const [latest] = await db
+		.select()
+		.from(schema.jobs)
+		.where(
+			and(
+				eq(schema.jobs.userId, integration.userId),
+				eq(schema.jobs.integrationId, integration.id),
+				eq(schema.jobs.kind, "import"),
+			),
+		)
+		.orderBy(desc(schema.jobs.createdAt), desc(sql`rowid`))
+		.limit(1);
+	if (latest?.status === "queued" || latest?.status === "running") return;
+
+	let floor = latest?.startDate ?? null;
+	if (latest?.status === "done") {
+		const [newest] = await db
+			.select({ observedAt: schema.observations.observedAt })
+			.from(schema.observations)
+			.where(
+				and(
+					eq(schema.observations.userId, integration.userId),
+					eq(schema.observations.source, integration.vendor),
+				),
+			)
+			.orderBy(desc(schema.observations.observedAt))
+			.limit(1);
+		floor = newest ? dayjs(newest.observedAt).format("YYYY-MM-DD") : null;
+	}
+	await enqueueImport(integration, startDate ?? floor);
+}
 
 /**
  * One month of a job's walk back, under the lock the hourly sync takes: the

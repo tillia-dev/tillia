@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "../db";
 import * as schema from "../db/schema";
 import { enqueueImport } from "../lib/jobs";
+import { removeIntegration } from "../lib/remove-integration";
 
 /** A history import as the web app reads it: where it is, not how it runs. */
 const importState = (job: typeof schema.jobs.$inferSelect) => ({
@@ -186,13 +187,26 @@ export default app
 	)
 	.delete(
 		"/:id",
-		describeRoute({ tags: ["Integrations"], summary: "Remove an integration" }),
+		describeRoute({
+			tags: ["Integrations"],
+			summary: "Remove an integration",
+			description:
+				"Removes the caller's integration, by id or vendor name, with everything it brought in (readings, activities, sleep nights, imports) and, for Garmin, its saved session.",
+			responses: {
+				200: { description: "Removed" },
+				404: { description: "No such integration" },
+			},
+		}),
 		async (c) => {
 			const userId = c.var.user.id;
 			const integrationId = c.req.param("id");
 
-			const [deleted] = await db
-				.delete(schema.integrations)
+			const [integration] = await db
+				.select({
+					id: schema.integrations.id,
+					vendor: schema.integrations.vendor,
+				})
+				.from(schema.integrations)
 				.where(
 					and(
 						eq(schema.integrations.userId, userId),
@@ -203,12 +217,9 @@ export default app
 						),
 					),
 				)
-				.returning({
-					id: schema.integrations.id,
-					vendor: schema.integrations.vendor,
-				});
+				.limit(1);
 
-			if (!deleted) {
+			if (!integration) {
 				return c.json(
 					{
 						success: false,
@@ -217,32 +228,11 @@ export default app
 				);
 			}
 
-			// Delete observations by integrationId OR by source matching the vendor
-			await db
-				.delete(schema.observations)
-				.where(
-					and(
-						eq(schema.observations.userId, userId),
-						or(
-							eq(schema.observations.integrationId, integrationId),
-							eq(schema.observations.source, deleted.vendor),
-						),
-					),
-				);
-
-			// Its nights too: a WHOOP import's are nothing but what it stored.
-			await db
-				.delete(schema.sleepNights)
-				.where(
-					and(
-						eq(schema.sleepNights.userId, userId),
-						eq(schema.sleepNights.integrationId, deleted.id),
-					),
-				);
+			await removeIntegration({ ...integration, userId });
 
 			return c.json({
 				success: true,
-				deleted,
+				deleted: integration,
 			});
 		},
 	);

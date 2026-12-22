@@ -572,19 +572,23 @@
 				],
 				"responses": {
 					"200": {
-						"description": "OK"
+						"description": "Removed"
 					},
 					"401": {
 						"description": "No credential, or not a valid one"
 					},
 					"403": {
 						"description": "Not allowed (Origin, or not the owner)"
+					},
+					"404": {
+						"description": "No such integration"
 					}
 				},
 				"tags": [
 					"Integrations"
 				],
 				"summary": "Remove an integration",
+				"description": "Removes the caller's integration, by id or vendor name, with everything it brought in (readings, activities, sleep nights, imports) and, for Garmin, its saved session.",
 				"parameters": [
 					{
 						"schema": {
@@ -676,9 +680,13 @@
 					"Withings"
 				],
 				"summary": "Withings OAuth callback",
+				"description": "Where Withings sends the browser back. It must hold the session of the member who started the connection. When WITHINGS_REDIRECT_URI is on another host, it first redirects to this one.",
 				"responses": {
 					"200": {
-						"description": "Successful response"
+						"description": "OK"
+					},
+					"302": {
+						"description": "To the app's result page, with success or an error code (invalid_request, access_denied, invalid_state, wrong_member, other_account, internal_error)"
 					}
 				}
 			}
@@ -689,7 +697,8 @@
 				"tags": [
 					"Withings"
 				],
-				"summary": "Connect Withings",
+				"summary": "Connect or reconnect Withings",
+				"description": "The Withings authorization URL to open. When already connected, finishing it replaces the tokens and keeps the data; it must be the same Withings account.",
 				"responses": {
 					"200": {
 						"description": "OK"
@@ -730,7 +739,10 @@
 				],
 				"responses": {
 					"200": {
-						"description": "OK"
+						"description": "Reconnected"
+					},
+					"201": {
+						"description": "Connected"
 					},
 					"400": {
 						"description": "Validation Error",
@@ -765,12 +777,22 @@
 					},
 					"403": {
 						"description": "Not allowed (Origin, or not the owner)"
+					},
+					"422": {
+						"description": "Garmin refused the sign-in; nothing changed"
+					},
+					"502": {
+						"description": "Garmin couldn't be reached or is limiting sign-ins; nothing changed"
+					},
+					"503": {
+						"description": "Garmin is not available on this server"
 					}
 				},
 				"tags": [
 					"Garmin"
 				],
-				"summary": "Connect Garmin",
+				"summary": "Connect or reconnect Garmin",
+				"description": "Signs in to Garmin with these credentials and queues the history import. When already connected it is a reconnect: the new credentials replace the old ones, the data is kept and only what is missing is imported (from `startDate`, when given).",
 				"requestBody": {
 					"required": true,
 					"content": {
@@ -863,7 +885,8 @@
 				"tags": [
 					"Garmin"
 				],
-				"summary": "Disconnect Garmin"
+				"summary": "Disconnect Garmin",
+				"description": "Removes the caller's Garmin integration with everything it brought in and its saved session."
 			}
 		},
 		"/api/import/whoop": {
