@@ -37,8 +37,9 @@ the user, before starting a second.
 - **Garmin** (fake `garminconnect` in `packages/e2e/garmin-fake`, put in front
   of the real `packages/garmin/main.py` through a `python3` shim): daily
   sleep, heart rate, HRV, stress, body battery, SpO2, respiration and
-  summaries from 2023-03-01 to today, about 3 activities a week. Any email
-  and password connect. Every call main.py makes is logged to
+  summaries from 2023-03-01 to today, about 5 activities a week
+  (runs, strength, rides, swims, hikes and one type Tillia doesn't know). Any
+  email and password connect. Every call main.py makes is logged to
   `packages/e2e/.dev/fake-garmin.log`.
 - **Withings** (`packages/e2e/withings-fake.ts`): weighings on the 1st,
   10th and 20th of each month from 2024-01, served in pages of 2 so paging

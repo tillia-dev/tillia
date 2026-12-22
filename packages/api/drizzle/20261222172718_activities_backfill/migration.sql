@@ -1,0 +1,1 @@
+ALTER TABLE `integrations` ADD `activities_backfilled_at` integer;

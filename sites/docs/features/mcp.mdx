@@ -35,9 +35,9 @@ Tillia serves MCP protocol `2026-07-28` (stateless: no handshake, the version tr
 | `get_profile` | The member's name, sex and birth date. | read |
 | `get_daily_metrics` | One row per day from one source: `withings` (body measurements), `garmin` (sleep, resting heart rate, HRV, stress, Body Battery, steps) or `whoop` (recovery, strain, skin temperature, sleep). A type the source doesn't have is an error that lists the ones it does. | read |
 | `get_sleep_night` | One night's sleep: score, stages and totals, with the nights either side. | read |
-| `list_activities` | Garmin activities, newest first, paged. | read |
+| `list_activities` | Garmin activities of every sport, newest first, paged. `kind` narrows them to `running`, `trail_running`, `cycling`, `swimming`, `walking` (hikes included), `strength` or `other` (any other sport; `typeKey` has Garmin's name for it). | read |
 | `get_activity` | One activity, without its GPS route and series. | read |
-| `summarize_activities` | Monthly totals per sport. | read |
+| `summarize_activities` | Monthly minutes per sport, and total distance. | read |
 | `get_cycle_overview` | Logged days, past cycles, ovulation and predictions. | read |
 | `log_cycle_day` | Log a cycle day: waking temperature (°C), flow, cervical mucus, LH test, notes. Only the fields given change. | write |
 | `delete_cycle_day` | Remove everything logged for a day. | delete |

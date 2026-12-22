@@ -298,12 +298,20 @@ export function createServer({ user, api }: Caller) {
 		{
 			title: "List activities",
 			description:
-				"Garmin activities (runs, rides, strength) newest first, with distance, duration and summary metrics (pace, heart rate, training effect). Paged: pass nextCursor for more.",
+				"Garmin activities of every sport, newest first, with distance, duration and summary metrics (pace, heart rate, training effect). `other` is any sport without a kind of its own, with `typeKey` holding Garmin's name for it. Paged: pass nextCursor for more.",
 			inputSchema: z.object({
 				startDate: ymd.optional(),
 				endDate: ymd.optional(),
 				kind: z
-					.enum(["running", "trail_running", "cycling", "swimming", "strength"])
+					.enum([
+						"running",
+						"trail_running",
+						"cycling",
+						"swimming",
+						"walking",
+						"strength",
+						"other",
+					])
 					.optional(),
 				limit: z.number().int().min(1).max(100).default(20),
 				cursor: cursorInput,
@@ -374,7 +382,7 @@ export function createServer({ user, api }: Caller) {
 		{
 			title: "Summarize activities by month",
 			description:
-				"Monthly activity totals per sport (count, time, distance) over the last months, for training-volume questions without listing every activity.",
+				"Monthly minutes per sport (every Garmin sport; `walking` includes hiking, `other` is any without its own) and total distance over the last months, for training-volume questions without listing every activity.",
 			inputSchema: z.object({
 				months: z.number().int().min(1).max(24).default(6),
 			}),

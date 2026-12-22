@@ -6,16 +6,26 @@ import { addDays, analyse } from "./cycle";
 import { cycleFeatures, listDays } from "./cycle-store";
 import { loadFeatures } from "./features-store";
 import { detectFlags, type Flag, type LoadDay } from "./flags";
+import { kindOf } from "./garmin/constants";
+import type { ActivityKind } from "./garmin/types";
 
 /** Nights the flags look at: a run and the 5 HRV nights fit well inside. */
 const NIGHTS = 14;
 const LOAD_DAYS = 28;
+/** The sports whose minutes can stand in for a missing training load. */
+const MINUTES_STAND_IN = new Set<ActivityKind>([
+	"running",
+	"trail_running",
+	"strength_training",
+]);
 
 /**
  * One member's training load per day over the last 28 days: Garmin's own
  * activity training load (EPOC-based, so it counts intensity as well as
- * time), or the duration in minutes when a session has none (a manual entry).
- * The day is the activity's local start (stored as local wall time).
+ * time). A run or strength session without one (a manual entry) counts its
+ * duration in minutes; any other sport without one counts nothing, or five
+ * hours of golf or an easy hike would read as a very hard week. The day is
+ * the activity's local start (stored as local wall time).
  */
 export async function loadTraining(
 	userId: string,
@@ -26,6 +36,7 @@ export async function loadTraining(
 		.select({
 			start: t.startTimeLocal,
 			durationS: t.durationS,
+			typeKey: t.typeKey,
 			metrics: t.metrics,
 		})
 		.from(t)
@@ -41,7 +52,9 @@ export async function loadTraining(
 		);
 	return rows.map((r) => ({
 		date: r.start.toISOString().slice(0, 10),
-		load: r.metrics?.activityTrainingLoad ?? (r.durationS ?? 0) / 60,
+		load:
+			r.metrics?.activityTrainingLoad ??
+			(MINUTES_STAND_IN.has(kindOf(r.typeKey)) ? (r.durationS ?? 0) / 60 : 0),
 	}));
 }
 

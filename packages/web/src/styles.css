@@ -27,6 +27,9 @@
 	--color-sport-strength: var(--sport-strength);
 	--color-sport-cycling: var(--sport-cycling);
 	--color-sport-swimming: var(--sport-swimming);
+	--color-sport-walking: var(--sport-walking);
+	--color-sport-other: var(--sport-other);
+	--color-fatigue: var(--fatigue);
 }
 
 /* Tillia's own colours on top of the base theme: its green accent, the
@@ -48,7 +51,9 @@
      indistinguishable when stacked.
 
      Kept to the cool side, green through teal and blue to purple, so they
-     sit with the accent as one family. Close hues are told apart by
+     sit with the accent as one family; walking is the one warm hue, because
+     the cool side has no room left for a sixth that stays distinct, and
+     other is a neutral grey. Close hues are told apart by
      lightness too: blue and purple merge without red vision, so strength
      is a dark plum against running's mid blue. Checked as a set against
      the card surface: every pair stays separated under deuteranopia,
@@ -59,6 +64,10 @@
 	--sport-cycling: #6c69c8;
 	--sport-swimming: #2f8f96;
 	--sport-strength: #5e2f7a;
+	--sport-walking: #a8501f;
+	--sport-other: #7d8580;
+	/* The fatigue line on the fitness chart. */
+	--fatigue: #c2557f;
 	/* Sleep stages in tillia's own hues: depth is the purple ramp (light is a
      lavender, deep an indigo), REM a teal against it, awake a quiet sand.
      Their heights in the chart carry the order too. */
@@ -82,6 +91,9 @@
 	--sport-cycling: #8f8cec;
 	--sport-swimming: #4fb3b8;
 	--sport-strength: #c39ae0;
+	--sport-walking: #c9743c;
+	--sport-other: #8b938e;
+	--fatigue: #d9668f;
 	--sleep-deep: oklch(0.5 0.17 285);
 	--sleep-light: oklch(0.72 0.1 292);
 	--sleep-rem: oklch(0.74 0.12 190);

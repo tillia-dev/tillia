@@ -14,6 +14,7 @@ export type DocsPage =
 	| "integrations/withings"
 	| "integrations/garmin"
 	| "integrations/whoop"
+	| "features/fitness"
 	| "features/documents"
 	| "features/mcp"
 	| "notifications"

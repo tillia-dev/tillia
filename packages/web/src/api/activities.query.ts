@@ -146,6 +146,21 @@ export type ActivitySummary = InferResponseType<
 	200
 >;
 
+/** Fitness, fatigue and form up to `today`, the member's local date. */
+export function fitnessOptions(today: string) {
+	return queryOptions({
+		queryKey: ["activities", "fitness", today],
+		queryFn: async () => {
+			const res = await client.api.activities.fitness.$get({
+				query: { today },
+			});
+			if (!res.ok) throw new Error(`/api/activities/fitness: ${res.status}`);
+			return res.json();
+		},
+		staleTime: 30 * 1000,
+	});
+}
+
 /** `kinds` narrows every total to those sports; all when absent. */
 export function summaryOptions(range: SummaryRange, kinds?: ActivityKind[]) {
 	return queryOptions({

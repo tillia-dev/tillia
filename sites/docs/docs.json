@@ -44,7 +44,12 @@
 					},
 					{
 						"group": "Features",
-						"pages": ["features/cycle", "features/documents", "features/mcp"]
+						"pages": [
+							"features/fitness",
+							"features/cycle",
+							"features/documents",
+							"features/mcp"
+						]
 					},
 					{
 						"group": "Running it",

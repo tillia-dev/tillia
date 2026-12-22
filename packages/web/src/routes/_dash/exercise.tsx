@@ -1,15 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-	Bike,
-	ChevronDown,
-	Dumbbell,
-	Heart,
-	type LucideIcon,
-	Mountain,
-	Waves,
-	X,
-} from "lucide-react";
+import { ChevronDown, Heart, X } from "lucide-react";
 import { Fragment, type ReactNode, useState } from "react";
 import { Bar, BarChart, type BarShapeProps, Rectangle, XAxis } from "recharts";
 import {
@@ -22,6 +13,7 @@ import {
 	useActivities,
 } from "@/api/activities.query";
 import { PersonRunning } from "@/components/area-icons";
+import { FitnessChart } from "@/components/fitness-chart";
 import { DeltaPill } from "@/components/metric-card";
 import { NoData } from "@/components/no-data";
 import { Button } from "@/components/ui/button";
@@ -35,13 +27,18 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-	formatDistance,
 	formatDuration,
-	formatPace,
 	formatShortDate,
 	formatStartTime,
 	monthGroupLabel,
 } from "@/lib/activity";
+import {
+	formatSportDistance,
+	formatSportSpeed,
+	SPORT_ORDER,
+	SPORTS,
+	sportName,
+} from "@/lib/sports";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_dash/exercise")({
@@ -58,41 +55,6 @@ const RANGES: { range: SummaryRange; short: string; long: string }[] = [
 
 /** The cards' corner (rounded-2xl), so a bar's cap matches the tiles around it. */
 const CARD_RADIUS = 16;
-
-/** Each sport's name, hue and icon: the filter, the rows and a one-sport chart. */
-const SPORTS: Record<
-	ActivityKind,
-	{ label: string; color: string; icon: LucideIcon }
-> = {
-	running: {
-		label: "Running",
-		color: "var(--color-sport-running)",
-		icon: PersonRunning,
-	},
-	trail_running: {
-		label: "Trail running",
-		color: "var(--color-sport-trail)",
-		icon: Mountain,
-	},
-	cycling: {
-		label: "Cycling",
-		color: "var(--color-sport-cycling)",
-		icon: Bike,
-	},
-	swimming: {
-		label: "Swimming",
-		color: "var(--color-sport-swimming)",
-		icon: Waves,
-	},
-	strength_training: {
-		label: "Strength",
-		color: "var(--color-sport-strength)",
-		icon: Dumbbell,
-	},
-};
-
-/** The filter's order, whatever order the API lists them in. */
-const SPORT_ORDER = Object.keys(SPORTS) as ActivityKind[];
 
 /** 680 -> "11h 20m"; under an hour, "45m". */
 function formatMinutes(minutes: number) {
@@ -127,7 +89,16 @@ const METRICS: Metric[] = [
 	{
 		key: "km",
 		label: "Distance",
-		sports: ["running", "trail_running", "cycling", "swimming"],
+		// Walks and "other" count too: totals treat a missing distance as zero,
+		// and without them one yoga session would remove a runner's Distance.
+		sports: [
+			"running",
+			"trail_running",
+			"cycling",
+			"swimming",
+			"walking",
+			"other",
+		],
 		// A pool's distance is told in metres.
 		format: (n, swimOnly) =>
 			swimOnly
@@ -137,7 +108,7 @@ const METRICS: Metric[] = [
 	{
 		key: "elevationM",
 		label: "Elevation gain",
-		sports: ["running", "trail_running", "cycling"],
+		sports: ["running", "trail_running", "cycling", "walking", "other"],
 		format: (n) => `${Math.round(n).toLocaleString()} m`,
 	},
 	{
@@ -571,17 +542,6 @@ function RouteThumb({
 	);
 }
 
-/** A ride's speed, "28.4 km/h". */
-function formatSpeed(metresPerSecond: number) {
-	return `${(metresPerSecond * 3.6).toFixed(1)} km/h`;
-}
-
-/** A swim's pace per 100 m, "1:52 /100m". */
-function formatSwimPace(metresPerSecond: number) {
-	const s = Math.round(100 / metresPerSecond);
-	return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} /100m`;
-}
-
 /** The row's two stats, in each sport's own terms. */
 function rowStats(activity: Activity): [string | null, string | null] {
 	const m = activity.metrics;
@@ -592,14 +552,11 @@ function rowStats(activity: Activity): [string | null, string | null] {
 			m.totalSets === null ? null : `${m.totalSets} sets`,
 			m.totalReps === null ? null : `${m.totalReps} reps`,
 		];
-	if (m?.kind === "cycling")
-		return [d ? formatDistance(d) : null, speed ? formatSpeed(speed) : null];
-	if (m?.kind === "swimming")
-		return [
-			d ? `${Math.round(d).toLocaleString()} m` : null,
-			speed ? formatSwimPace(speed) : null,
-		];
-	return [d ? formatDistance(d) : null, speed ? formatPace(speed) : null];
+	const kind = m?.kind ?? "running";
+	return [
+		d ? formatSportDistance(kind, d) : null,
+		d && speed ? formatSportSpeed(kind, speed) : null,
+	];
 }
 
 function ActivityRow({ activity }: { activity: Activity }) {
@@ -613,6 +570,11 @@ function ActivityRow({ activity }: { activity: Activity }) {
 		metrics && "elevationGainM" in metrics ? metrics.elevationGainM : null;
 	const place =
 		metrics && "locationName" in metrics ? metrics.locationName : null;
+	// These two cover many sports, so the row says which one it was.
+	const typeName =
+		metrics?.kind === "walking" || metrics?.kind === "other"
+			? `${sportName(activity.typeKey)} · `
+			: "";
 
 	return (
 		<Link
@@ -635,6 +597,7 @@ function ActivityRow({ activity }: { activity: Activity }) {
 					{activity.name ?? "Untitled"}
 				</span>
 				<span className="block truncate text-xs text-muted-foreground tabular-nums">
+					{typeName}
 					{formatShortDate(activity.startTimeLocal)} ·{" "}
 					{formatStartTime(activity.startTimeLocal)}
 					{place ? ` · ${place}` : ""}
@@ -823,6 +786,7 @@ function RouteComponent() {
 					setDays(start && end ? { start, end } : undefined)
 				}
 			/>
+			<FitnessChart />
 			<AllActivities
 				filter={{ kinds, startDate: days?.start, endDate: days?.end }}
 				onShowAllDays={() => setDays(undefined)}

@@ -7,7 +7,7 @@ description: How the unofficial Garmin Connect integration works, its risks, and
 This integration is **unofficial**. Garmin offers no public API for personal use, so Tillia signs in to Garmin Connect as the member, with their own email and password, through the community [`garminconnect`](https://github.com/cyberjunky/python-garminconnect) Python library. It isn't affiliated with or endorsed by Garmin, and it can stop working whenever Garmin changes its sign-in or endpoints, until the library catches up.
 </Warning>
 
-Tillia reads sleep, resting heart rate, HRV, stress and body battery, and activities (with GPS routes and series) from Garmin Connect.
+Tillia reads sleep, resting heart rate, HRV, stress and body battery, and activities of every sport (with GPS routes and series) from Garmin Connect.
 
 ## How it works
 
@@ -18,13 +18,23 @@ Tillia reads sleep, resting heart rate, HRV, stress and body battery, and activi
 
 If the Python dependencies can't be loaded, Garmin is unavailable: the app says so, and connecting returns `503`.
 
+## Activities
+
+Every activity type Garmin records is synced. Runs, rides, swims, walks, hikes and strength sessions are shown in their own terms: a pace per kilometre for a run or walk, km/h, power and rpm for a ride, a pace per 100 m for a swim, sets and reps for strength. Any other sport is listed under **Other** with Garmin's own name for it, and shows whatever Garmin recorded.
+
+The Exercise page also turns their training load into a chart of [fitness, fatigue and form](/features/fitness).
+
 ## Import history
 
 Connecting queues an import of the member's Garmin history, and it needs no start date. It starts at the current month, walks back one month at a time and saves each month before the next, then stops after 12 months in a row with nothing. It runs in the background, so connecting doesn't wait for it, and Settings → Integrations → Garmin shows its progress.
 
 To run it again, for example after an upgrade or to fill a gap, press **Import history** in Settings → Integrations → Garmin. A script can queue one too: see [Sync](/sync#from-a-script).
 
-What to expect:
+### Upgrading from a version that synced only runs and strength
+
+Versions up to 0.4.0 read only runs and strength sessions. After upgrading there is nothing to do: the first periodic sync reads each member's whole activity list once and adds the other sports, back to 2010, or to the earliest start date given if every history import had one. Later syncs go back to reading only what's recent. If that one read fails, the next sync tries it again. With the periodic sync off (`TILLIA_SYNC_INTERVAL_MINUTES=0`), press **Import history**, or [sync from a script](/sync#from-a-script).
+
+### What to expect
 
 - A long history takes a while, as it is one Garmin request after another. You can leave the page: it carries on, and one a restart interrupted picks up from the month it had reached.
 - The Garmin service handles one request at a time, so the import takes its turn with the periodic sync, month by month, and syncs never run at the same time.

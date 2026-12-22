@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "29efeafe-cd90-44fb-a49b-2ff66a53f6e4",
+  "id": "72d38051-24cf-49f6-9b67-020f2a979f82",
   "prevIds": [
     "25a0e65e-6779-4f66-8352-e96fdd2ff724"
   ],
@@ -662,47 +662,7 @@
       "autoincrement": false,
       "default": null,
       "generated": null,
-      "name": "last_sync_attempt_at",
-      "entityType": "columns",
-      "table": "integrations"
-    },
-    {
-      "type": "integer",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "last_sync_success_at",
-      "entityType": "columns",
-      "table": "integrations"
-    },
-    {
-      "type": "integer",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "sync_failing_since",
-      "entityType": "columns",
-      "table": "integrations"
-    },
-    {
-      "type": "integer",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "sync_alerted_at",
-      "entityType": "columns",
-      "table": "integrations"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "sync_error",
+      "name": "activities_backfilled_at",
       "entityType": "columns",
       "table": "integrations"
     },
@@ -1613,16 +1573,6 @@
       "default": null,
       "generated": null,
       "name": "onboarded_at",
-      "entityType": "columns",
-      "table": "users"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "ntfy_topic",
       "entityType": "columns",
       "table": "users"
     },
