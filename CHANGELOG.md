@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.0](https://github.com/tillia-dev/tillia/compare/v0.4.0...v0.5.0) (2026-12-22)
+
+
+### Features
+
+* Sync every Garmin sport and chart fitness, fatigue and form ([#15](https://github.com/tillia-dev/tillia/issues/15)) ([bc5ba73](https://github.com/tillia-dev/tillia/commit/bc5ba73d62990c16fd77b7cf60a26917aa3fd43e))
+* Tell members when a sync keeps failing ([#17](https://github.com/tillia-dev/tillia/issues/17)) ([2dddeb4](https://github.com/tillia-dev/tillia/commit/2dddeb4647525d46173649f5b23ff036ac86e995))
+* **web:** Offline banner and a robots.txt that keeps crawlers out ([#13](https://github.com/tillia-dev/tillia/issues/13)) ([498eb31](https://github.com/tillia-dev/tillia/commit/498eb317a8bba5e0ef2caf0c203a19a95f6a4fa3))
+* **web:** Show the version at the foot of the sign-in screen ([#12](https://github.com/tillia-dev/tillia/issues/12)) ([31cba64](https://github.com/tillia-dev/tillia/commit/31cba64fa7d6085d53a9b741b0442de3583ba56f))
+
+
+### Bug Fixes
+
+* Remove, reconnect and recover Garmin and Withings connections ([#16](https://github.com/tillia-dev/tillia/issues/16)) ([6574832](https://github.com/tillia-dev/tillia/commit/6574832ced4cb1e3fb531a605c428e32fb062768))
+
 ## [0.4.0](https://github.com/tillia-dev/tillia/compare/v0.3.0...v0.4.0) (2026-12-21)
 
 
