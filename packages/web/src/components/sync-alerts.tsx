@@ -26,8 +26,8 @@ export function SyncAlerts() {
 		<section className="space-y-2">
 			<h2 className="px-1 text-sm text-muted-foreground">Sync alerts</h2>
 			<p className="px-1 text-sm text-muted-foreground">
-				One message through ntfy when a sync keeps failing (after about 90
-				minutes) and one when it works again. They never contain health data.
+				One message through ntfy when a sync keeps failing (after 24 hours) and
+				one when it works again. They never contain health data.
 			</p>
 			{data ? (
 				data.server ? (

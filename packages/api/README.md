@@ -78,7 +78,7 @@ Behaviour that the docs describe from the outside, and where it lives:
   a run still going when the next is due is skipped.
 - **Sync status and alerts** (`src/lib/sync-status.ts`, `src/lib/ntfy.ts`):
   `syncAndRecord` stores each sync's outcome on the integration (history
-  imports don't). A failure is told once it has lasted `ALERT_AFTER_MINUTES`,
+  imports don't). A failure is told once it has lasted `ALERT_AFTER_HOURS`,
   and the recovery once; a message ntfy didn't take is retried at the next
   sync.
 - **Garmin service** (`src/lib/garmin/service.ts`): spawns `python3

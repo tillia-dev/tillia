@@ -48,6 +48,7 @@ const source = (
 	createdAt: WHEN,
 	lastSyncedAt: WHEN,
 	lastDataAt: WHEN,
+	syncAlert: false,
 	import: null,
 	sync,
 	...over,
@@ -74,10 +75,12 @@ function render(
 	);
 }
 
-describe("the notice above the app", () => {
+describe("the alert on Home", () => {
+	const lasting = { syncAlert: true };
+
 	test("reconnect says data has stopped, because only the member can fix it", () => {
 		const html = render(<SyncNotice />, {
-			integrations: [source(failing("reconnect"))],
+			integrations: [source(failing("reconnect"), lasting)],
 		});
 		expect(html).toContain('role="status"');
 		expect(html).toContain("Garmin needs reconnecting");
@@ -88,31 +91,28 @@ describe("the notice above the app", () => {
 	test("temporary asks for nothing, because Tillia retries by itself", () => {
 		const html = render(<SyncNotice />, {
 			integrations: [
-				source(failing("temporary")),
-				source(failing("reconnect"), { id: "2", vendor: "withings" }),
+				source(failing("temporary"), lasting),
+				source(failing("reconnect"), {
+					...lasting,
+					id: "2",
+					vendor: "withings",
+				}),
 			],
 		});
 		expect(html).toContain("Garmin sync is failing");
 		expect(html).toContain("Tillia keeps trying");
 		expect(html).toContain("Withings needs reconnecting");
-		expect(html.match(/role="status"/g)).toHaveLength(1);
 	});
 
-	test("says nothing when nothing is broken, so it never cries wolf", () => {
+	test("says nothing of a brief failure or a working sync, so it never cries wolf", () => {
 		const integrations = [
+			source(failing("temporary")),
 			source(ok),
 			source({ ...ok, status: "pending", lastAttemptAt: null }),
 			source(null, { vendor: "whoop" }),
 		];
 		expect(render(<SyncNotice />, { integrations })).toBe("");
 		expect(render(<SyncNotice />)).toBe("");
-	});
-
-	test("stays out of Settings, which already shows the state", () => {
-		const integrations = [source(failing("reconnect"))];
-		expect(
-			render(<SyncNotice />, { integrations }, "/settings/integrations"),
-		).toBe("");
 	});
 });
 

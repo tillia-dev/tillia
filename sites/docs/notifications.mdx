@@ -9,7 +9,7 @@ WHOOP is imported from an export, so it has no sync to report.
 
 ## What is sent
 
-- **One message when a sync has been failing for 90 minutes.** At the default hourly interval, that is the third failed run in a row.
+- **One message when a sync has been failing for 24 hours.** Shorter failures usually pass by themselves, and show only in Settings.
 - **One message when it works again**, if the failure was reported.
 
 A message ntfy didn't accept is tried again at the next sync. A sync [from a script](/sync#from-a-script) counts like a periodic one. History imports don't.

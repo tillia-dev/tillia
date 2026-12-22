@@ -29,7 +29,6 @@ import { AddCycleDay } from "@/components/cycle-log-drawer";
 import { ImportDrawer } from "@/components/import-drawer";
 import { rememberPage } from "@/components/settings";
 import { SignIn } from "@/components/sign-in";
-import { SyncNotice } from "@/components/sync-notice";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -136,10 +135,7 @@ function RouteComponent() {
 					<AlertDescription>Try again in a moment.</AlertDescription>
 				</Alert>
 			) : (
-				<>
-					{session?.status === "signed-in" && <SyncNotice />}
-					<Outlet />
-				</>
+				<Outlet />
 			)}
 		</AppShell>
 	);

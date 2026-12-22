@@ -313,7 +313,7 @@ describe("a failed sync is recorded as what the member can do about it", () => {
 
 describe("alerts", () => {
 	const START = dayjs("2026-12-01T08:00:00Z");
-	const at = (minutes: number) => START.add(minutes, "minute").toDate();
+	const at = (hours: number) => START.add(hours * 60, "minute").toDate();
 	const down = { code: "unavailable", detail: "d" } as const;
 
 	async function subscribed(user = ada) {
@@ -325,14 +325,14 @@ describe("alerts", () => {
 		return row;
 	}
 
-	test("nothing before 90 minutes, one message after, one on recovery", async () => {
+	test("nothing before 24 hours, one message after, one on recovery", async () => {
 		const row = await subscribed();
 		await status.recordSync(row, down, at(0));
-		await status.recordSync(row, down, at(60));
-		await status.recordSync(row, down, at(89));
+		await status.recordSync(row, down, at(1));
+		await status.recordSync(row, down, at(23.9));
 		expect(ntfy.messages).toEqual([]);
-		await status.recordSync(row, down, at(120));
-		await status.recordSync(row, down, at(180));
+		await status.recordSync(row, down, at(24));
+		await status.recordSync(row, down, at(25));
 		expect(ntfy.messages).toEqual([
 			{
 				topic: "ada-topic",
@@ -341,18 +341,34 @@ describe("alerts", () => {
 				click: `${ORIGIN}/settings/integrations/garmin`,
 			},
 		]);
-		await status.recordSync(row, undefined, at(240));
-		await status.recordSync(row, undefined, at(300));
+		await status.recordSync(row, undefined, at(26));
+		await status.recordSync(row, undefined, at(27));
 		expect(ntfy.messages.slice(1).map((m) => m.title)).toEqual([
 			"Garmin is syncing again",
 		]);
+	});
+
+	test("Home hears of it when ntfy does, not at the first failure", async () => {
+		const row = await subscribed();
+		const alert = async () =>
+			(JSON.parse((await listed(ada)).text) as { syncAlert: boolean }[])[0]
+				?.syncAlert;
+		const ago = (hours: number) => dayjs().subtract(hours, "hour").toDate();
+		expect(await alert()).toBe(false);
+		await status.recordSync(row, down, ago(23));
+		expect(await alert()).toBe(false);
+		await status.recordSync(row, undefined, ago(23));
+		await status.recordSync(row, down, ago(25));
+		expect(await alert()).toBe(true);
+		await status.recordSync(row, undefined);
+		expect(await alert()).toBe(false);
 	});
 
 	test("a dead sign-in says to reconnect", async () => {
 		const row = await subscribed();
 		const dead = { code: "sign_in", detail: "d" } as const;
 		await status.recordSync(row, dead, at(0));
-		await status.recordSync(row, dead, at(90));
+		await status.recordSync(row, dead, at(24));
 		expect(ntfy.messages.map((m) => m.title)).toEqual([
 			"Garmin needs reconnecting",
 		]);
@@ -362,17 +378,17 @@ describe("alerts", () => {
 		const row = await subscribed();
 		await status.recordSync(row, down, at(0));
 		ntfyDown = true;
-		await status.recordSync(row, down, at(90));
+		await status.recordSync(row, down, at(24));
 		expect((await rowOf(row.id)).syncAlertedAt).toBeNull();
 		ntfyDown = false;
-		await status.recordSync(row, down, at(150));
+		await status.recordSync(row, down, at(25));
 		expect(ntfy.messages).toHaveLength(1);
 
 		ntfyDown = true;
-		await status.recordSync(row, undefined, at(210));
+		await status.recordSync(row, undefined, at(26));
 		ntfyDown = false;
-		await status.recordSync(row, undefined, at(270));
-		await status.recordSync(row, undefined, at(330));
+		await status.recordSync(row, undefined, at(27));
+		await status.recordSync(row, undefined, at(28));
 		expect(ntfy.messages).toHaveLength(2);
 		expect(logged.join("\n")).not.toContain("ada-topic");
 		expect(logged.join("\n")).not.toContain("zz-upstream");
@@ -382,13 +398,13 @@ describe("alerts", () => {
 		const row = await subscribed();
 		await status.recordSync(row, down, at(0));
 		await Promise.all([
-			status.recordSync(row, down, at(90)),
-			status.recordSync(row, down, at(90)),
+			status.recordSync(row, down, at(24)),
+			status.recordSync(row, down, at(24)),
 		]);
 		expect(ntfy.messages).toHaveLength(1);
 		await Promise.all([
-			status.recordSync(row, undefined, at(100)),
-			status.recordSync(row, undefined, at(100)),
+			status.recordSync(row, undefined, at(25)),
+			status.recordSync(row, undefined, at(25)),
 		]);
 		expect(ntfy.messages).toHaveLength(2);
 	});

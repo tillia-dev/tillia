@@ -5,7 +5,7 @@ import { z } from "zod";
 import { db } from "../db";
 import * as schema from "../db/schema";
 import { enqueueImport } from "../lib/jobs";
-import { syncState } from "../lib/sync-status";
+import { alertDue, syncState } from "../lib/sync-status";
 
 /** A history import as the web app reads it: where it is, not how it runs. */
 const importState = (job: typeof schema.jobs.$inferSelect) => ({
@@ -132,6 +132,8 @@ export default app
 							integration.vendor === "whoop" ? lastDataAt : lastSyncSuccessAt,
 						lastDataAt,
 						sync: syncState(row),
+						// Failing for long enough to say so on Home.
+						syncAlert: alertDue(syncFailingSince),
 						// The latest history import; null for one never queued (WHOOP).
 						import: job ? importState(job) : null,
 					};

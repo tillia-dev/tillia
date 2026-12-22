@@ -1,6 +1,6 @@
 /**
  * How an integration's sync is going, in words: shared by the Integrations
- * list, a source's page and the notice above the app. A failure is always
+ * list, a source's page and the alert on Home. A failure is always
  * said with words and an icon, never by colour alone.
  */
 import { format, isThisYear, isToday } from "date-fns";

@@ -86,11 +86,16 @@ export function syncState(
 }
 
 /**
- * A failure is told once it has lasted this long: at the hourly default, the
- * third failed run in a row. Time rather than a count, so it fits any
- * interval and a member retrying by hand can't trip it.
+ * A failure is told (on Home and through ntfy) once it has lasted this long:
+ * most pass by themselves. Time rather than a count, so it fits any interval
+ * and a member retrying by hand can't trip it.
  */
-export const ALERT_AFTER_MINUTES = 90;
+export const ALERT_AFTER_HOURS = 24;
+
+/** Whether a sync has been failing long enough to tell the member. */
+export const alertDue = (failingSince: Date | null, now = new Date()) =>
+	failingSince !== null &&
+	now.getTime() - failingSince.getTime() >= ALERT_AFTER_HOURS * 3_600_000;
 
 type Synced = Pick<Integration, "id" | "userId" | "vendor">;
 
@@ -169,9 +174,7 @@ async function alertFailing(
 	row: { failingSince: Date | null; alertedAt: Date | null },
 	now: Date,
 ) {
-	if (row.alertedAt || !row.failingSince) return;
-	if (now.getTime() - row.failingSince.getTime() < ALERT_AFTER_MINUTES * 60_000)
-		return;
+	if (row.alertedAt || !alertDue(row.failingSince, now)) return;
 	const topic = await topicOf(integration.userId);
 	if (!topic) return;
 
