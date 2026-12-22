@@ -9,11 +9,19 @@ Garmin emails and passwords and Withings OAuth tokens are encrypted at rest with
 
 `ENCRYPTION_KEY` must be 64 hex characters (32 random bytes, `openssl rand -hex 32`). Any other form, or a value that looks typed rather than random, stops the start before the database is opened.
 
-The key also signs Withings' OAuth `state`.
+The key also signs Withings' OAuth `state`. The callback also requires the Tillia session of the member the `state` names.
+
+Tillia sends the Withings client secret, authorization code and refresh token in the body of its requests, never in a URL.
+
+## Garmin sessions
+
+The Garmin service keeps a session for each connected account in `garmin/` beside the database (`GARMINTOKENS` for a service you run separately). It holds Garmin's session tokens and a SHA-256 hash that ties them to the email used, not the email itself. These files aren't encrypted with `ENCRYPTION_KEY`, so protect the directory and its backups.
+
+The session is deleted when the member removes Garmin or is removed. See [Garmin](/integrations/garmin#run-the-service-separately) for a separately run service that can't be reached.
 
 ### Changing the key
 
-There is no rotation for values already stored under a v1 key: if you change `ENCRYPTION_KEY`, stored Garmin credentials and Withings tokens no longer decrypt, and members must reconnect those integrations. Everything else is unaffected. Keep the key with your backups' secrets.
+There is no rotation for values already stored under a v1 key: if you change `ENCRYPTION_KEY`, stored Garmin credentials and Withings tokens no longer decrypt, and members must press **Reconnect** on those integrations. Nothing is lost. Keep the key with your backups' secrets.
 
 ## Hashed secrets
 

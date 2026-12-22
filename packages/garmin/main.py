@@ -4,9 +4,11 @@ Garmin Connect Service
 ======================
 
 Garmin Connect data for tillia, one session per account (a member's
-integration): each call names its account in X-Garmin-Account, and
-/update-credentials logs that account in only when its saved session is
-missing, for another email, or no longer answers.
+integration): each call names its account in X-Garmin-Account.
+/update-credentials logs that account in with the password only when its saved
+session is missing, for another email, refused by Garmin, or the call asks for
+a fresh sign-in. A rate limit or a network error keeps the saved tokens.
+DELETE /account forgets an account's tokens.
 
 Usage:
     python main.py
@@ -20,6 +22,7 @@ Environment Variables:
     GARMIN_ADMIN_KEY - Required on every call but /health
 """
 
+import hashlib
 import json
 import re
 import shutil
@@ -31,7 +34,11 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from garminconnect import Garmin
+from garminconnect import (
+    Garmin,
+    GarminConnectAuthenticationError,
+    GarminConnectTooManyRequestsError,
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -71,7 +78,8 @@ def account_dir(account: str) -> Path:
 def load_session(account: str) -> Garmin | None:
     """The account's session: in memory, or from its saved tokens. Always the
     account's own folder: Garmin() alone would fall back to GARMINTOKENS,
-    which is no one account's."""
+    which is no one account's. None means only a password login can help: any
+    other failure (rate limit, network) raises, so nobody logs in over it."""
     if account in sessions:
         return sessions[account]
     folder = account_dir(account)
@@ -80,37 +88,89 @@ def load_session(account: str) -> Garmin | None:
     try:
         garmin = Garmin()
         garmin.login(str(folder))
-        sessions[account] = garmin
-        return garmin
-    except Exception as e:
+    except GarminConnectAuthenticationError as e:
         logger.warning(f"Stored tokens for {account} no longer work: {e}")
         return None
-
-
-def login(account: str, email: str, password: str) -> None:
-    """Reuse the account's session if it was made with this email and still
-    answers; otherwise log in with the password, the library saving the new
-    tokens into the account's folder. A login is what Garmin rate-limits and
-    flags, so it is the last resort."""
-    folder = account_dir(account)
-    email_file = folder.parent / f"{account}.email"
-    session = load_session(account)
-    if session and email_file.exists() and email_file.read_text() == email:
-        try:
-            session.get_full_name()
-            return
-        except Exception as e:
-            logger.info(f"Session for {account} refused ({e}); logging in again")
-    sessions.pop(account, None)
-    # An empty folder: with stale tokens in it, login() would load those
-    # instead of signing in.
-    shutil.rmtree(folder, ignore_errors=True)
-    folder.mkdir(parents=True)
-    logger.info(f"Logging in for {account}")
-    garmin = Garmin(email, password)
-    garmin.login(str(folder))
-    email_file.write_text(email)
     sessions[account] = garmin
+    return garmin
+
+
+def same_email(account: str, email: str) -> bool:
+    """Whether the account's session was made with this email. The marker is a
+    hash; a plaintext one from an older version still counts, so an upgrade
+    forces no login, and is rewritten."""
+    marker = account_dir(account).parent / f"{account}.email"
+    if not marker.exists():
+        return False
+    saved = marker.read_text()
+    if saved == email_hash(account, email):
+        return True
+    if saved != email:
+        return False
+    marker.write_text(email_hash(account, email))
+    return True
+
+
+def email_hash(account: str, email: str) -> str:
+    return hashlib.sha256(f"{account}:{email}".encode()).hexdigest()
+
+
+def login(account: str, email: str, password: str, fresh: bool = False) -> None:
+    """Reuse the account's session if it was made with this email and Garmin
+    still accepts it; otherwise, or when `fresh` asks for the password to be
+    checked, log in with the password. A login is what Garmin rate-limits and
+    flags, so it is the last resort."""
+    if not fresh:
+        session = load_session(account)
+        if session and same_email(account, email):
+            try:
+                # A real request: get_full_name() answers from memory.
+                session.get_user_profile()
+                return
+            except GarminConnectAuthenticationError as e:
+                logger.info(f"Session for {account} refused ({e}); logging in again")
+                sessions.pop(account, None)
+    password_login(account, email, password)
+
+
+def password_login(account: str, email: str, password: str) -> None:
+    """The library saves the new tokens into the account's folder. The old ones
+    are set aside, and put back if the login fails."""
+    folder = account_dir(account)
+    old = folder.parent / f"{account}.old"
+    if old.exists():
+        shutil.rmtree(old)
+    had_tokens = folder.exists()
+    if had_tokens:
+        folder.rename(old)
+    # An empty folder: with stale tokens in it, login() would load those
+    # instead of signing in. Signed in where it stays: the library remembers
+    # the path and saves refreshed tokens there.
+    try:
+        folder.mkdir(parents=True)
+        logger.info(f"Logging in for {account}")
+        garmin = Garmin(email, password)
+        garmin.login(str(folder))
+    except BaseException:
+        shutil.rmtree(folder, ignore_errors=True)
+        if had_tokens:
+            old.rename(folder)
+        raise
+    (folder.parent / f"{account}.email").write_text(email_hash(account, email))
+    sessions[account] = garmin
+    if had_tokens:
+        shutil.rmtree(old)
+
+
+def forget(account: str) -> None:
+    """Drop everything kept for the account. A file that can't be deleted
+    raises: the caller must not believe the tokens are gone."""
+    sessions.pop(account, None)
+    folder = account_dir(account)
+    for path in (folder, folder.parent / f"{account}.old"):
+        if path.exists():
+            shutil.rmtree(path)
+    (folder.parent / f"{account}.email").unlink(missing_ok=True)
 
 
 def safe_api_call(method, *args, **kwargs) -> tuple[bool, Any, str | None]:
@@ -938,19 +998,50 @@ class GarminHandler(BaseHTTPRequestHandler):
                 account = data.get('account') or ''
                 email = data.get('email')
                 password = data.get('password')
+                fresh = data.get('fresh') is True
 
                 if not ACCOUNT_ID.match(account) or not email or not password:
                     self.send_error_response("account, email and password required", 400)
                     return
 
-                login(account, email, password)
+                login(account, email, password, fresh)
                 self.send_json_response({"status": "success"})
 
             except Exception as e:
                 logger.exception("Failed to update credentials")
-                self.send_error_response(f"Failed to update credentials: {str(e)}")
+                if isinstance(e, GarminConnectAuthenticationError):
+                    status = 401
+                elif isinstance(e, GarminConnectTooManyRequestsError):
+                    status = 429
+                else:
+                    status = 502
+                self.send_error_response(
+                    f"Failed to update credentials: {str(e)}", status
+                )
         else:
             self.send_error_response("Not found", 404)
+
+    def do_DELETE(self):
+        """Handle DELETE requests."""
+        if not self.check_auth():
+            self.send_error_response("Unauthorized", 401)
+            return
+
+        if urlparse(self.path).path != "/account":
+            self.send_error_response("Not found", 404)
+            return
+
+        account = self.headers.get("X-Garmin-Account", "")
+        if not ACCOUNT_ID.match(account):
+            self.send_error_response("X-Garmin-Account required", 400)
+            return
+
+        try:
+            forget(account)
+            self.send_json_response({"status": "deleted"})
+        except Exception as e:
+            logger.exception("Failed to delete account")
+            self.send_error_response(f"Failed to delete account: {e}")
 
 
 def main():

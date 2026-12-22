@@ -7,6 +7,7 @@ import { db } from "../../db";
 import * as schema from "../../db/schema";
 import { decrypt } from "../../utils/crypto";
 import { fetcher } from "../../utils/fetcher";
+import { purgeLeftovers } from "../remove-integration";
 import { type garminKeys, garminTypes, KIND_BY_TYPE_KEY } from "./constants";
 import type { ActivityKind, ActivityMetrics } from "./types";
 
@@ -363,6 +364,35 @@ export class GarminClient {
 	}
 
 	/**
+	 * A connect's sign-in: always with the password given (`fresh`), and it
+	 * says whether Garmin refused it or couldn't be asked.
+	 */
+	async signIn(
+		account: string,
+		email: string,
+		password: string,
+	): Promise<"ok" | "refused" | "unavailable"> {
+		try {
+			const res = await fetch(`${this.baseUrl}/update-credentials`, {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					"X-API-Key": this.garminAdminKey,
+				},
+				body: JSON.stringify({ account, email, password, fresh: true }),
+			});
+			if (res.ok) return "ok";
+			console.error(`Garmin connect: HTTP error: ${res.status}`);
+			return res.status === 401 ? "refused" : "unavailable";
+		} catch (error) {
+			console.error(
+				`Garmin connect: ${error instanceof Error ? error.message : "no answer"}`,
+			);
+			return "unavailable";
+		}
+	}
+
+	/**
 	 * Import activity summaries for every sport the app renders. Details
 	 * (route, series, laps, weather, zones, sets) are deliberately left out:
 	 * each costs several more upstream calls, which across a full history
@@ -517,6 +547,7 @@ export class GarminClient {
 						distanceM: sql`excluded.distance_m`,
 						durationS: sql`excluded.duration_s`,
 						metrics: sql`excluded.metrics`,
+						integrationId: sql`excluded.integration_id`,
 					},
 				})
 				.returning();
@@ -582,6 +613,17 @@ export class GarminClient {
 		if (details.error) {
 			console.error("Failed to fetch activity details:", details.error);
 			return err(String(details.error));
+		}
+
+		// Removed while Garmin was answering: its route must not be stored, nor
+		// the session this may have opened again.
+		const [still] = await db
+			.select({ id: schema.activities.id })
+			.from(schema.activities)
+			.where(eq(schema.activities.id, activity.id));
+		if (!still) {
+			await purgeLeftovers(integration);
+			return err("The activity's Garmin integration is gone");
 		}
 
 		// The per-activity summary carries fields the activity list omits
@@ -1254,6 +1296,7 @@ export class GarminClient {
 					],
 					set: {
 						value: sql`excluded.value`,
+						integrationId: sql`excluded.integration_id`,
 					},
 				})
 				.returning();

@@ -20,7 +20,7 @@ The container runs as the `bun` user (uid 1000). If you bind-mount a host direct
 
 ## Backups
 
-Back up the whole `/data` directory, and keep `ENCRYPTION_KEY` (from `.env`) somewhere separate and safe. Without the key, a backup's stored Garmin passwords and Withings tokens can't be decrypted, and members have to reconnect; everything else is readable.
+Back up the whole `/data` directory, and keep `ENCRYPTION_KEY` (from `.env`) somewhere separate and safe. Without the key, a backup's stored Garmin passwords and Withings tokens can't be decrypted, and members have to press **Reconnect** in Settings → Integrations; nothing is lost.
 
 SQLite must not be copied mid-write. Either stop the container while copying:
 

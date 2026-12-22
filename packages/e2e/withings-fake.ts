@@ -1,6 +1,8 @@
 /**
  * A Withings API for end-to-end tests: the OAuth token endpoint (code and
- * refresh alike) and `measure?action=getmeas`, for an account that weighed
+ * refresh alike; a POSTed form only, as secrets don't belong in a URL, each
+ * request noted in `tokenRequests`, answering for `account.userid`) and
+ * `measure?action=getmeas`, for an account that weighed
  * itself on the 1st, 10th and 20th of every month from FIRST_DATA to today.
  * Answers are paged, PAGE_SIZE groups at a time, with `more` and `offset` as
  * Withings sends them, so a client that ignores paging stores a third of
@@ -26,22 +28,37 @@ export function weighings(now = new Date()) {
 
 export function startWithingsFake() {
 	const requests: { start: number; end: number; offset: number | null }[] = [];
+	const tokenRequests: { grant_type: string | null }[] = [];
+	const account = { userid: 4242 };
 	const groups = weighings();
 	const server = Bun.serve({
 		port: 0,
-		fetch(req) {
+		async fetch(req) {
 			const url = new URL(req.url);
-			if (url.pathname === "/v2/oauth2")
+			if (url.pathname === "/v2/oauth2") {
+				const type = req.headers.get("content-type") ?? "";
+				const inUrl = ["client_secret", "refresh_token", "code"].some((name) =>
+					url.searchParams.has(name),
+				);
+				if (
+					req.method !== "POST" ||
+					!type.startsWith("application/x-www-form-urlencoded") ||
+					inUrl
+				)
+					return new Response("bad request", { status: 400 });
+				const form = new URLSearchParams(await req.text());
+				tokenRequests.push({ grant_type: form.get("grant_type") });
 				return Response.json({
 					status: 0,
 					body: {
-						userid: 4242,
+						userid: account.userid,
 						access_token: "fake-access",
 						refresh_token: "fake-refresh",
 						scope: "user.metrics",
 						expires_in: 10800,
 					},
 				});
+			}
 			if (url.pathname !== "/measure" || req.method !== "POST")
 				return new Response("not found", { status: 404 });
 			const start = Number(url.searchParams.get("startdate"));
@@ -76,5 +93,11 @@ export function startWithingsFake() {
 			});
 		},
 	});
-	return { server, requests, url: `http://127.0.0.1:${server.port}` };
+	return {
+		server,
+		requests,
+		tokenRequests,
+		account,
+		url: `http://127.0.0.1:${server.port}`,
+	};
 }

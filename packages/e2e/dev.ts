@@ -44,7 +44,7 @@ if (!python) throw new Error("python3 is needed for the Garmin service");
 const shim = join(DIR, "bin", "python3");
 await writeFile(
 	shim,
-	`#!/bin/sh\nexport PYTHONPATH='${join(import.meta.dir, "garmin-fake")}'\nexport FAKE_GARMIN_LOG='${join(DIR, "fake-garmin.log")}'\nexec '${python}' "$@"\n`,
+	`#!/bin/sh\nexport PYTHONPATH='${join(import.meta.dir, "garmin-fake")}'\nexport FAKE_GARMIN_LOG='${join(DIR, "fake-garmin.log")}'\nexport FAKE_GARMIN_CONTROL='${join(DIR, "fake-garmin-control.json")}'\nexec '${python}' "$@"\n`,
 );
 await chmod(shim, 0o755);
 
@@ -142,7 +142,8 @@ async function seed() {
 		.digest("base64url");
 	const callback = await fetch(
 		`${API}/api/withings/callback?code=fake-code&state=${initiated}:${signature}`,
-		{ redirect: "manual" },
+		// Only the member who started a connection may finish it.
+		{ headers: { cookie }, redirect: "manual" },
 	);
 	console.log(`seed: withings callback ${callback.status}`);
 }

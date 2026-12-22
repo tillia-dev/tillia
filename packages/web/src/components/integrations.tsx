@@ -85,7 +85,8 @@ function Unofficial() {
 	);
 }
 
-function GarminConnectSheet() {
+function GarminConnectSheet({ reconnect = false }: { reconnect?: boolean }) {
+	const action = reconnect ? "Reconnect" : "Connect";
 	const [open, setOpen] = useState(false);
 	const connect = useConnectGarmin();
 	const form = useAppForm({
@@ -113,13 +114,15 @@ function GarminConnectSheet() {
 			}}
 		>
 			<DialogTrigger render={<Button variant="outline" size="sm" />}>
-				Connect
+				{action}
 			</DialogTrigger>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>Connect Garmin</DialogTitle>
+					<DialogTitle>{action} Garmin</DialogTitle>
 					<DialogDescription>
-						Enter your Garmin Connect credentials to sync your data.
+						{reconnect
+							? "Sign in again, for example after changing your Garmin password. Use the same Garmin account."
+							: "Enter your Garmin Connect credentials to sync your data."}
 					</DialogDescription>
 				</DialogHeader>
 				<p className="text-xs text-muted-foreground">
@@ -177,8 +180,9 @@ function GarminConnectSheet() {
 						)}
 					</form.AppField>
 					<p className="text-xs text-muted-foreground">
-						We import your history newest first, month by month, until we reach
-						a year with nothing in it. It runs in the background.
+						{reconnect
+							? "Your data stays, and we import what's missing in the background."
+							: "We import your history newest first, month by month, until we reach a year with nothing in it. It runs in the background."}
 					</p>
 					{connect.error && (
 						<p role="alert" className="text-sm text-destructive">
@@ -188,7 +192,7 @@ function GarminConnectSheet() {
 					<div className="flex justify-end pt-2">
 						<form.AppForm>
 							<form.SubmitButton pendingLabel="Connecting...">
-								Connect
+								{action}
 							</form.SubmitButton>
 						</form.AppForm>
 					</div>
@@ -388,7 +392,7 @@ function ImportHistory({
 	);
 }
 
-function WithingsConnectButton() {
+function WithingsConnectButton({ label = "Connect" }: { label?: string }) {
 	const { mutate: connect, isPending } = useConnectWithings({
 		onSuccess: ({ url }) => {
 			window.location.href = url;
@@ -405,7 +409,7 @@ function WithingsConnectButton() {
 			onClick={() => connect()}
 			disabled={isPending}
 		>
-			{isPending ? "Connecting..." : "Connect"}
+			{isPending ? "Connecting..." : label}
 		</Button>
 	);
 }
@@ -655,6 +659,22 @@ export function IntegrationDetail({ vendor }: { vendor: string }) {
 					</div>
 				</Group>
 			)}
+
+			{(integration.vendor === "garmin" || integration.vendor === "withings") &&
+				instance?.[integration.vendor] && (
+					<Group
+						note={`Signs in again and keeps everything ${name} brought in.`}
+					>
+						<div className="flex min-h-12 items-center justify-between gap-3 px-4 py-2">
+							<span className="text-sm">Reconnect {name}</span>
+							{integration.vendor === "garmin" ? (
+								<GarminConnectSheet reconnect />
+							) : (
+								<WithingsConnectButton label="Reconnect" />
+							)}
+						</div>
+					</Group>
+				)}
 
 			<Group
 				note={

@@ -526,23 +526,25 @@ describe("cron (a user's personal key)", () => {
 });
 
 describe("Withings OAuth", () => {
-	test("the callback needs no sign-in and lands on the web app", async () => {
-		const res = await request("/api/withings/callback");
+	// WITHINGS_REDIRECT_URI here is another host, so the callback answers only
+	// once `relayed` to ORIGIN.
+	test("a callback that can't be used needs no sign-in and lands on the web app", async () => {
+		const res = await request("/api/withings/callback?relayed=1");
 		expect(res.status).toBe(302);
 		expect(res.headers.get("location")).toBe(
 			`${ORIGIN}/withings/callback?error=invalid_request&success=false`,
 		);
 
 		const stale = await request(
-			`/api/withings/callback?code=c&state=${member.sub}:1`,
+			`/api/withings/callback?relayed=1&code=c&state=${member.sub}:1`,
 		);
 		expect(stale.headers.get("location")).toBe(
 			`${ORIGIN}/withings/callback?error=invalid_state&success=false`,
 		);
 	});
 
-	// The callback needs no sign-in: whoever holds a state gets the Withings
-	// account linked to that state's user, so only /connect may make one.
+	// The state says whose integration gets the Withings account, so only
+	// /connect may make one.
 	test("a state /connect didn't sign is refused, however fresh", async () => {
 		const token = await idpToken(member, ORIGIN);
 		const res = await request("/api/withings/connect", {
@@ -558,7 +560,7 @@ describe("Withings OAuth", () => {
 			`${member.sub}:${Date.now() + 1}:${signature}`,
 		]) {
 			const forged = await request(
-				`/api/withings/callback?code=c&state=${encodeURIComponent(state)}`,
+				`/api/withings/callback?relayed=1&code=c&state=${encodeURIComponent(state)}`,
 			);
 			expect(forged.headers.get("location"), state).toBe(
 				`${ORIGIN}/withings/callback?error=invalid_state&success=false`,
@@ -566,14 +568,55 @@ describe("Withings OAuth", () => {
 		}
 
 		// The genuine one gets as far as the code exchange (Withings says no).
+		const { cookie } = await signInWithProvider(member);
 		const withings = spyOn(globalThis, "fetch").mockResolvedValueOnce(
 			Response.json({ status: 601, error: "invalid code", body: {} }),
 		);
 		const genuine = await request(
-			`/api/withings/callback?code=c&state=${encodeURIComponent(signed)}`,
+			`/api/withings/callback?relayed=1&code=c&state=${encodeURIComponent(signed)}`,
+			{ headers: { cookie } },
 		);
 		withings.mockRestore();
 		expect(genuine.headers.get("location")).toBe(
+			`${ORIGIN}/withings/callback?error=internal_error&success=false`,
+		);
+	});
+
+	// The cookie belongs to ORIGIN, and Withings sends the browser to the other
+	// host: without this hop nobody could ever finish connecting. Once only, or
+	// a server behind both hosts would loop.
+	test("a callback on the registered host is relayed to ORIGIN once, then finishes with the session", async () => {
+		const token = await idpToken(member, ORIGIN);
+		const res = await request("/api/withings/connect", {
+			headers: bearer(token),
+		});
+		const state = new URL(
+			((await res.json()) as { url: string }).url,
+		).searchParams.get("state");
+
+		const arrived = await app.request(
+			`https://tillia-api.test/api/withings/callback?code=c&state=${encodeURIComponent(state ?? "")}`,
+		);
+		const relayed = new URL(arrived.headers.get("location") ?? "");
+		expect(relayed.origin + relayed.pathname).toBe(
+			`${ORIGIN}/api/withings/callback`,
+		);
+		expect(Object.fromEntries(relayed.searchParams)).toEqual({
+			code: "c",
+			state: state ?? "",
+			relayed: "1",
+		});
+
+		const { cookie } = await signInWithProvider(member);
+		const withings = spyOn(globalThis, "fetch").mockResolvedValueOnce(
+			Response.json({ status: 601, error: "invalid code", body: {} }),
+		);
+		const done = await request(relayed.pathname + relayed.search, {
+			headers: { cookie },
+		});
+		withings.mockRestore();
+		// Past the session check, as far as Withings refusing the code.
+		expect(done.headers.get("location")).toBe(
 			`${ORIGIN}/withings/callback?error=internal_error&success=false`,
 		);
 	});
@@ -808,7 +851,7 @@ describe("Garmin", () => {
 				calls.push({ path, key: req.headers.get("X-API-Key"), body });
 				return signIn(body)
 					? Response.json({ status: "success" })
-					: Response.json({ error: "401 Unauthorized" }, { status: 500 });
+					: Response.json({ error: "401 Unauthorized" }, { status: 401 });
 			},
 		});
 		Bun.env.GARMIN_API_URL = garmin.url.origin;
@@ -837,7 +880,7 @@ describe("Garmin", () => {
 
 	test("a sign-in Garmin refuses connects nothing and says so", async () => {
 		const { res, calls, status } = await connect(() => false);
-		expect(res.status).toBe(401);
+		expect(res.status).toBe(422);
 		expect(calls[0]).toMatchObject({
 			path: "/update-credentials",
 			key: "garmin-admin",
