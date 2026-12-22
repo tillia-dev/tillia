@@ -67,6 +67,14 @@ export const integrations = sqliteTable("integrations", {
 	garminEmail: text("garmin_email"),
 	garminPassword: text("garmin_password"),
 
+	// Null marks a Garmin connection made before Tillia asked for every sport
+	// (only runs and strength were read): the next sync reads the whole
+	// activity list once and sets it. A new connection's history import already
+	// covers every sport, so it starts set.
+	activitiesBackfilledAt: integer("activities_backfilled_at", {
+		mode: "timestamp",
+	}).$defaultFn(() => new Date()),
+
 	userId: text("user_id").notNull(),
 	createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(
 		() => new Date(),

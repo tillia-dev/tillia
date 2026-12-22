@@ -14,6 +14,7 @@ TILLIA_SYNC_INTERVAL_MINUTES=60   # 0 turns the periodic sync off
 ```
 
 - A run still going when the next is due is skipped, never doubled: the Garmin service handles one thing at a time.
+- The first Garmin sync after upgrading from 0.4.0 or earlier also reads the member's whole activity list, once, to add the sports those versions left out. See [Garmin](/integrations/garmin#upgrading-from-a-version-that-synced-only-runs-and-strength).
 - Connecting Garmin or Withings imports the member's history in the background, so connecting doesn't wait for it. See [Import history](#import-history).
 - One member's failure is logged and the next member is synced.
 - A run that fails as a whole is logged, and the next runs as usual.

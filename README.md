@@ -12,8 +12,8 @@ scheduler, and the Python service it uses for Garmin.
 ## Features
 
 - **Withings**: weight and body composition, through Withings' official API.
-- **Garmin** (unofficial): sleep, resting heart rate, HRV, activities with
-  routes. Uses the community `garminconnect` library; not affiliated with or
+- **Garmin** (unofficial): sleep, resting heart rate, HRV, activities of
+  every sport with routes. Uses the community `garminconnect` library; not affiliated with or
   endorsed by Garmin, and it can break when Garmin changes things.
 - **WHOOP**: recovery, strain, HRV, skin temperature and sleep, imported
   from WHOOP's data export (or NOOP's, in the same format).

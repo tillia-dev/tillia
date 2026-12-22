@@ -1,13 +1,13 @@
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { err, ok } from "neverthrow";
 import { z } from "zod";
 import { db } from "../../db";
 import * as schema from "../../db/schema";
 import { decrypt } from "../../utils/crypto";
 import { fetcher } from "../../utils/fetcher";
-import { type garminKeys, garminTypes, KIND_BY_TYPE_KEY } from "./constants";
+import { type garminKeys, garminTypes, kindOf } from "./constants";
 import type { ActivityKind, ActivityMetrics } from "./types";
 
 dayjs.extend(utc);
@@ -72,7 +72,8 @@ type GarminMetrics = z.output<typeof metricsSchema>;
 const activitySummarySchema = metricsSchema.extend({
 	activity_id: z.number(),
 	name: z.string().nullish(),
-	type_key: z.string(),
+	// Absent on the odd activity, which must not fail the whole batch.
+	type_key: z.string().nullish(),
 	start_time_local: z.string(),
 	start_time_gmt: z.string(),
 	distance_m: z.number().nullish(),
@@ -199,18 +200,6 @@ const extrasSchema = z.object({
 	// backfills the stored metrics on first view.
 	summary: metricsSchema.nullable(),
 });
-
-/**
- * The type filters to ask Garmin for, and which kinds each is expected to
- * return. The filter is hierarchical - "running" returns trail and treadmill
- * runs too - so two calls cover every supported key rather than one per
- * variant. It only accepts parent types: asking for "strength_training"
- * directly is a 400, while its parent "fitness_equipment" returns it.
- */
-const SYNC_TYPE_FILTERS: { filter: string; kinds: ActivityKind[] }[] = [
-	{ filter: "running", kinds: ["running", "trail_running"] },
-	{ filter: "fitness_equipment", kinds: ["strength_training"] },
-];
 
 /**
  * Bumped when the shape of a details fetch changes. Rows cached under an
@@ -363,14 +352,16 @@ export class GarminClient {
 	}
 
 	/**
-	 * Import activity summaries for every sport the app renders. Details
-	 * (route, series, laps, weather, zones, sets) are deliberately left out:
-	 * each costs several more upstream calls, which across a full history
-	 * would be thousands of sequential requests through a single-threaded
-	 * service. They're fetched on first view instead.
+	 * Import activity summaries for every sport. Details (route, series, laps,
+	 * weather, zones, sets) are deliberately left out: each costs several more
+	 * upstream calls, which across a full history would be thousands of
+	 * sequential requests through a single-threaded service. They're fetched on
+	 * first view instead.
 	 *
 	 * `from` forces a re-import over a window, up to `to` (default: today);
-	 * without it each sport resumes from the newest activity already stored.
+	 * without it the sync resumes from the newest activity already stored,
+	 * after one read of the whole list for a connection that predates every
+	 * sport being asked for (`activitiesBackfilledAt`).
 	 */
 	async syncActivities(
 		integration: typeof schema.integrations.$inferSelect,
@@ -379,61 +370,18 @@ export class GarminClient {
 		const auth = await this.authenticate(integration);
 		if (auth.isErr()) return err(auth.error);
 
-		let imported = 0;
+		const backfill = !options.from && !integration.activitiesBackfilledAt;
+		const from = options.from
+			? dayjs(options.from)
+			: backfill
+				? await this.backfillStart(integration)
+				: await this.resumeFrom(integration);
 
-		for (const target of SYNC_TYPE_FILTERS) {
-			const result = await this.syncActivityType(
-				integration,
-				target,
-				options.from,
-				options.to,
-			);
-
-			if (result.isErr()) {
-				return result;
-			}
-
-			imported += result.value;
-		}
-
-		return ok(imported);
-	}
-
-	private async syncActivityType(
-		integration: typeof schema.integrations.$inferSelect,
-		target: (typeof SYNC_TYPE_FILTERS)[number],
-		forcedFrom?: Date,
-		to?: Date,
-	) {
-		// Resume from the newest activity of this kind we already hold, minus
-		// a week, so renames and post-hoc edits on recent activities get
-		// picked up. With nothing stored yet this walks the account history.
-		const typeKeys = Object.entries(KIND_BY_TYPE_KEY)
-			.filter(([, kind]) => target.kinds.includes(kind))
-			.map(([key]) => key);
-
-		const [newest] = await db
-			.select({ startTimeGmt: schema.activities.startTimeGmt })
-			.from(schema.activities)
-			.where(
-				and(
-					eq(schema.activities.userId, integration.userId),
-					inArray(schema.activities.typeKey, typeKeys),
-				),
-			)
-			.orderBy(sql`${schema.activities.startTimeGmt} desc`)
-			.limit(1);
-
-		const from = forcedFrom
-			? dayjs(forcedFrom)
-			: newest
-				? dayjs(newest.startTimeGmt).subtract(1, "week")
-				: dayjs("2010-01-01");
-
+		// No type filter: Garmin then returns every sport.
 		const { data, error } = await fetcher(
 			`${this.baseUrl}/activities/range?start=${from.format(
 				"YYYY-MM-DD",
-			)}&end=${dayjs(to).format("YYYY-MM-DD")}&type=${target.filter}`,
+			)}&end=${dayjs(options.to).format("YYYY-MM-DD")}`,
 			z.array(activitySummarySchema),
 			{ headers: this.headersFor(integration) },
 		);
@@ -441,10 +389,6 @@ export class GarminClient {
 		if (error) {
 			console.error("Failed to fetch activities:", error);
 			return err(String(error));
-		}
-
-		if (!data || data.length === 0) {
-			return ok(0);
 		}
 
 		// What's already stored may be richer than what this list returns:
@@ -474,14 +418,7 @@ export class GarminClient {
 		let imported = 0;
 
 		for (const a of data) {
-			// Garmin's type filter is hierarchical, so a "running" request also
-			// returns anything it files under running. Only the sports the app
-			// renders are stored.
-			const kind = KIND_BY_TYPE_KEY[a.type_key];
-
-			if (!kind) {
-				continue;
-			}
+			const typeKey = a.type_key ?? "other";
 
 			// Garmin sends both times as naive strings. The GMT one is a real
 			// instant; the local one is the wall clock the runner saw, with no
@@ -494,14 +431,14 @@ export class GarminClient {
 				.values({
 					garminActivityId: String(a.activity_id),
 					name: a.name,
-					typeKey: a.type_key,
+					typeKey,
 					startTimeLocal: dayjs.utc(a.start_time_local).toDate(),
 					startTimeGmt: dayjs.utc(a.start_time_gmt).toDate(),
 					distanceM: a.distance_m,
 					durationS: a.duration_s,
 					metrics: mergeMetrics(
 						stored.get(String(a.activity_id)) ?? null,
-						toMetrics(a, kind),
+						toMetrics(a, kindOf(typeKey)),
 					),
 					userId: integration.userId,
 					integrationId: integration.id,
@@ -524,7 +461,56 @@ export class GarminClient {
 			imported += result.length;
 		}
 
+		// Only now that all of it is stored: a failure leaves the marker null,
+		// so the next sync reads the whole list again.
+		if (backfill) {
+			await db
+				.update(schema.integrations)
+				.set({ activitiesBackfilledAt: new Date() })
+				.where(eq(schema.integrations.id, integration.id));
+		}
+
 		return ok(imported);
+	}
+
+	/**
+	 * How far back the one read of the whole list goes: the floor the member
+	 * gave their latest history import, if any.
+	 */
+	private async backfillStart(
+		integration: typeof schema.integrations.$inferSelect,
+	) {
+		const [job] = await db
+			.select({ startDate: schema.jobs.startDate })
+			.from(schema.jobs)
+			.where(
+				and(
+					eq(schema.jobs.userId, integration.userId),
+					eq(schema.jobs.integrationId, integration.id),
+				),
+			)
+			.orderBy(desc(schema.jobs.createdAt))
+			.limit(1);
+		return dayjs(job?.startDate ?? "2010-01-01");
+	}
+
+	/**
+	 * The newest activity of any sport we already hold, minus a week, so
+	 * renames and post-hoc edits on recent activities get picked up. With
+	 * nothing stored yet this walks the account history.
+	 */
+	private async resumeFrom(
+		integration: typeof schema.integrations.$inferSelect,
+	) {
+		const [newest] = await db
+			.select({ startTimeGmt: schema.activities.startTimeGmt })
+			.from(schema.activities)
+			.where(eq(schema.activities.userId, integration.userId))
+			.orderBy(desc(schema.activities.startTimeGmt))
+			.limit(1);
+		return newest
+			? dayjs(newest.startTimeGmt).subtract(1, "week")
+			: dayjs("2010-01-01");
 	}
 
 	/**

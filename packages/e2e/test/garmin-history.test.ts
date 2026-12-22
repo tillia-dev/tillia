@@ -52,10 +52,20 @@ const METRICS = [
 	"intensity_minutes_moderate",
 	"intensity_minutes_vigorous",
 ];
+/**
+ * What every finished month holds: each sport the fake records, one Tillia
+ * has no kind for included. The current month is left out, as some (the
+ * first Friday's underwater hockey, a hike) may not have happened yet.
+ */
 const ACTIVITY_TYPES = [
 	"running",
 	"treadmill_running",
 	"trail_running",
+	"road_biking",
+	"indoor_cycling",
+	"lap_swimming",
+	"hiking",
+	"underwater_hockey",
 	"strength_training",
 ];
 
@@ -223,7 +233,7 @@ test(
 		for (const m of expected) {
 			for (const t of METRICS)
 				if (!have.has(`${m}/${t}`)) missing.push(`${m} ${t}`);
-			for (const t of ACTIVITY_TYPES)
+			for (const t of m === expected.at(-1) ? [] : ACTIVITY_TYPES)
 				if (!haveActs.has(`${m}/${t}`)) missing.push(`${m} activity:${t}`);
 			if (!nights.some((r) => r.month === m)) missing.push(`${m} sleep_nights`);
 		}

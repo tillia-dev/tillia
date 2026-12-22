@@ -39,8 +39,13 @@ const RECENT_DAYS = 3;
 const ACUTE_DAYS = 7;
 const CHRONIC_DAYS = 28;
 const RATIO_ABOVE = 1.5;
-/** Under this much load in 28 days there is no history to compare with. */
-const MIN_CHRONIC_LOAD = 1;
+/**
+ * The three weeks before the acute one must hold this much load, in at least
+ * this many of them: a first session after a break, or a longer walk on top
+ * of light ones, is no spike over a training habit.
+ */
+const MIN_BASE_LOAD = 100;
+const MIN_BASE_WEEKS = 2;
 const HRV_NIGHTS = 5;
 const HRV_NIGHTS_BELOW = 3;
 
@@ -131,7 +136,15 @@ function strain(
 			.filter((l) => l.date <= today && l.date > addDays(today, -days))
 			.reduce((a, l) => a + l.load, 0);
 	const chronic = within(CHRONIC_DAYS);
-	if (chronic < MIN_CHRONIC_LOAD) return null;
+	// Load of each week before the acute one, newest first.
+	const base = [2, 3, 4].map(
+		(weeks) => within(weeks * ACUTE_DAYS) - within((weeks - 1) * ACUTE_DAYS),
+	);
+	if (
+		chronic - within(ACUTE_DAYS) < MIN_BASE_LOAD ||
+		base.filter((load) => load > EPS).length < MIN_BASE_WEEKS
+	)
+		return null;
 	const ratio = within(ACUTE_DAYS) / (chronic / (CHRONIC_DAYS / ACUTE_DAYS));
 	if (ratio <= RATIO_ABOVE) return null;
 	const nights = features

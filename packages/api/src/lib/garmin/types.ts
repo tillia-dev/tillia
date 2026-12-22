@@ -9,15 +9,18 @@
 /**
  * The sports the app renders. Garmin has dozens of type keys; the ones it
  * treats as variants of these (treadmill and indoor running, road and
- * mountain biking, pool and open-water swimming) map onto the same kind,
- * while the activity's own `type_key` column keeps Garmin's verbatim key.
+ * mountain biking, pool and open-water swimming, hiking as walking) map onto
+ * the same kind, and everything else is "other". The activity's own
+ * `type_key` column keeps Garmin's verbatim key.
  */
 export type ActivityKind =
 	| "running"
 	| "trail_running"
 	| "cycling"
 	| "swimming"
-	| "strength_training";
+	| "walking"
+	| "strength_training"
+	| "other";
 
 /** Metrics every sport reports, whatever the watch was strapped to. */
 type CommonMetrics = {
@@ -80,13 +83,17 @@ export type RunningMetrics = RunMetrics & { kind: "running" };
 export type TrailRunningMetrics = RunMetrics & { kind: "trail_running" };
 
 /**
- * Rides and swims share the run's shape for now (distance, speed, elevation
- * where there is any); their own metrics (power curves, strokes, SWOLF) come
- * with syncing them.
+ * Every sport but strength shares the run's shape (distance, speed, elevation
+ * where there is any, all nullable): their own metrics (power curves, strokes,
+ * SWOLF) aren't read yet.
  */
 export type CyclingMetrics = RunMetrics & { kind: "cycling" };
 
 export type SwimmingMetrics = RunMetrics & { kind: "swimming" };
+
+export type WalkingMetrics = RunMetrics & { kind: "walking" };
+
+export type OtherMetrics = RunMetrics & { kind: "other" };
 
 export type StrengthMetrics = CommonMetrics & {
 	kind: "strength_training";
@@ -101,7 +108,9 @@ export type ActivityMetrics =
 	| TrailRunningMetrics
 	| CyclingMetrics
 	| SwimmingMetrics
-	| StrengthMetrics;
+	| WalkingMetrics
+	| StrengthMetrics
+	| OtherMetrics;
 
 export type ActivityRoutePoint = {
 	lat: number;

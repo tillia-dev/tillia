@@ -1172,6 +1172,76 @@
 				]
 			}
 		},
+		"/api/activities/fitness": {
+			"get": {
+				"operationId": "getApiActivitiesFitness",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "Validation Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [
+												false
+											]
+										},
+										"error": {
+											"type": "array",
+											"items": {}
+										},
+										"data": {}
+									},
+									"required": [
+										"success",
+										"error",
+										"data"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Activities"
+				],
+				"summary": "Fitness, fatigue and form from training load",
+				"description": "Daily values over the last 365 days of a model of the caller's training load: fitness (42-day exponential average), fatigue (7-day) and form (the difference). `unscored` counts sessions without a training load, which add nothing; before `settledOn` the fitness line is still ramping up. A model, not medical or training advice.",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "today",
+						"schema": {
+							"type": "string",
+							"pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+						}
+					}
+				]
+			}
+		},
 		"/api/activities/{id}": {
 			"get": {
 				"operationId": "getApiActivitiesById",
