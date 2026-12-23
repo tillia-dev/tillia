@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/tillia-dev/tillia/compare/v0.5.1...v0.6.0) (2026-12-23)
+
+
+### Features
+
+* **web:** Restyle the app and add an experimental new design ([#21](https://github.com/tillia-dev/tillia/issues/21)) ([c03ad2a](https://github.com/tillia-dev/tillia/commit/c03ad2ab5009e551b7e148f4710c05ff4c1df799))
+
 ## [0.5.1](https://github.com/tillia-dev/tillia/compare/v0.5.0...v0.5.1) (2026-12-23)
 
 
