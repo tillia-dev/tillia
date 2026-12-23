@@ -473,7 +473,7 @@ export function AvailableIntegration({
 	// Imported again at will, so offered whether or not it already was.
 	if (vendor === "whoop")
 		return (
-			<div className="rounded-xl bg-muted/60 p-3">
+			<div data-slot="settings-source" className="rounded-xl bg-muted/60 p-3">
 				<div className="flex items-center justify-between gap-3">
 					<div className="flex min-w-0 items-center gap-3">
 						<Link2 className="size-4 shrink-0 text-muted-foreground" />
@@ -489,7 +489,7 @@ export function AvailableIntegration({
 			</div>
 		);
 	return (
-		<div className="rounded-xl bg-muted/60 p-3">
+		<div data-slot="settings-source" className="rounded-xl bg-muted/60 p-3">
 			<div className="flex items-center justify-between gap-3">
 				<div className="flex min-w-0 items-center gap-3">
 					<Link2 className="size-4 shrink-0 text-muted-foreground" />
@@ -573,8 +573,13 @@ export function Integrations() {
 				)}
 			</Group>
 
-			<section className="space-y-2">
-				<h2 className="px-1 text-sm text-muted-foreground">Add a source</h2>
+			<section data-slot="settings-group" className="space-y-2">
+				<h2
+					data-slot="settings-label"
+					className="px-1 text-sm text-muted-foreground"
+				>
+					Add a source
+				</h2>
 				<div className="space-y-2">
 					{/* WHOOP stays: an export is imported again at will. */}
 					{availableIntegrations

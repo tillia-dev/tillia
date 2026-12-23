@@ -41,6 +41,9 @@ const FLAT =
  */
 const InDialog = createContext(false);
 
+// The data-slots below are for the new design, which lays these pages out its
+// own way on a phone (new-design/settings.css).
+
 /**
  * A settings page under its title, beside a back bubble one level up:
  * Garmin's returns to Integrations, as a phone's settings do. In the
@@ -56,6 +59,7 @@ export function SettingsPage({
 	children: ReactNode;
 }) {
 	const inDialog = useContext(InDialog);
+	const upName = up === "/settings" ? "Settings" : "Integrations";
 	if (inDialog)
 		return (
 			<div className={`space-y-8 ${FLAT}`}>
@@ -71,15 +75,16 @@ export function SettingsPage({
 			</div>
 		);
 	return (
-		<div className={`max-w-xl space-y-8 ${FLAT}`}>
+		<div data-slot="settings-page" className={`max-w-xl space-y-8 ${FLAT}`}>
 			{/* The metric pages' back bubble, but always one level up. */}
-			<div className="flex items-center gap-3">
+			<div data-slot="settings-head" className="flex items-center gap-3">
 				<Link
 					to={up}
-					aria-label="Back"
+					aria-label={`Back to ${upName}`}
 					className={cn(bubble, "size-10 sm:size-8")}
 				>
 					<ChevronLeft className="size-5" strokeWidth={2.5} />
+					<span className="hidden">{upName}</span>
 				</Link>
 				<h1 className="min-w-0 truncate title-page">{title}</h1>
 			</div>
@@ -103,9 +108,10 @@ export function Group({
 }) {
 	const inDialog = useContext(InDialog);
 	return (
-		<section className="space-y-2">
+		<section data-slot="settings-group" className="space-y-2">
 			{label && (
 				<div
+					data-slot="settings-label"
 					className={cn(
 						"flex items-baseline justify-between gap-3",
 						!inDialog && "px-1",
@@ -134,6 +140,7 @@ export function Group({
 				</div>
 			)}
 			<div
+				data-slot="settings-rows"
 				className={
 					inDialog
 						? "divide-y [&>*]:px-0"
@@ -144,6 +151,7 @@ export function Group({
 			</div>
 			{note && (
 				<div
+					data-slot="settings-note"
 					className={cn("text-xs text-muted-foreground", !inDialog && "px-1")}
 				>
 					{note}
@@ -172,7 +180,10 @@ export function Row({
 			</div>
 		);
 	return (
-		<div className="flex min-h-12 items-center gap-3 px-4 py-2">
+		<div
+			data-slot="settings-row"
+			className="flex min-h-12 items-center gap-3 px-4 py-2"
+		>
 			<span className="w-28 shrink-0 text-sm text-muted-foreground">
 				{label}
 			</span>
@@ -204,7 +215,7 @@ export function SettingsMenu() {
 	const owner = session?.status === "signed-in" && session.user.owner;
 
 	return (
-		<div className="max-w-xl space-y-4">
+		<div data-slot="settings-menu" className="max-w-xl space-y-4">
 			<nav aria-label="Settings" className="space-y-4">
 				<Link to="/settings/profile" className={cn(BOX, ROW, "py-3")}>
 					<Avatar className="size-11">

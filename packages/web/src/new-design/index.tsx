@@ -4,6 +4,7 @@
 // every page shows, and pulling the stem's leaf away opens a stretch of days,
 // which is the only range picker in the app.
 import "./new-design.css";
+import "./settings.css";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
@@ -26,6 +27,7 @@ import { useMarks } from "./lanes";
 import { MarkerPage } from "./marker";
 import { MetricPage } from "./metric";
 import { SleepPage } from "./night";
+import { Entry } from "./page";
 import { RecordsPage } from "./records";
 import { useScrubKeys } from "./scrub";
 import { totals, useActs, useIsFemale, useTypes } from "./series";
@@ -166,9 +168,12 @@ function Page({ path, phone }: { path: string; phone: boolean }) {
 			</>
 		);
 	return (
-		<Sheet>
-			<Outlet />
-		</Sheet>
+		<>
+			{path === "/settings" && <Entry title="Settings" />}
+			<Sheet>
+				<Outlet />
+			</Sheet>
+		</>
 	);
 }
 
