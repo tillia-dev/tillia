@@ -52,7 +52,7 @@ export function FlagPill({
 			className={cn(
 				"inline-flex h-5 w-fit shrink-0 items-center gap-1 rounded-full px-2 text-xs font-medium whitespace-nowrap",
 				tone === "amber"
-					? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+					? "bg-warn-tint text-warn-ink"
 					: "bg-muted text-muted-foreground",
 				className,
 			)}
@@ -118,9 +118,7 @@ export function RangeBar({
 						key={p.start}
 						className={cn(
 							"absolute inset-y-0 rounded-full",
-							p.within
-								? "bg-emerald-600/70 dark:bg-emerald-500/60"
-								: "bg-muted",
+							p.within ? "bg-good/75" : "bg-muted",
 						)}
 						// A 4px gap between pills, none at the track's ends.
 						style={{

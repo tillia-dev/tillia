@@ -258,8 +258,8 @@ export function ChoiceCard({
 			className={cn(
 				"flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-colors has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50",
 				checked
-					? "border-foreground bg-[#f3f7f0] ring-1 ring-foreground"
-					: "border-border hover:bg-[#faf8f2]",
+					? "border-foreground bg-primary/5 ring-1 ring-foreground"
+					: "border-border hover:bg-muted/50",
 			)}
 		>
 			<input
@@ -275,7 +275,7 @@ export function ChoiceCard({
 					"mt-0.5 flex size-5 shrink-0 items-center justify-center border",
 					type === "radio" ? "rounded-full" : "rounded-md",
 					checked
-						? "border-foreground bg-foreground text-white"
+						? "border-foreground bg-foreground text-background"
 						: "border-input",
 				)}
 			>

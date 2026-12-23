@@ -52,7 +52,7 @@ export function DocumentsCard({ d }: { d: HomeData }) {
 									{doc.documentDate ? dateLabel(doc.documentDate) : "No date"}
 								</span>
 								{doc.status === "needs-review" && doc.pendingCount > 0 && (
-									<span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-800 dark:text-amber-300">
+									<span className="shrink-0 rounded-full bg-warn-tint px-2 py-0.5 text-xs font-medium text-warn-ink">
 										{doc.pendingCount} to review
 									</span>
 								)}

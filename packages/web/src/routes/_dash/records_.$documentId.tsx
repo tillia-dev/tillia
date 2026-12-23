@@ -90,7 +90,7 @@ function RouteComponent() {
 		<div className="flex flex-col gap-6">
 			<div className="flex items-center gap-2">
 				<BackButton />
-				<h2 className="ml-2 line-clamp-2 min-w-0 flex-1 text-lg leading-tight font-semibold">
+				<h2 className="ml-2 line-clamp-2 min-w-0 flex-1 title-page">
 					{doc.title}
 				</h2>
 				<DeleteDocument id={doc.id} title={doc.title} />
@@ -149,7 +149,7 @@ function StatusBanner({ doc }: { doc: DocumentDetail }) {
 	else if (doc.status === "failed")
 		content = (
 			<>
-				<TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+				<TriangleAlert className="mt-0.5 size-4 shrink-0 text-warn" />
 				<div className="flex flex-1 flex-col gap-1">
 					<span className="font-medium">Couldn't read this document</span>
 					{doc.error && (
@@ -379,7 +379,7 @@ function Results({ doc }: { doc: DocumentDetail }) {
 	return (
 		<section className="flex flex-col gap-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<h3 className="text-lg font-semibold tracking-tight">Results</h3>
+				<h3 className="title-section">Results</h3>
 				{pending > 0 && (
 					<Button
 						disabled={ready === 0 || acceptAll.isPending}
@@ -480,7 +480,7 @@ function ResultRow({
 				/>
 			</div>
 			{isLowConfidence(result.confidence) && (
-				<p className="-mt-1 flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-300">
+				<p className="-mt-1 flex items-center gap-1.5 text-xs text-warn-ink">
 					<TriangleAlert aria-hidden className="size-3.5 shrink-0" />
 					Low confidence — check against the scan
 				</p>

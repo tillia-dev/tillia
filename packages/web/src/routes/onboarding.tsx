@@ -18,6 +18,7 @@ import {
 import { meOptions, useSaveBody, useUpdateMe } from "@/api/me.query";
 import { sessionOptions } from "@/api/session.query";
 import { BrandMark } from "@/components/brand-mark";
+import { Flower } from "@/components/flower";
 import { useAppForm } from "@/components/form";
 import { notSetUp, type Vendor } from "@/components/integrations";
 import { SignIn } from "@/components/sign-in";
@@ -120,7 +121,7 @@ async function alreadyListed(name: string, signal: AbortSignal) {
 
 function Unofficial() {
 	return (
-		<span className="ml-2 rounded-full bg-[#f6e3bf] px-2 py-0.5 text-xs font-semibold text-[#6b4a12]">
+		<span className="ml-2 rounded-full bg-warn-tint px-2 py-0.5 text-xs font-semibold text-warn-ink">
 			Unofficial
 		</span>
 	);
@@ -258,7 +259,7 @@ function IntegrationRow({
 				</span>
 			</span>
 			{connected ? (
-				<span className="flex size-8 items-center justify-center rounded-full bg-[#2f7a45] text-white">
+				<span className="flex size-8 items-center justify-center rounded-full bg-good text-background">
 					<Check className="size-4" />
 				</span>
 			) : (
@@ -269,14 +270,14 @@ function IntegrationRow({
 	const cls =
 		"flex w-full items-center gap-3 rounded-2xl border p-4 text-left transition-colors";
 	return connected ? (
-		<div className={cn(cls, "border-[#b9d6a8] bg-[#f1f8ec]")}>{body}</div>
+		<div className={cn(cls, "border-good/40 bg-good/10")}>{body}</div>
 	) : (
 		<button
 			type="button"
 			onClick={onClick}
 			className={cn(
 				cls,
-				"border-border hover:bg-[#faf8f2] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+				"border-border hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
 			)}
 		>
 			{body}
@@ -349,7 +350,7 @@ function IntegrationsStep({
 						<button
 							type="button"
 							onClick={() => list.pushValue({ name: "" })}
-							className="flex items-center gap-2 self-start rounded-full px-1 py-2 text-sm font-semibold text-[#2d5a3c] hover:underline"
+							className="flex items-center gap-2 self-start rounded-full px-1 py-2 text-sm font-semibold text-primary hover:underline"
 						>
 							<Plus className="size-4" />
 							Integration not listed
@@ -518,7 +519,7 @@ function ConnectScreen({
 				(Settings, Backup &amp; restore, Export CSV), and choose the zip as it
 				is.
 			</p>
-			<label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-dashed border-input p-8 text-center text-muted-foreground hover:bg-[#faf8f2] has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50">
+			<label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-dashed border-input p-8 text-center text-muted-foreground hover:bg-muted/50 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50">
 				<Upload className="size-5" />
 				{whoop.isPending
 					? "Importing the export…"
@@ -636,94 +637,95 @@ function Onboarding({ answers }: { answers: Answers }) {
 	const saving = updateMe.isPending || saveBody.isPending;
 
 	return (
-		<div
-			className="sign-in font-landing min-h-svh bg-white [&_[data-slot=button]]:!h-[46px] [&_[data-slot=button]]:!px-5 [&_[data-slot=input]]:!h-11 [&_[data-slot=input]]:!px-4"
-			style={{ "--background": "#ffffff" } as React.CSSProperties}
-		>
-			<div className="mx-auto max-w-xl px-6 py-8">
-				<header className="flex items-center justify-between">
-					<span className="font-display flex items-center gap-2.5 text-[24px]">
-						<BrandMark className="size-6" />
-						{APP_NAME}
-					</span>
-					<span className="text-sm text-[#5a6e4f]">
-						{step + 1} of {STEPS.length}
-					</span>
-				</header>
-				<main className="mt-20">
-					<h1 className="font-display text-[34px] leading-[1.02] tracking-[-0.02em]">
-						{title}
-					</h1>
-					<div className="mt-8">
-						{connecting ? (
-							<ConnectScreen
-								key={connecting}
-								vendor={connecting}
-								configured={Boolean(instance?.[connecting])}
-								onCancel={() => setConnecting(null)}
-								onConnected={() => {
-									void queryClient.invalidateQueries();
-									setConnecting(null);
-								}}
-							/>
-						) : (
-							<form
-								noValidate
-								onSubmit={(e) => {
-									e.preventDefault();
-									void next();
-								}}
-							>
-								{step === LAST ? (
-									<IntegrationsStep
-										form={form}
-										connected={connected}
-										onPick={setConnecting}
-									/>
-								) : (
-									<AnswerStep form={form} step={step} />
-								)}
-								{saveError && (
-									<p role="alert" className="pt-4 text-sm text-destructive">
-										{saveError}
-									</p>
-								)}
-								<div className="flex items-center justify-between gap-3 pt-6">
-									{step > 0 ? (
-										<Button
-											type="button"
-											variant="ghost"
-											onClick={() => setStep(step - 1)}
-										>
-											Back
-										</Button>
-									) : (
-										<span />
-									)}
-									<form.Subscribe selector={(s) => s.isValidating}>
-										{(validating) => (
-											<Button
-												type="submit"
-												className="px-8"
-												disabled={validating || saving}
-												variant={
-													step === LAST && connected.size === 0
-														? "outline"
-														: "default"
-												}
-											>
-												{step < LAST
-													? "Continue"
-													: connected.size > 0
-														? "Go to the dashboard"
-														: "Skip for now"}
-											</Button>
-										)}
-									</form.Subscribe>
-								</div>
-							</form>
-						)}
+		<div className="front-door min-h-svh [&_[data-slot=button]]:!h-[46px] [&_[data-slot=button]]:!px-5 [&_[data-slot=input]]:!h-11 [&_[data-slot=input]]:!px-4">
+			{/* The question on the landing page's sky; two lines' room, so the
+			    answers below don't move from step to step. */}
+			<div className="bg-sky pt-[env(safe-area-inset-top)] text-cloud">
+				<div className="mx-auto flex h-60 max-w-xl flex-col justify-between px-6 py-8">
+					<div className="flex items-center justify-between">
+						<span className="title flex items-center gap-2.5 text-2xl">
+							<BrandMark mono className="size-6" />
+							{APP_NAME}
+						</span>
+						{/* A petal per step: the last one completes the flower. */}
+						<span className="flex items-center gap-2 text-sm tabular-nums">
+							<Flower petals={5} filled={step + 1} className="size-7" />
+							{step + 1} of {STEPS.length}
+						</span>
 					</div>
+					<h1 className="title text-[34px] leading-[1.1]">{title}</h1>
+				</div>
+			</div>
+			<div className="mx-auto max-w-xl px-6 py-8">
+				<main>
+					{connecting ? (
+						<ConnectScreen
+							key={connecting}
+							vendor={connecting}
+							configured={Boolean(instance?.[connecting])}
+							onCancel={() => setConnecting(null)}
+							onConnected={() => {
+								void queryClient.invalidateQueries();
+								setConnecting(null);
+							}}
+						/>
+					) : (
+						<form
+							noValidate
+							onSubmit={(e) => {
+								e.preventDefault();
+								void next();
+							}}
+						>
+							{step === LAST ? (
+								<IntegrationsStep
+									form={form}
+									connected={connected}
+									onPick={setConnecting}
+								/>
+							) : (
+								<AnswerStep form={form} step={step} />
+							)}
+							{saveError && (
+								<p role="alert" className="pt-4 text-sm text-destructive">
+									{saveError}
+								</p>
+							)}
+							<div className="flex items-center justify-between gap-3 pt-6">
+								{step > 0 ? (
+									<Button
+										type="button"
+										variant="ghost"
+										onClick={() => setStep(step - 1)}
+									>
+										Back
+									</Button>
+								) : (
+									<span />
+								)}
+								<form.Subscribe selector={(s) => s.isValidating}>
+									{(validating) => (
+										<Button
+											type="submit"
+											className="px-8"
+											disabled={validating || saving}
+											variant={
+												step === LAST && connected.size === 0
+													? "outline"
+													: "default"
+											}
+										>
+											{step < LAST
+												? "Continue"
+												: connected.size > 0
+													? "Go to the dashboard"
+													: "Skip for now"}
+										</Button>
+									)}
+								</form.Subscribe>
+							</div>
+						</form>
+					)}
 				</main>
 			</div>
 		</div>

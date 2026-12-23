@@ -1,5 +1,5 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { SignInScreen } from "@/components/app-shell";
 import { BrandMark } from "@/components/brand-mark";
@@ -17,8 +17,6 @@ const MIN_PASSWORD = 10;
 
 function Invite() {
 	const { token } = Route.useParams();
-	const queryClient = useQueryClient();
-	const navigate = useNavigate();
 	const invite = useQuery({
 		queryKey: ["invite", token],
 		queryFn: () => getInvite(token),
@@ -39,8 +37,8 @@ function Invite() {
 		setError(undefined);
 		try {
 			await acceptInvite(token, String(form.get("name")), password);
-			await queryClient.invalidateQueries({ queryKey: ["session"] });
-			await navigate({ to: "/home", replace: true });
+			// Afresh: nothing a previous member left in memory comes along.
+			location.replace("/home");
 		} catch (err) {
 			setError(
 				err instanceof Error ? err.message : "Couldn't accept the invite",

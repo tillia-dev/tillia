@@ -119,6 +119,71 @@
 				"summary": "Update my profile"
 			}
 		},
+		"/api/me/feature-flags/{flag}": {
+			"put": {
+				"operationId": "putApiMeFeatureFlagsByFlag",
+				"security": [
+					{
+						"session": []
+					},
+					{
+						"accessToken": []
+					},
+					{
+						"providerToken": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Saved"
+					},
+					"400": {
+						"description": "Not a feature flag, or not true or false"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"tags": [
+					"Me"
+				],
+				"summary": "Turn an experimental feature on or off",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "flag",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"new-design"
+							]
+						},
+						"required": true
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"enabled": {
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"enabled"
+								]
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/me/body": {
 			"post": {
 				"operationId": "postApiMeBody",

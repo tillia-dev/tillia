@@ -506,7 +506,7 @@ export function AvailableIntegration({
 				    When it was connected is in the card above. */}
 				<div className="flex h-8 min-w-24 shrink-0 items-center justify-end">
 					{connected ? (
-						<Check className="size-4 text-green-600" />
+						<Check className="size-4 text-good" />
 					) : configured === undefined || missing ? null : vendor ===
 						"garmin" ? (
 						<GarminConnectSheet />

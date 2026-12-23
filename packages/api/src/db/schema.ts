@@ -2,11 +2,13 @@ import { defineRelations } from "drizzle-orm";
 import {
 	index,
 	integer,
+	primaryKey,
 	real,
 	sqliteTable,
 	text,
 	unique,
 } from "drizzle-orm/sqlite-core";
+import { featureFlagKeys } from "../lib/feature-flags";
 import { garminKeys } from "../lib/garmin/constants";
 import type {
 	ActivityLap,
@@ -51,6 +53,21 @@ export const users = sqliteTable("users", {
 		() => new Date(),
 	),
 });
+
+/**
+ * What a member switched on or off for themselves in Settings, Experimental
+ * (lib/feature-flags.ts). No row: they never touched it, so the default (off).
+ */
+export const featureFlags = sqliteTable(
+	"feature_flags",
+	{
+		userId: text("user_id").notNull(),
+		flag: text({ enum: featureFlagKeys }).notNull(),
+		enabled: integer({ mode: "boolean" }).notNull(),
+		updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+	},
+	(t) => [primaryKey({ columns: [t.userId, t.flag] })],
+);
 
 export const integrations = sqliteTable("integrations", {
 	id: text("id")

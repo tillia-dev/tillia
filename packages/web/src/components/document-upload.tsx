@@ -192,10 +192,7 @@ function UploadRow({
 			) : upload.state === "added" ? (
 				<Check aria-hidden className="size-4 shrink-0" />
 			) : (
-				<TriangleAlert
-					aria-hidden
-					className="size-4 shrink-0 text-amber-600 dark:text-amber-400"
-				/>
+				<TriangleAlert aria-hidden className="size-4 shrink-0 text-warn" />
 			)}
 			<div className="flex min-w-0 flex-1 flex-col gap-1">
 				<span className="truncate font-medium">{upload.name}</span>

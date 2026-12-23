@@ -27,9 +27,9 @@ export function BloodTestPrompt({ d }: { d: HomeData }) {
 			<button
 				type="button"
 				onClick={() => setOpen(true)}
-				className="flex w-full items-center gap-3 rounded-3xl border-2 border-dashed border-red-500/50 bg-red-500/[0.03] px-4 py-3.5 text-left transition-colors hover:bg-red-500/[0.06] dark:border-red-400/50"
+				className="flex w-full items-center gap-3 rounded-3xl border-2 border-dashed border-destructive/50 bg-destructive/[0.03] px-4 py-3.5 text-left transition-colors hover:bg-destructive/[0.06]"
 			>
-				<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-red-500/10 text-red-700 dark:text-red-400">
+				<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
 					<FlaskConical className="size-4" />
 				</span>
 				<span className="flex min-w-0 flex-1 flex-col">
@@ -49,12 +49,9 @@ export function BloodTestPrompt({ d }: { d: HomeData }) {
 }
 
 const TONE: Record<TestStatus, { dot: string; text: string }> = {
-	current: {
-		dot: "bg-emerald-500",
-		text: "text-emerald-700 dark:text-emerald-400",
-	},
-	soon: { dot: "bg-amber-500", text: "text-amber-700 dark:text-amber-400" },
-	due: { dot: "bg-red-500", text: "text-red-700 dark:text-red-400" },
+	current: { dot: "bg-good", text: "text-good" },
+	soon: { dot: "bg-warn", text: "text-warn-ink" },
+	due: { dot: "bg-destructive", text: "text-destructive" },
 };
 
 function Markers({ items }: { items: TestItem[] }) {

@@ -19,8 +19,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { dataAreas, rawMetric, readings, referenceTypes } from "@/lib/metrics";
 
-// Tailwind's red-500: Blood's colour.
-const RED = "oklch(0.637 0.237 25.331)";
+const BLOOD = "var(--area-blood)";
 
 export const Route = createFileRoute("/_dash/data")({
 	component: RouteComponent,
@@ -53,10 +52,10 @@ function RouteComponent() {
 	if (isPending || markers.isPending || results.some((r) => r.isPending))
 		return (
 			<div className="flex flex-col gap-8">
-				{[...dataAreas, { title: "Blood", icon: TestTube, color: RED }].map(
+				{[...dataAreas, { title: "Blood", icon: TestTube, color: BLOOD }].map(
 					(a) => (
 						<section key={a.title} className="flex flex-col gap-3">
-							<h3 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+							<h3 className="flex items-center gap-2 title-section">
 								<a.icon className="size-5" style={{ color: a.color }} />
 								{a.title}
 							</h3>
@@ -89,7 +88,7 @@ function RouteComponent() {
 		<div className="flex flex-col gap-8">
 			{sections.map((a) => (
 				<section key={a.title} className="flex flex-col gap-3">
-					<h3 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+					<h3 className="flex items-center gap-2 title-section">
 						<a.icon className="size-5" style={{ color: a.color }} />
 						{a.title}
 					</h3>
@@ -113,8 +112,8 @@ function RouteComponent() {
 				</section>
 			))}
 			<section className="flex flex-col gap-3">
-				<h3 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
-					<TestTube className="size-5" style={{ color: RED }} />
+				<h3 className="flex items-center gap-2 title-section">
+					<TestTube className="size-5" style={{ color: BLOOD }} />
 					Blood
 				</h3>
 				{markers.isError ? (
@@ -129,7 +128,7 @@ function RouteComponent() {
 							<EmptyMedia variant="icon">
 								<TestTube />
 							</EmptyMedia>
-							<EmptyTitle className="text-base">No blood data yet</EmptyTitle>
+							<EmptyTitle>No blood data yet</EmptyTitle>
 							<EmptyDescription>
 								Add a lab report in Documents. Values appear here once reviewed.
 							</EmptyDescription>

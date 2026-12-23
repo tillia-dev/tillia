@@ -4,6 +4,7 @@ import {
 	ChevronLeft,
 	ChevronRight,
 	ExternalLink,
+	FlaskConical,
 	KeyRound,
 	LogOut,
 	Plug,
@@ -64,9 +65,7 @@ export function SettingsPage({
 							<ChevronLeft className="size-4" strokeWidth={2.5} />
 						</Link>
 					)}
-					<h1 className="min-w-0 truncate font-display text-2xl font-semibold tracking-[-0.01em]">
-						{title}
-					</h1>
+					<h1 className="min-w-0 truncate title-section">{title}</h1>
 				</div>
 				{children}
 			</div>
@@ -82,9 +81,7 @@ export function SettingsPage({
 				>
 					<ChevronLeft className="size-5" strokeWidth={2.5} />
 				</Link>
-				<h1 className="min-w-0 truncate font-display text-3xl font-semibold tracking-[-0.01em]">
-					{title}
-				</h1>
+				<h1 className="min-w-0 truncate title-page">{title}</h1>
 			</div>
 			{children}
 		</div>
@@ -193,6 +190,7 @@ const SECTIONS = [
 	{ to: "/settings/access", label: "Access", icon: KeyRound },
 	{ to: "/settings/integrations", label: "Integrations", icon: Plug },
 	{ to: "/settings/members", label: "Members", icon: Users, owner: true },
+	{ to: "/settings/experimental", label: "Experimental", icon: FlaskConical },
 ] as const;
 
 const BOX = "block overflow-hidden rounded-xl border bg-card";
@@ -254,6 +252,9 @@ export function SettingsMenu() {
 	);
 }
 
+const SIDE_ROW =
+	"flex h-9 shrink-0 items-center gap-3 rounded-lg px-3 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50";
+
 const DIALOG_SECTIONS = [
 	{ to: "/settings/profile", label: "Profile", icon: UserRound },
 	...SECTIONS,
@@ -291,9 +292,7 @@ export function SettingsDialog({
 				className="flex h-[min(52rem,calc(100dvh-4rem))] w-[calc(100%-4rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-5xl"
 			>
 				<div className="flex h-14 shrink-0 items-center justify-between border-b pr-3 pl-6">
-					<DialogTitle className="font-display text-xl font-semibold tracking-[-0.01em]">
-						Settings
-					</DialogTitle>
+					<DialogTitle>Settings</DialogTitle>
 					<DialogClose
 						render={
 							<Button variant="ghost" size="icon-sm" aria-label="Close" />
@@ -305,20 +304,28 @@ export function SettingsDialog({
 				<div className="flex min-h-0 flex-1">
 					<nav
 						aria-label="Settings"
-						className="w-60 shrink-0 space-y-1 overflow-y-auto border-r p-3"
+						className="flex w-60 shrink-0 flex-col gap-1 overflow-y-auto border-r p-3"
 					>
 						{DIALOG_SECTIONS.filter((s) => !("owner" in s) || owner).map(
 							({ to, label, icon: Icon }) => (
 								<Link
 									key={to}
 									to={to}
-									className="flex h-9 items-center gap-3 rounded-lg px-3 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 data-[status=active]:bg-muted"
+									className={cn(SIDE_ROW, "data-[status=active]:bg-muted")}
 								>
 									<Icon className="size-4 text-muted-foreground" />
 									{label}
 								</Link>
 							),
 						)}
+						<button
+							type="button"
+							className={cn(SIDE_ROW, "mt-auto cursor-pointer text-left")}
+							onClick={() => void signOut()}
+						>
+							<LogOut className="size-4 text-muted-foreground" />
+							Sign out
+						</button>
 					</nav>
 					<div
 						ref={page}

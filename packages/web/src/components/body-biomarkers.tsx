@@ -37,9 +37,9 @@ const yearEntities = [
 type Entity = (typeof yearEntities)[number];
 
 const toneClass = {
-	good: "bg-emerald-600",
-	warn: "bg-amber-500",
-	info: "bg-sky-500",
+	good: "bg-good",
+	warn: "bg-warn",
+	info: "bg-info",
 } satisfies Record<Band["tone"], string>;
 
 type Row = {
@@ -144,9 +144,7 @@ export function BodyBiomarkers() {
 	return (
 		<section className="flex flex-col gap-4">
 			<div className="flex items-center justify-between gap-2">
-				<h3 className="text-lg font-semibold tracking-tight">
-					All body biomarkers
-				</h3>
+				<h3 className="title-section">All body biomarkers</h3>
 				<Stepper
 					label={format(weighIn.date, "d MMM yyyy")}
 					earlier="Weigh-in before"

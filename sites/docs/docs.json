@@ -48,7 +48,8 @@
 							"features/fitness",
 							"features/cycle",
 							"features/documents",
-							"features/mcp"
+							"features/mcp",
+							"features/experimental"
 						]
 					},
 					{

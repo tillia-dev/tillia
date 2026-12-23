@@ -65,9 +65,7 @@ function RouteComponent() {
 						<DocumentsTab openPicker={openPicker} />
 					) : (
 						<>
-							<h1 className="font-display text-3xl font-semibold tracking-[-0.01em]">
-								Blood tests
-							</h1>
+							<h1 className="title-page">Blood tests</h1>
 							<BloodTab onReview={() => go("documents")} />
 						</>
 					)}
@@ -108,9 +106,7 @@ function DocumentsTab({ openPicker }: { openPicker: () => void }) {
 			{/* Title left; search, Filters and Add document right. On a phone the
 			    search and Filters take their own line under the title. */}
 			<div className="flex flex-wrap items-center gap-x-2 gap-y-3">
-				<h1 className="mr-auto font-display text-3xl font-semibold tracking-[-0.01em]">
-					Documents
-				</h1>
+				<h1 className="mr-auto title-page">Documents</h1>
 				<div className="order-last flex w-full items-center gap-2 sm:order-none sm:w-auto">
 					<div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
 						<Search
@@ -231,7 +227,7 @@ function DocumentStatus({ doc }: { doc: DocumentSummary }) {
 		);
 	if (doc.status === "needs-review" && doc.pendingCount > 0)
 		return (
-			<span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-800 tabular-nums dark:text-amber-300">
+			<span className="shrink-0 rounded-full bg-warn-tint px-2 py-0.5 text-xs font-medium text-warn-ink tabular-nums">
 				{doc.pendingCount} to review
 			</span>
 		);
@@ -249,7 +245,7 @@ function BloodTab({ onReview }: { onReview: () => void }) {
 
 	const review = summary && summary.needsReview > 0 && (
 		<Button variant="outline" size="sm" className="w-fit" onClick={onReview}>
-			<TriangleAlert className="text-amber-600 dark:text-amber-400" />
+			<TriangleAlert className="text-warn" />
 			{summary.needsReview}{" "}
 			{summary.needsReview === 1 ? "document" : "documents"} to review
 		</Button>
@@ -309,9 +305,7 @@ function BloodTab({ onReview }: { onReview: () => void }) {
 				(g) =>
 					g.markers.length > 0 && (
 						<section key={g.title} className="flex flex-col gap-3">
-							<h2 className="text-xl font-semibold tracking-tight">
-								{g.title}
-							</h2>
+							<h2 className="title-section">{g.title}</h2>
 							<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
 								{g.markers.map((m) => (
 									<MarkerCard key={m.key} marker={m} />

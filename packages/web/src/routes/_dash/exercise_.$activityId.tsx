@@ -1145,13 +1145,13 @@ function ZonesTab({ details }: { details: ActivityDetails }) {
 		<div className="space-y-8">
 			{details.hrZones && hasHr && (
 				<div className="space-y-3">
-					<h3 className="text-lg font-medium">Heart Rate Zones</h3>
+					<h3 className="title-section">Heart Rate Zones</h3>
 					<ZoneBars zones={details.hrZones} names={HR_ZONE_NAMES} unit="bpm" />
 				</div>
 			)}
 			{details.powerZones && hasPower && (
 				<div className="space-y-3">
-					<h3 className="text-lg font-medium">Power Zones</h3>
+					<h3 className="title-section">Power Zones</h3>
 					<ZoneBars
 						zones={details.powerZones}
 						names={POWER_ZONE_NAMES}
@@ -1386,9 +1386,7 @@ function RouteComponent() {
 					<ArrowLeft className="size-4" />
 					All activities
 				</Link>
-				<h2 className="text-2xl font-semibold">
-					{activity.name ?? "Untitled"}
-				</h2>
+				<h2 className="title-page">{activity.name ?? "Untitled"}</h2>
 				<p className="text-sm text-muted-foreground">
 					{formatShortDate(activity.startTimeLocal)} at{" "}
 					{formatStartTime(activity.startTimeLocal)} ·{" "}

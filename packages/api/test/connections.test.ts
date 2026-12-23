@@ -784,6 +784,12 @@ describe("removing a member", () => {
 			const row = await connected(user, "garmin");
 			if (user === grace) kept.push(...filesOf(row.id));
 			await db.insert(schema.cycleDays).values({ userId, date: NEWEST });
+			await db.insert(schema.featureFlags).values({
+				userId,
+				flag: "new-design",
+				enabled: true,
+				updatedAt: new Date(),
+			});
 			await db.insert(schema.documents).values({
 				userId,
 				filename: "a.pdf",

@@ -163,7 +163,7 @@ export function TileChart({
 						type="linear"
 						stroke="none"
 						fill="var(--color-band)"
-						fillOpacity={0.35}
+						fillOpacity={0.2}
 						isAnimationActive={false}
 						activeDot={false}
 					/>

@@ -136,7 +136,7 @@ export function AppShell({
 									render={
 										<Link href={nav[0]?.href ?? "/"}>
 											<AppIcon className="size-7! shrink-0" />
-											<span className="font-display text-xl">{app}</span>
+											<span className="title text-xl">{app}</span>
 										</Link>
 									}
 								/>
@@ -151,7 +151,7 @@ export function AppShell({
 										<SidebarMenuItem key={item.href}>
 											<SidebarMenuButton
 												isActive={isActive(item, path)}
-												className="focus-visible:ring-inset [&_svg]:size-[18px]"
+												className="focus-visible:ring-inset data-active:[&_svg]:text-primary [&_svg]:size-[18px]"
 												tooltip={item.label}
 												render={
 													<Link
@@ -225,12 +225,12 @@ export function AppShell({
 			{/* SidebarInset, as a div: it would be a <main> around the header
 			    (no longer the page's banner) and the page's own <main>. Folded,
 			    the icon column sits mid-way between the window edge and the
-			    panel: no extra left margin on the panel. The panel is the card white
-			    against the sidebar's grey. Phones keep the page
-			    colour they had before the sidebar. */}
+			    panel: no extra left margin on the panel. The panel is the card's
+			    lighter paper against the sidebar's. On phones the page is the
+			    background itself, the colour of the browser's bar (index.html). */}
 			<div
 				data-slot="sidebar-inset"
-				className="relative flex w-full min-w-0 flex-1 flex-col bg-muted/40 md:bg-card md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm"
+				className="relative flex w-full min-w-0 flex-1 flex-col md:bg-card md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-2xl md:peer-data-[variant=inset]:ring-1 md:peer-data-[variant=inset]:ring-border"
 			>
 				{/* No top bar: each page has its own title, the account and Sign
 				    out are in Settings (and, wider, in the sidebar). Only a page's
@@ -238,7 +238,7 @@ export function AppShell({
 				{status ? (
 					<header
 						className={cn(
-							"sticky top-0 z-20 border-b bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur md:rounded-t-xl md:bg-card/80",
+							"sticky top-0 z-20 border-b bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur md:rounded-t-2xl md:bg-card/80",
 							headerClassName,
 						)}
 					>
@@ -346,9 +346,7 @@ export function PageHeader({
 	return (
 		<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
 			<div className="min-w-0">
-				<h1 className="font-display text-3xl font-semibold tracking-[-0.01em]">
-					{title}
-				</h1>
+				<h1 className="title-page">{title}</h1>
 				{description ? (
 					<p className="text-sm text-muted-foreground">{description}</p>
 				) : null}
@@ -361,12 +359,12 @@ export function PageHeader({
 }
 
 /**
- * The sign-in screen, in the landing page's look: the form on cream at the
- * left, the meadow painting framed at the right (a band across the top on
- * phones). What it asks for is `children` (a password form, or a button that
- * hands off to the OIDC provider); invites and the MCP consent page use the
- * same frame. Always light, whatever the app's theme: its colours are set
- * here, so the shadcn inputs and buttons inside take them.
+ * The sign-in screen, in the landing page's look: the form on paper at the
+ * left, the meadow painting framed at the right where there's room beside it
+ * (never on phones), its sky deepened behind the words as the landing's hero
+ * is, and dimmed towards dusk in the dark. What it asks for is `children` (a
+ * password form, or a button that hands off to the OIDC provider); invites and
+ * the MCP consent page use the same frame.
  */
 export function SignInScreen({
 	app,
@@ -382,40 +380,41 @@ export function SignInScreen({
 	children: ReactNode;
 }) {
 	return (
-		<div className="sign-in font-landing grid min-h-svh bg-background text-foreground lg:grid-cols-[minmax(440px,1fr)_1.25fr]">
-			<div className="relative m-3 mt-[calc(0.75rem+env(safe-area-inset-top))] h-44 overflow-hidden rounded-3xl bg-[#5b9be0] lg:order-last lg:h-auto lg:rounded-[28px]">
+		<div className="front-door grid min-h-svh bg-background text-foreground lg:grid-cols-[minmax(440px,1fr)_1.25fr]">
+			<div className="relative order-last m-3 mt-[calc(0.75rem+env(safe-area-inset-top))] hidden overflow-hidden rounded-3xl bg-sky lg:block">
 				<picture>
 					<source
 						type="image/avif"
 						srcSet="/sign-in/meadow-960.avif 960w, /sign-in/meadow-1672.avif 1672w"
-						sizes="(min-width: 1024px) 56vw, 100vw"
+						sizes="56vw"
 					/>
 					<source
 						type="image/webp"
 						srcSet="/sign-in/meadow-960.webp 960w, /sign-in/meadow-1672.webp 1672w"
-						sizes="(min-width: 1024px) 56vw, 100vw"
+						sizes="56vw"
 					/>
+					{/* Lazy, so a phone that never shows it doesn't download it. */}
 					<img
+						loading="lazy"
 						src="/sign-in/meadow-1280.jpg"
 						alt=""
-						className="absolute inset-0 size-full object-cover object-[center_75%]"
+						className="absolute inset-0 size-full object-cover object-[center_75%] dark:brightness-[0.7]"
 					/>
 				</picture>
-				<p className="font-display absolute inset-x-0 top-10 hidden text-center text-[clamp(40px,4.5vw,64px)] leading-[0.95] tracking-[-0.03em] text-balance lg:block">
+				<div className="absolute inset-0 bg-linear-to-b from-sky from-10% to-transparent to-50%" />
+				<p className="title absolute inset-x-0 top-12 text-center text-[clamp(40px,4.4vw,68px)] leading-[1.02] text-cloud">
 					Your health,
 					<br />
 					on home ground.
 				</p>
 			</div>
-			<div className="flex flex-col px-6 pt-4 pb-[calc(2rem+env(safe-area-inset-bottom))] sm:px-12 lg:pt-10">
-				<span className="font-display flex items-center gap-2.5 text-[27px]">
+			<div className="flex flex-col px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))] sm:px-12 lg:pt-10">
+				<span className="title flex items-center gap-2.5 text-2xl">
 					<AppIcon className="size-7" />
 					{app}
 				</span>
 				<main className="my-auto w-full max-w-[380px] py-10">
-					<h1 className="font-display text-[46px] leading-none tracking-[-0.02em]">
-						{title}
-					</h1>
+					<h1 className="title text-[42px] leading-[1.05]">{title}</h1>
 					{description ? (
 						<p className="mt-3 text-base text-muted-foreground">
 							{description}
@@ -423,7 +422,7 @@ export function SignInScreen({
 					) : null}
 					<div className="mt-8 flex flex-col gap-4">{children}</div>
 				</main>
-				<p className="text-[13px] text-muted-foreground">
+				<p className="text-[13px] text-balance text-muted-foreground">
 					{app} is open source. Nothing it shows is medical advice.
 					<br />
 					Version{" "}

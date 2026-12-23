@@ -296,6 +296,7 @@ export async function removeMember(userId: string) {
 				.where(inArray(schema.activityDetails.activityId, activityIds))
 				.run();
 		for (const table of [
+			schema.featureFlags,
 			schema.labResults,
 			schema.documents,
 			schema.cycleDays,

@@ -1,6 +1,7 @@
 /*
- * The base theme: neutral tokens, light and dark. styles.css imports this
- * file first, then sets only the accent (--primary, --ring) in :root and .dark.
+ * The base theme: paper, ink and hairlines, light and dark, from the landing
+ * page's palette. styles.css imports this file first, then adds the fonts, the
+ * accent (--primary, --ring) and the colours that mean something.
  */
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -9,8 +10,12 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-	/* System fonts: nothing to download, so text never reflows when a web font arrives. */
-	--font-sans: ui-sans-serif, system-ui, -apple-system, sans-serif;
+	/* Figtree, self-hosted. System fonts were used here so text never reflowed
+	   when a web font arrived. Now index.html preloads the file, the installed
+	   app has it cached, and "Figtree fallback" (styles.css) is Arial with
+	   Figtree's widths and line box, so a late arrival moves nothing. */
+	--font-sans:
+		"Figtree", "Figtree fallback", ui-sans-serif, system-ui, sans-serif;
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
 	--color-card: var(--card);
@@ -63,55 +68,49 @@
 	--sidebar-border: var(--border);
 	--sidebar-ring: var(--ring);
 	--radius: 0.625rem;
-	--background: oklch(0.985 0 0);
-	--foreground: oklch(0.145 0 0);
-	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.145 0 0);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.145 0 0);
-	--primary: oklch(0.205 0 0);
-	--primary-foreground: oklch(0.985 0 0);
-	--secondary: oklch(0.97 0 0);
-	--secondary-foreground: oklch(0.205 0 0);
-	--muted: oklch(0.97 0 0);
-	--muted-foreground: oklch(0.556 0 0);
-	--accent: oklch(0.97 0 0);
-	--accent-foreground: oklch(0.205 0 0);
-	--destructive: oklch(0.577 0.245 27.325);
-	--border: oklch(0.922 0 0);
-	--input: oklch(0.922 0 0);
-	--ring: oklch(0.708 0 0);
-	--chart-1: oklch(0.87 0 0);
-	--chart-2: oklch(0.556 0 0);
-	--chart-3: oklch(0.439 0 0);
-	--chart-4: oklch(0.371 0 0);
-	--chart-5: oklch(0.269 0 0);
+	/* Cloud paper around the page, a lighter sheet of it for the page and its
+	   cards, so charts and numbers sit on the quietest surface. */
+	--background: #fdf6e7;
+	--foreground: #14331f;
+	--card: #fffdf8;
+	--card-foreground: #14331f;
+	--popover: #fffdf8;
+	--popover-foreground: #14331f;
+	--primary: #22502d;
+	--primary-foreground: #fdf6e7;
+	--secondary: #f3ebd8;
+	--secondary-foreground: #14331f;
+	--muted: #f3ebd8;
+	--muted-foreground: #5a6757;
+	--accent: #f3ebd8;
+	--accent-foreground: #14331f;
+	--destructive: #a8341f;
+	--border: #e9e0cb;
+	--input: #d9ceb3;
+	--ring: #1f6bba;
 }
 
 .dark {
-	--background: oklch(0.145 0 0);
-	--foreground: oklch(0.985 0 0);
-	--card: oklch(0.205 0 0);
-	--card-foreground: oklch(0.985 0 0);
-	--popover: oklch(0.205 0 0);
-	--popover-foreground: oklch(0.985 0 0);
-	--primary: oklch(0.922 0 0);
-	--primary-foreground: oklch(0.205 0 0);
-	--secondary: oklch(0.269 0 0);
-	--secondary-foreground: oklch(0.985 0 0);
-	--muted: oklch(0.269 0 0);
-	--muted-foreground: oklch(0.708 0 0);
-	--accent: oklch(0.269 0 0);
-	--accent-foreground: oklch(0.985 0 0);
-	--destructive: oklch(0.704 0.191 22.216);
-	--border: oklch(1 0 0 / 10%);
-	--input: oklch(1 0 0 / 15%);
-	--ring: oklch(0.556 0 0);
-	--chart-1: oklch(0.87 0 0);
-	--chart-2: oklch(0.556 0 0);
-	--chart-3: oklch(0.439 0 0);
-	--chart-4: oklch(0.371 0 0);
-	--chart-5: oklch(0.269 0 0);
+	/* The landing's night green, deepened: the page and its cards are a step
+	   up from the frame, popovers another. */
+	--background: #0c1a11;
+	--foreground: #f6f0e1;
+	--card: #13261a;
+	--card-foreground: #f6f0e1;
+	--popover: #1a3022;
+	--popover-foreground: #f6f0e1;
+	--primary: #b9d36c;
+	--primary-foreground: #14331f;
+	--secondary: #27402f;
+	--secondary-foreground: #f6f0e1;
+	--muted: #27402f;
+	--muted-foreground: #a9b9a5;
+	--accent: #27402f;
+	--accent-foreground: #f6f0e1;
+	--destructive: #f79d88;
+	--border: rgb(253 246 231 / 12%);
+	--input: rgb(253 246 231 / 18%);
+	--ring: #8fc0ee;
 }
 
 @layer base {
@@ -119,6 +118,10 @@
 	 * viewport doesn't shift everything sideways. */
 	html {
 		scrollbar-gutter: stable;
+		color-scheme: light;
+	}
+	html.dark {
+		color-scheme: dark;
 	}
 	/* No rubber-band bounce past the page's ends with a mouse or a trackpad
 	 * (macOS drags the sticky header along with it). Touch keeps it, and with
@@ -134,6 +137,12 @@
 	}
 	body {
 		@apply bg-background text-foreground antialiased;
+	}
+	/* Figtree's 1 is narrow: figures that line up in columns and on axes need
+	 * its tabular set. */
+	table,
+	svg text {
+		font-variant-numeric: tabular-nums;
 	}
 }
 

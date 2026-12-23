@@ -180,7 +180,7 @@ function TemperatureChart({ data }: { data: CycleData }) {
 
 	return (
 		<section className="flex flex-col gap-4">
-			<span className="text-lg font-semibold tracking-tight">
+			<span className="title-section">
 				Temperature
 				<span className="text-muted-foreground"> (°C)</span>
 			</span>
@@ -227,8 +227,8 @@ function TemperatureChart({ data }: { data: CycleData }) {
 								key={d.date}
 								x1={time(d.date) - HALF_DAY}
 								x2={time(d.date) + HALF_DAY}
-								fill="var(--destructive)"
-								fillOpacity={0.15}
+								fill="var(--heart)"
+								fillOpacity={0.2}
 								ifOverflow="hidden"
 							/>
 						))}
@@ -236,8 +236,8 @@ function TemperatureChart({ data }: { data: CycleData }) {
 							<ReferenceArea
 								x1={time(current.fertileWindow.start) - HALF_DAY}
 								x2={time(current.fertileWindow.end) + HALF_DAY}
-								fill="var(--chart-2)"
-								fillOpacity={0.15}
+								fill="var(--info)"
+								fillOpacity={0.2}
 								ifOverflow="hidden"
 							/>
 						)}
@@ -271,8 +271,8 @@ function TemperatureChart({ data }: { data: CycleData }) {
 			)}
 			<ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs">
 				<Key color="var(--primary)" label="Temperature" />
-				<Key color="var(--destructive)" label="Period" />
-				<Key color="var(--chart-2)" label="Fertile window" />
+				<Key color="var(--heart)" label="Period" />
+				<Key color="var(--info)" label="Fertile window" />
 				<Key color="var(--foreground)" label="Ovulation" />
 				<Key color="var(--muted-foreground)" label="Coverline" />
 			</ul>
@@ -284,7 +284,7 @@ function PastCycles({ cycles }: { cycles: CycleData["cycles"] }) {
 	if (cycles.length === 0) return null;
 	return (
 		<section className="flex flex-col gap-2">
-			<span className="text-lg font-semibold tracking-tight">Cycles</span>
+			<span className="title-section">Cycles</span>
 			<table className="w-full text-sm">
 				<thead className="text-left text-muted-foreground">
 					<tr>

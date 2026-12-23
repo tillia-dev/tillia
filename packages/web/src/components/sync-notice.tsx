@@ -28,9 +28,9 @@ export function SyncNotice({ className }: { className?: string }) {
 						key={vendor}
 						to="/settings/integrations/$vendor"
 						params={{ vendor }}
-						className="flex items-center gap-3 rounded-3xl border-2 border-dashed border-amber-500/60 bg-amber-500/[0.06] px-4 py-3.5 transition-colors hover:bg-amber-500/10 dark:border-amber-400/50"
+						className="flex items-center gap-3 rounded-3xl border-2 border-dashed border-warn/60 bg-warn/[0.06] px-4 py-3.5 transition-colors hover:bg-warn/10"
 					>
-						<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300">
+						<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-warn-tint text-warn-ink">
 							<TriangleAlert aria-hidden className="size-4" />
 						</span>
 						<span className="flex min-w-0 flex-1 flex-col">

@@ -1,11 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { describeRoute } from "hono-openapi";
+import { describeRoute, validator } from "hono-openapi";
+import { z } from "zod";
 import { db } from "../db";
 import * as schema from "../db/schema";
 import { hashApiKey } from "../lib/api-key";
 import { requireUser } from "../lib/auth";
+import { featureFlagKeys } from "../lib/feature-flags";
+import { enabledFlags, setFlag } from "../lib/feature-flags-store";
 import { generateApiKey } from "../utils/id";
 
 const app = new Hono();
@@ -31,7 +34,11 @@ export default app
 				.where(eq(schema.users.id, c.var.user.id));
 
 			if (!user) throw new HTTPException(404);
-			return c.json(user);
+			return c.json({
+				...user,
+				// The experimental features they have on.
+				featureFlags: await enabledFlags(c.var.user.id),
+			});
 		},
 	)
 	// Name, sex and birth date, each optional: null clears sex or birth date.
@@ -89,6 +96,28 @@ export default app
 					.update(schema.users)
 					.set(set)
 					.where(eq(schema.users.id, c.var.user.id));
+			return c.json({ ok: true });
+		},
+	)
+	// One experimental feature on or off, for the caller alone.
+	.put(
+		"/feature-flags/:flag",
+		describeRoute({
+			tags: ["Me"],
+			summary: "Turn an experimental feature on or off",
+			responses: {
+				200: { description: "Saved" },
+				400: { description: "Not a feature flag, or not true or false" },
+			},
+		}),
+		validator("param", z.object({ flag: z.enum(featureFlagKeys) })),
+		validator("json", z.object({ enabled: z.boolean() })),
+		async (c) => {
+			await setFlag(
+				c.var.user.id,
+				c.req.valid("param").flag,
+				c.req.valid("json").enabled,
+			);
 			return c.json({ ok: true });
 		},
 	)

@@ -11,8 +11,8 @@ import type { Reading } from "@/lib/metrics";
 import { type Score, weekScores } from "@/lib/scores";
 import { cn } from "@/lib/utils";
 
-const toneText = { heart: "text-rose-500", body: "text-primary" };
-const toneStroke = { heart: "var(--color-rose-500)", body: "var(--primary)" };
+const toneText = { heart: "text-heart", body: "text-primary" };
+const toneStroke = { heart: "var(--heart)", body: "var(--primary)" };
 
 /** Withings' top row: one card per area, swiped sideways. */
 export function ScoreRow({ byEntity }: { byEntity: Map<string, Reading[]> }) {

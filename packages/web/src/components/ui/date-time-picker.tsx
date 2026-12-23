@@ -24,7 +24,7 @@ const DAY = "yyyy-MM-dd"
 
 const triggerClass = cn(
   buttonVariants({ variant: "outline" }),
-  "w-full justify-start gap-2 font-normal data-[placeholder]:text-muted-foreground"
+  "w-full justify-start gap-2 bg-card font-normal data-[placeholder]:text-muted-foreground"
 )
 
 /** "Mon 26 Oct", and the year only when it isn't this one: it has to fit two to a row on a phone. */

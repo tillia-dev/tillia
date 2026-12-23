@@ -37,12 +37,12 @@ function RouteComponent() {
 				<CardHeader className="text-center">
 					<div className="flex justify-center">
 						{success ? (
-							<Check className="size-8 text-green-600" />
+							<Check className="size-8 text-good" />
 						) : (
 							<X className="size-8 text-destructive" />
 						)}
 					</div>
-					<CardTitle>
+					<CardTitle className="title-section">
 						{success ? "Withings connected" : "Connection failed"}
 					</CardTitle>
 					<CardDescription>

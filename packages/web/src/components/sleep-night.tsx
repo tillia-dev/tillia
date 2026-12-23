@@ -279,12 +279,8 @@ function HeartRate({ night, width }: { night: SleepNight; width: number }) {
 		>
 			<defs>
 				<linearGradient id="sleep-hr" x1="0" x2="0" y1="0" y2="1">
-					<stop
-						offset="0"
-						stopColor="var(--color-rose-500)"
-						stopOpacity={0.25}
-					/>
-					<stop offset="1" stopColor="var(--color-rose-500)" stopOpacity={0} />
+					<stop offset="0" stopColor="var(--heart)" stopOpacity={0.25} />
+					<stop offset="1" stopColor="var(--heart)" stopOpacity={0} />
 				</linearGradient>
 			</defs>
 			<text
@@ -312,7 +308,7 @@ function HeartRate({ night, width }: { night: SleepNight; width: number }) {
 			<path
 				d={`M${line}`}
 				fill="none"
-				stroke="var(--color-rose-500)"
+				stroke="var(--heart)"
 				strokeWidth={1.5}
 				strokeLinejoin="round"
 			/>

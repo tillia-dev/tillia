@@ -25,7 +25,7 @@ export const SYNC_TONE = {
 	reconnect: { icon: CircleAlert, className: "text-destructive" },
 	temporary: {
 		icon: TriangleAlert,
-		className: "text-amber-800 dark:text-amber-300",
+		className: "text-warn-ink",
 	},
 } as const satisfies Record<Kind, unknown>;
 

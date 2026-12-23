@@ -3,7 +3,10 @@ import {
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
+import type { InferResponseType } from "hono/client";
 import { client } from "@/lib/hono";
+
+type Me = InferResponseType<typeof client.api.me.$get, 200>;
 
 /** What tillia itself knows about the signed-in user. */
 export const meOptions = queryOptions({
@@ -36,6 +39,27 @@ export function useUpdateMe() {
 			if (!res.ok) throw new Error(`/api/me: ${res.status}`);
 		},
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["me"] }),
+	});
+}
+
+/** One experimental feature on or off; the profile refetches, and the app follows. */
+export function useSetFeatureFlag() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: async ({
+			flag,
+			enabled,
+		}: {
+			flag: Me["featureFlags"][number];
+			enabled: boolean;
+		}) => {
+			const res = await client.api.me["feature-flags"][":flag"].$put({
+				param: { flag },
+				json: { enabled },
+			});
+			if (!res.ok) throw new Error(`/api/me/feature-flags: ${res.status}`);
+		},
+		onSuccess: () => queryClient.invalidateQueries(meOptions),
 	});
 }
 
