@@ -116,8 +116,7 @@ function Said() {
 	}
 	const value = s.at(day);
 	const u = s.usual(day);
-	if (value === undefined)
-		return <p>Drag the ruler to a night with a flower's width of data.</p>;
+	if (value === undefined) return <p>Drag the chart below to another night.</p>;
 	const mark = score?.at(day);
 	return (
 		<p>
@@ -166,11 +165,7 @@ function NightNow() {
 		>
 			<div ref={ref} className="b-night-plot">
 				{width > 0 && night && <Hypnogram night={night} width={width} />}
-				{data === null && (
-					<p className="b-empty">
-						No stages for this night. Drag the ruler to another one.
-					</p>
-				)}
+				{data === null && <p className="b-empty">No stages for this night.</p>}
 			</div>
 			<div className="b-night-side">
 				{night && len > 1 && (

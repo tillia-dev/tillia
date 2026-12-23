@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { ArrowRight, X } from "lucide-react";
 import {
 	type CSSProperties,
 	type ReactNode,
@@ -7,10 +8,11 @@ import {
 	useRef,
 } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { type Ctx, rules, unroll } from "./draw";
-import { thread, usePeek, type View } from "./engine";
-import { useScrub } from "./scrub";
-import { stretch, tag } from "./time";
+import { calendar } from "./calendar";
+import { type Ctx, ink, rules, unroll } from "./draw";
+import { thread, usePeek, useThread, type View } from "./engine";
+import { dayKeys, usePinch, useScrub } from "./scrub";
+import { full, stretch, tag } from "./time";
 
 /** A canvas that redraws with the thread, sharp on any screen. */
 export function useCanvas(
@@ -80,6 +82,9 @@ export function Strip({
 	averaged?: boolean;
 	className?: string;
 }) {
+	const phone = useIsMobile();
+	const strip = useRef<HTMLElement>(null);
+	usePinch(strip);
 	const stem = useRef<HTMLDivElement>(null);
 	const band = useRef<HTMLDivElement>(null);
 	const ghost = useRef<HTMLDivElement>(null);
@@ -105,13 +110,17 @@ export function Strip({
 		[],
 	);
 	return (
-		<section aria-label={label} className={`b-strip ${className}`}>
+		<section ref={strip} aria-label={label} className={`b-strip ${className}`}>
 			<div className="b-under" aria-hidden>
 				<div ref={band} className="b-band" />
 				<div ref={ghost} className="b-ghost" />
 				<div ref={stem} className="b-stem" />
 			</div>
-			<StripHead averaged={averaged} />
+			{phone ? (
+				<Dates averaged={averaged} />
+			) : (
+				<StripHead averaged={averaged} />
+			)}
 			{children}
 		</section>
 	);
@@ -119,23 +128,102 @@ export function Strip({
 
 /** Which day the figures beside the lanes are of. */
 function StripHead({ averaged }: { averaged: boolean }) {
-	const { day, from, len, peeking } = usePeek();
 	return (
 		<div className="b-strip-head">
-			<p className="b-tag" data-peek={peeking || undefined}>
-				{len > 1 ? (
-					<>
-						<span className="b-wide">
-							{stretch(from, day)}
-							{averaged && ", "}
-						</span>
-						{averaged ? "average" : <span className="b-slim">{len} days</span>}
-					</>
-				) : (
-					tag(day)
-				)}
-			</p>
+			<Tag averaged={averaged} />
 		</div>
+	);
+}
+
+function Tag({ averaged }: { averaged: boolean }) {
+	const { day, from, len, peeking } = usePeek();
+	return (
+		<p className="b-tag" data-peek={peeking || undefined}>
+			{len > 1 ? (
+				<>
+					<span className="b-wide">
+						{stretch(from, day)}
+						{averaged && ", "}
+					</span>
+					{averaged ? "average" : <span className="b-slim">{len} days</span>}
+				</>
+			) : (
+				tag(day)
+			)}
+		</p>
+	);
+}
+
+const DATES = 46;
+
+/** On a phone there's no ruler: the dates stay over the lanes, and move with
+ *  them. For a screen reader or keyboard, this is the day's slider. */
+function Dates({ averaged }: { averaged: boolean }) {
+	const { day, today, first } = useThread();
+	const hit = useRef<HTMLDivElement>(null);
+	useScrub(hit);
+	const canvas = useCanvas((g, v) => {
+		const c = ink();
+		calendar(g, v, {
+			color: c.ink,
+			upper: 12,
+			lower: 31,
+			base: DATES,
+			tall: 0.45,
+			inset: 16,
+			// The day's own tag stands right of the stem.
+			clear: (x, w) => x + w < v.N - 10,
+		});
+		g.fillStyle = c.ink;
+		g.fillRect(v.N - 0.75, DATES - 5, 1.5, 5);
+	}, DATES);
+	return (
+		<div className="b-dates">
+			<div
+				ref={hit}
+				className="b-dates-hit"
+				role="slider"
+				tabIndex={0}
+				aria-label="Day"
+				aria-valuemin={first}
+				aria-valuemax={today}
+				aria-valuenow={day}
+				aria-valuetext={full(day)}
+				onKeyDown={dayKeys}
+			>
+				<canvas ref={canvas} aria-hidden />
+				<Tag averaged={averaged} />
+			</div>
+			<Way />
+		</div>
+	);
+}
+
+/** Closes the stretch, or comes back to today. */
+export function Way() {
+	const { day, from, len, today } = useThread();
+	if (len > 1)
+		return (
+			<button
+				type="button"
+				className="b-way"
+				aria-label={`Close the stretch ${stretch(from, day)}`}
+				onClick={() => thread.setLen(1)}
+			>
+				{len} days
+				<X aria-hidden />
+			</button>
+		);
+	if (day === today) return null;
+	return (
+		<button
+			type="button"
+			className="b-way"
+			onClick={() => thread.go(today, 200)}
+		>
+			Today
+			<ArrowRight aria-hidden />
+		</button>
 	);
 }
 

@@ -137,12 +137,14 @@ export function NewDesign({
 				<Page path={path} phone={phone} />
 			</main>
 			<footer className="b-dock">
-				<Ruler
-					load={acts.length ? totals(acts, "load") : null}
-					marks={marks}
-					phone={phone}
-				/>
-				{phone && <Places path={path} />}
+				{phone ? (
+					<Places path={path} />
+				) : (
+					<Ruler
+						load={acts.length ? totals(acts, "load") : null}
+						marks={marks}
+					/>
+				)}
 			</footer>
 		</div>
 	);
@@ -219,7 +221,7 @@ const PLACES: {
 	},
 ];
 
-/** Every place, as words. Under the ruler on a phone, along the top else. */
+/** Every place, as words. Under the thumb on a phone, along the top else. */
 function Places({ path }: { path: string }) {
 	const female = useIsFemale();
 	const blood = useLocation({

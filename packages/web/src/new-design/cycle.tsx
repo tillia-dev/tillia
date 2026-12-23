@@ -102,7 +102,7 @@ function Said({ view }: { view: CycleView }) {
 		return (
 			<p>
 				{view.cycles.length
-					? `Logs begin on ${dayMonth(view.cycles[0]?.start ?? day)}. Drag the ruler there to read them.`
+					? `Logs begin on ${dayMonth(view.cycles[0]?.start ?? day)}. Drag the chart there to read them.`
 					: "Log the first day of a period to start."}
 			</p>
 		);

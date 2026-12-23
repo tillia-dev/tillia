@@ -93,7 +93,8 @@ export class Thread {
 	private tau = 325;
 	private spanTau = 120;
 	private held = false;
-	private carried = false;
+	/** The stem is off its place, under a finger. */
+	carried = false;
 	private raf = 0;
 	private last = 0;
 	private frames = new Set<(v: View) => void>();
@@ -319,7 +320,7 @@ export class Thread {
 		this.wheelTimer = window.setTimeout(() => this.release(0), 110);
 	}
 
-	/* Zooming, always around the stem */
+	/* Zooming, around the stem unless two fingers say where */
 
 	zoom(span: number, tau = 120) {
 		this.spanTau = tau;
@@ -333,6 +334,18 @@ export class Thread {
 	}
 	zoomBy(factor: number, tau = 90) {
 		this.zoom(this.wish * factor, tau);
+	}
+
+	/** Two fingers: `day` stays under `x`, as far as the ends allow. */
+	pinch(span: number, x: number, day: number) {
+		this.held = true;
+		this.span = this.toSpan = this.wish = clamp(span, MIN_SPAN, this.maxSpan);
+		this.at = this.toAt = clamp(
+			day - ((x - Math.round(this.W * this.place)) * this.span) / this.W,
+			this.first + 0.5,
+			this.today + 0.5,
+		);
+		this.wake();
 	}
 
 	/* The stretch */
@@ -376,6 +389,9 @@ export class Thread {
 		const was = this.at;
 		this.at = this.toAt = this.noon(this.at);
 		this.shift += (this.at - was) * (this.W / this.span);
+		// Back in its place, the stem leaves less room for a long stretch.
+		const need = this.toLen / (this.place * 0.86);
+		if (this.toLen > 1 && need > this.toSpan) this.zoom(need, 170);
 		this.wake();
 	}
 

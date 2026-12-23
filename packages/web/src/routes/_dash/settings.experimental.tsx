@@ -34,7 +34,8 @@ function RouteComponent() {
 							id="new-design-what"
 							className="text-sm text-pretty text-muted-foreground"
 						>
-							Every chart on one timeline you drag through your history.
+							Every chart on one timeline. Drag any of them to move through your
+							history, pinch to zoom.
 						</p>
 					</div>
 					<Switch

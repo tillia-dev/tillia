@@ -521,7 +521,7 @@ function List({ acts, only }: { acts: Act[]; only: ActivityKind | null }) {
 			</div>
 			{shown.length === 0 && (
 				<p className="b-empty">
-					No sessions here. Drag the ruler to look elsewhere.
+					No sessions here. Drag the chart to look elsewhere.
 				</p>
 			)}
 			{groups.map((g) => (

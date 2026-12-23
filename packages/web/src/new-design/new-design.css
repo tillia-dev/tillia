@@ -320,6 +320,7 @@ html[data-design="new"] :focus-visible {
 .b-strip {
 	position: relative;
 	isolation: isolate;
+	touch-action: pan-y;
 }
 .b-fill {
 	flex: 1;
@@ -448,6 +449,7 @@ html[data-design="new"] :focus-visible {
 	touch-action: pan-y;
 	user-select: none;
 	-webkit-user-select: none;
+	-webkit-touch-callout: none;
 }
 .b-plot[data-held],
 .b-ruler-hit[data-held] {
@@ -583,7 +585,6 @@ html[data-design="new"] :focus-visible {
 	bottom: 0;
 	left: 0;
 	pointer-events: none;
-	--b-ring: #cfe5f8;
 }
 /* Clean paper behind the grass, so words don't scroll through the blades. */
 .b-dock::before {
@@ -621,6 +622,7 @@ html[data-design="new"]
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) var(--b-side);
 	pointer-events: none;
+	--b-ring: #cfe5f8;
 }
 .b-ruler {
 	position: relative;
@@ -836,12 +838,12 @@ html.dark[data-design="new"] .b-leaf svg {
 }
 
 /* Phone: its own composition. The figure hangs from the stem, on the thumb's
-   side; the ground and the places sit under the thumb. */
+   side. No ruler: hands on the lanes move time, under dates that stay. */
 @media (width < 768px) {
 	.b-app {
 		--b-pad: 16px;
 		--b-top-h: 56px;
-		--b-dock-h: calc(86px + 48px + env(safe-area-inset-bottom));
+		--b-dock-h: calc(49px + env(safe-area-inset-bottom));
 	}
 	.b-brand span {
 		display: inline;
@@ -917,14 +919,55 @@ html.dark[data-design="new"] .b-leaf svg {
 	.b-entry-papers + .b-list-page {
 		padding-top: 12px;
 	}
-	.b-strip-head {
+	/* The dates, over the lanes and staying there. */
+	.b-dates {
+		position: sticky;
+		z-index: 5;
+		top: var(--b-top-h);
+		height: 46px;
+		background: var(--b-paper);
+	}
+	.b-dates-hit {
 		position: relative;
+		overflow: hidden;
+		height: 100%;
+		-webkit-user-select: none;
+		user-select: none;
+	}
+	.b-dates-hit:focus-visible {
+		outline-offset: -3px;
+	}
+	.b-dates .b-tag {
+		position: absolute;
 		top: 0;
-		grid-template-columns: calc(100% - var(--b-n));
-		height: 30px;
+		left: var(--b-n);
+	}
+	.b-dates .b-way {
+		top: auto;
+		right: 8px;
+		bottom: 2px;
+		left: auto;
+		height: 22px;
+		padding: 0 8px 0 10px;
+		box-shadow:
+			-6px 0 0 var(--b-paper),
+			8px 0 0 var(--b-paper);
+		font-size: 13px;
+	}
+	.b-dates .b-way::after {
+		inset: -18px -8px -4px;
+	}
+	.b-band {
+		top: 46px;
 	}
 	.b-under {
 		width: 100%;
+	}
+	.b-main {
+		padding-bottom: var(--b-dock-h);
+	}
+	.b-dock::before {
+		content: none;
 	}
 	.b-wide {
 		display: none;
@@ -983,81 +1026,27 @@ html.dark[data-design="new"] .b-leaf svg {
 	.b-plot {
 		grid-area: plot;
 	}
-	.b-dock-row {
-		grid-template-columns: minmax(0, 1fr);
-	}
-	.b-way {
-		left: calc(var(--b-n) + 27px);
-		padding: 0 8px 0 10px;
-		font-size: 13px;
-	}
-	.b-loupe {
-		position: absolute;
-		top: 16px;
-		left: 6px;
-		display: grid;
-		width: 44px;
-		height: 44px;
-		place-items: center;
-		border-radius: 99px;
-		background: var(--b-ground);
-		color: var(--b-onground);
-		cursor: pointer;
-		pointer-events: auto;
-	}
-	.b-loupe svg {
-		width: 21px;
-		height: 21px;
-	}
-	.b-loupe[aria-expanded="true"] {
-		color: var(--b-daisy);
-	}
-	.b-lens {
-		position: absolute;
-		right: 0;
-		bottom: 66px;
-		left: 0;
-		padding: 12px 22px 6px;
-		background: var(--b-ground);
-		color: var(--b-onground);
-		opacity: 0;
-		pointer-events: none;
-		transform: translateY(100%);
-		transition:
-			transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
-			opacity 0.12s 0.16s;
-		visibility: hidden;
-	}
-	.b-lens[data-open] {
-		opacity: 1;
-		pointer-events: auto;
-		transform: none;
-		transition:
-			transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
-			opacity 0.08s;
-		visibility: visible;
-	}
 	.b-dock > .b-places {
 		display: flex;
-		height: calc(48px + env(safe-area-inset-bottom));
+		height: var(--b-dock-h);
 		justify-content: space-between;
 		gap: 0;
 		padding: 0 6px env(safe-area-inset-bottom);
-		background: var(--b-ground);
+		border-top: 1px solid var(--b-line);
+		background: var(--b-paper);
 		pointer-events: auto;
 	}
 	.b-dock > .b-places a {
 		flex: 1;
 		justify-content: center;
 		height: 48px;
-		color: var(--b-onground);
 		font-size: 14px;
 	}
 	.b-dock > .b-places a[data-here]::after {
 		right: 28%;
 		bottom: 8px;
 		left: 28%;
-		background: var(--b-daisy);
+		background: var(--b-leaf);
 	}
 	.b-place-long {
 		display: none;
