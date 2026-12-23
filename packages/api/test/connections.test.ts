@@ -664,6 +664,8 @@ describe("Withings", () => {
 		const { syncIntegration } = await import("../src/lib/sync.ts");
 		await callback(await stateFor(ada), await session(ada), "SECRET-CODE");
 		await settled();
+		// An expired access token, so the sync refreshes it.
+		await db.update(schema.integrations).set({ expiresAt: new Date() });
 		const [row] = await db.select().from(schema.integrations);
 		if (!row) throw new Error("not connected");
 		await syncIntegration(row, new Date());

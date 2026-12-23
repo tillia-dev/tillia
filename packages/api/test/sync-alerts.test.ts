@@ -247,6 +247,11 @@ describe("a failed sync is recorded as what the member can do about it", () => {
 			expect(worked).not.toBeNull();
 			await Bun.sleep(1100);
 
+			// An expired access token: the failure comes from the refresh.
+			await db
+				.update(schema.integrations)
+				.set({ expiresAt: new Date() })
+				.where(eq(schema.integrations.id, id));
 			withingsAnswer = answer;
 			const [result] = await sync(ada);
 			expect(result).toMatchObject({ source: "withings", status: "error" });

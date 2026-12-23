@@ -42,6 +42,9 @@ function failureOf(
 	};
 }
 
+/** How long before its expiry an access token is refreshed anyway. */
+const EARLY = 5 * 60 * 1000;
+
 /** The reason only: an error object can carry the request it came from. */
 const logFailure = (action: string, { detail }: SyncFailure) =>
 	console.log(`Withings ${action} failed: ${detail}`);
@@ -159,21 +162,20 @@ export class WithingsClient {
 		}
 	}
 
-	async syncMeasurements(
+	/**
+	 * The stored access token while it has a while left; otherwise a refreshed
+	 * one, saved. Withings answers too many refreshes with 601 (rate limited),
+	 * so a refresh before every request fails a history import at once.
+	 */
+	private async accessTokenFor(
 		integration: typeof schema.integrations.$inferSelect,
-		from: Date,
-		to?: Date,
+		refreshToken: string,
 	) {
-		if (!integration.refreshToken) {
-			return err<never, SyncFailure>({
-				code: "sign_in",
-				detail: "No refresh token stored",
-			});
-		}
+		const { accessToken, expiresAt } = integration;
+		if (accessToken && expiresAt && expiresAt.getTime() - Date.now() > EARLY)
+			return ok(decrypt(accessToken));
 
-		const refreshed = await this.refreshAccessToken(
-			decrypt(integration.refreshToken),
-		);
+		const refreshed = await this.refreshAccessToken(decrypt(refreshToken));
 
 		if (!refreshed.success) {
 			return err(refreshed.failure);
@@ -193,15 +195,32 @@ export class WithingsClient {
 				and(
 					eq(schema.integrations.id, integration.id),
 					eq(schema.integrations.userId, integration.userId),
-					eq(schema.integrations.refreshToken, integration.refreshToken),
+					eq(schema.integrations.refreshToken, refreshToken),
 				),
 			);
 
-		const fetched = await this.getMeasurements(
-			accessTokenData.access_token,
-			from,
-			to,
+		return ok(accessTokenData.access_token);
+	}
+
+	async syncMeasurements(
+		integration: typeof schema.integrations.$inferSelect,
+		from: Date,
+		to?: Date,
+	) {
+		if (!integration.refreshToken) {
+			return err<never, SyncFailure>({
+				code: "sign_in",
+				detail: "No refresh token stored",
+			});
+		}
+
+		const accessToken = await this.accessTokenFor(
+			integration,
+			integration.refreshToken,
 		);
+		if (accessToken.isErr()) return err(accessToken.error);
+
+		const fetched = await this.getMeasurements(accessToken.value, from, to);
 
 		if (!fetched.success) {
 			return err(fetched.failure);

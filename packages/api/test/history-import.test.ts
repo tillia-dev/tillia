@@ -41,6 +41,9 @@ const upstream = {
 	groups: [] as number[],
 	pageSize: 100,
 	requests: [] as { start: number; end: number; offset: number | null }[],
+	/** Token refreshes, and the bearer each measure request carried. */
+	refreshes: 0,
+	bearers: [] as (string | null)[],
 };
 
 /** A month `back` months before this one, on its `day`, at noon, in unix seconds. */
@@ -54,7 +57,8 @@ function startWithings() {
 		port: 0,
 		async fetch(req) {
 			const url = new URL(req.url);
-			if (url.pathname === "/v2/oauth2")
+			if (url.pathname === "/v2/oauth2") {
+				upstream.refreshes++;
 				return Response.json({
 					status: 0,
 					body: {
@@ -65,11 +69,13 @@ function startWithings() {
 						expires_in: 10800,
 					},
 				});
+			}
 			if (url.pathname !== "/measure")
 				return new Response("?", { status: 404 });
 			const start = Number(url.searchParams.get("startdate"));
 			const end = Number(url.searchParams.get("enddate"));
 			const offset = url.searchParams.get("offset");
+			upstream.bearers.push(req.headers.get("Authorization"));
 			upstream.requests.push({
 				start,
 				end,
@@ -150,6 +156,8 @@ beforeEach(async () => {
 	upstream.groups = [];
 	upstream.pageSize = 100;
 	upstream.requests = [];
+	upstream.refreshes = 0;
+	upstream.bearers = [];
 });
 
 const as = async (user: typeof ada) => ({
@@ -169,7 +177,8 @@ type ImportState = {
 	finishedAt: string | null;
 };
 
-async function connectWithings(user: typeof ada) {
+/** A Withings connection; its access token has no known expiry unless given one. */
+async function connectWithings(user: typeof ada, expiresAt?: Date) {
 	const { db } = await import("../src/db/index.ts");
 	const schema = await import("../src/db/schema.ts");
 	const { encrypt } = await import("../src/utils/crypto.ts");
@@ -182,6 +191,7 @@ async function connectWithings(user: typeof ada) {
 			externalUserId: "42",
 			scope: "user.metrics",
 			userId: user.sub,
+			expiresAt,
 		})
 		.returning();
 	if (!row) throw new Error("no integration");
@@ -419,6 +429,64 @@ describe("Withings paging", () => {
 				.toDate(),
 		);
 		expect(upstream.requests).toHaveLength(1);
+	});
+});
+
+/**
+ * Withings answers too many token refreshes with 601 (rate limited): a
+ * refresh before every request made a freshly connected account's import fail
+ * at once. The stored access token is used until shortly before it expires.
+ */
+describe("Withings tokens", () => {
+	const syncLastMonth = async (user: typeof ada) => {
+		const { db } = await import("../src/db/index.ts");
+		const schema = await import("../src/db/schema.ts");
+		const { eq } = await import("drizzle-orm");
+		const [row] = await db
+			.select()
+			.from(schema.integrations)
+			.where(eq(schema.integrations.userId, user.sub));
+		if (!row) throw new Error("no integration");
+		const { WithingsClient } = await import("../src/lib/withings/sdk.ts");
+		return new WithingsClient().syncMeasurements(
+			row,
+			dayjs(`${month(1)}-01`).toDate(),
+			dayjs(`${month(1)}-01`)
+				.endOf("month")
+				.toDate(),
+		);
+	};
+
+	test("a valid access token is used as stored: two syncs in a row refresh nothing", async () => {
+		await connectWithings(ada, dayjs().add(3, "hour").toDate());
+		expect((await syncLastMonth(ada)).isOk()).toBe(true);
+		expect((await syncLastMonth(ada)).isOk()).toBe(true);
+		expect(upstream.refreshes).toBe(0);
+		expect(upstream.bearers).toEqual(["Bearer access", "Bearer access"]);
+	});
+
+	test("a token about to expire, or of unknown expiry, is refreshed once and the new one kept", async () => {
+		await connectWithings(ada, dayjs().add(1, "minute").toDate());
+		await syncLastMonth(ada);
+		await syncLastMonth(ada);
+		expect(upstream.refreshes).toBe(1);
+
+		await connectWithings(grace);
+		await syncLastMonth(grace);
+		await syncLastMonth(grace);
+		expect(upstream.refreshes).toBe(2);
+	});
+
+	test("a history import refreshes at most once, not once a month", async () => {
+		await connectWithings(ada);
+		await request("/api/integrations/withings/import", {
+			method: "POST",
+			headers: await as(ada),
+		});
+		const state = await finished(ada);
+		expect(state.status).toBe("done");
+		expect(upstream.requests.length).toBeGreaterThanOrEqual(12);
+		expect(upstream.refreshes).toBe(1);
 	});
 });
 
