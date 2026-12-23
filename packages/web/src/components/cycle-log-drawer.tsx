@@ -39,7 +39,7 @@ export function AddCycleDay() {
 			{/* Taller than a drawer's default: the whole day fits a small phone. */}
 			<DrawerContent className="data-[swipe-axis=y]:[--drawer-content-max-height:calc(100dvh-2.5rem)]">
 				<DrawerHeader className="mx-auto w-full max-w-lg px-4 pt-6 pb-2 text-left group-data-[swipe-axis=y]/drawer-popup:text-left">
-					<DrawerTitle className="text-xl font-semibold">Log a day</DrawerTitle>
+					<DrawerTitle>Log a day</DrawerTitle>
 				</DrawerHeader>
 				<div className="mx-auto w-full max-w-lg overflow-y-auto px-4 pt-2 pb-8">
 					{/* Mounted only while open: every opening starts from today. */}
@@ -110,7 +110,7 @@ function Choice<T extends string>({
 				<ToggleGroupItem
 					key={o}
 					value={o}
-					className="h-9 min-w-0 flex-1 rounded-full px-1 text-[13px] text-muted-foreground hover:bg-transparent aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+					className="h-9 min-w-0 flex-1 rounded-full px-1 text-[13px] text-muted-foreground hover:bg-transparent aria-pressed:bg-card dark:aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:shadow-sm"
 				>
 					{o === "eggwhite"
 						? "Egg white"

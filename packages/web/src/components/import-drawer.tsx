@@ -34,9 +34,7 @@ export function ImportDrawer() {
 				<DrawerHeader className="mx-auto w-full max-w-lg px-4 pt-6 pb-2 text-left group-data-[swipe-axis=y]/drawer-popup:text-left">
 					{step === "menu" ? (
 						<>
-							<DrawerTitle className="text-xl font-semibold">
-								Import
-							</DrawerTitle>
+							<DrawerTitle>Import</DrawerTitle>
 							<DrawerDescription>What would you like to add?</DrawerDescription>
 						</>
 					) : (
@@ -50,9 +48,7 @@ export function ImportDrawer() {
 							>
 								<ChevronLeft className="size-5" />
 							</Button>
-							<DrawerTitle className="text-xl font-semibold">
-								Log a day
-							</DrawerTitle>
+							<DrawerTitle>Log a day</DrawerTitle>
 						</div>
 					)}
 				</DrawerHeader>
@@ -64,7 +60,7 @@ export function ImportDrawer() {
 							// A row the thumb can't miss: icon, what it is, where it goes.
 							className="flex min-h-16 w-full items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3 text-left transition-colors hover:bg-muted active:bg-muted"
 						>
-							<span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-rose-500/10 text-rose-500">
+							<span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-heart/10 text-heart">
 								<Droplet className="size-5" />
 							</span>
 							<span className="flex min-w-0 flex-1 flex-col">

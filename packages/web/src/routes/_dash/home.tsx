@@ -8,6 +8,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { Flower } from "@/components/flower";
 import { BloodAreas } from "@/components/home/blood-areas";
 import { BloodResults } from "@/components/home/blood-results";
 import { BloodTestPrompt } from "@/components/home/blood-test-prompt";
@@ -50,6 +51,7 @@ function RouteComponent() {
 			<>
 				<SyncNotice />
 				<Empty>
+					<Flower className="size-12 text-primary" />
 					<EmptyDescription>
 						Nothing measured in the past year. Connect Withings or Garmin in
 						Settings, or add a lab report under Documents.
@@ -89,9 +91,7 @@ function RouteComponent() {
 					<DocumentsCard d={d} />
 				</div>
 				<section className="flex flex-col gap-3">
-					<h2 className="text-xl font-semibold tracking-tight">
-						Heart & blood
-					</h2>
+					<h2 className="title-section">Heart & blood</h2>
 					<div className="grid gap-3 md:grid-cols-2">
 						<HrvTile d={d} />
 						<RestingHeartRateTile d={d} />
@@ -100,9 +100,7 @@ function RouteComponent() {
 				</section>
 				<section className="flex flex-col gap-3">
 					<div className="flex items-baseline justify-between gap-4">
-						<h2 className="text-xl font-semibold tracking-tight">
-							Blood results
-						</h2>
+						<h2 className="title-section">Blood results</h2>
 						{d.markers.length > 0 && (
 							<Link
 								to="/records"
@@ -118,9 +116,7 @@ function RouteComponent() {
 					<BloodAreas d={d} />
 				</section>
 				<section className="flex flex-col gap-3">
-					<h2 className="text-xl font-semibold tracking-tight">
-						Body & training
-					</h2>
+					<h2 className="title-section">Body & training</h2>
 					<div className="grid gap-3 md:grid-cols-2">
 						<BodyTile d={d} />
 						<TrainingTile d={d} />

@@ -4,6 +4,7 @@ import {
 	ChevronLeft,
 	ChevronRight,
 	ExternalLink,
+	FlaskConical,
 	KeyRound,
 	LogOut,
 	Plug,
@@ -40,6 +41,9 @@ const FLAT =
  */
 const InDialog = createContext(false);
 
+// The data-slots below are for the new design, which lays these pages out its
+// own way on a phone (new-design/settings.css).
+
 /**
  * A settings page under its title, beside a back bubble one level up:
  * Garmin's returns to Integrations, as a phone's settings do. In the
@@ -55,6 +59,7 @@ export function SettingsPage({
 	children: ReactNode;
 }) {
 	const inDialog = useContext(InDialog);
+	const upName = up === "/settings" ? "Settings" : "Integrations";
 	if (inDialog)
 		return (
 			<div className={`space-y-8 ${FLAT}`}>
@@ -64,27 +69,24 @@ export function SettingsPage({
 							<ChevronLeft className="size-4" strokeWidth={2.5} />
 						</Link>
 					)}
-					<h1 className="min-w-0 truncate font-display text-2xl font-semibold tracking-[-0.01em]">
-						{title}
-					</h1>
+					<h1 className="min-w-0 truncate title-section">{title}</h1>
 				</div>
 				{children}
 			</div>
 		);
 	return (
-		<div className={`max-w-xl space-y-8 ${FLAT}`}>
+		<div data-slot="settings-page" className={`max-w-xl space-y-8 ${FLAT}`}>
 			{/* The metric pages' back bubble, but always one level up. */}
-			<div className="flex items-center gap-3">
+			<div data-slot="settings-head" className="flex items-center gap-3">
 				<Link
 					to={up}
-					aria-label="Back"
+					aria-label={`Back to ${upName}`}
 					className={cn(bubble, "size-10 sm:size-8")}
 				>
 					<ChevronLeft className="size-5" strokeWidth={2.5} />
+					<span className="hidden">{upName}</span>
 				</Link>
-				<h1 className="min-w-0 truncate font-display text-3xl font-semibold tracking-[-0.01em]">
-					{title}
-				</h1>
+				<h1 className="min-w-0 truncate title-page">{title}</h1>
 			</div>
 			{children}
 		</div>
@@ -106,9 +108,10 @@ export function Group({
 }) {
 	const inDialog = useContext(InDialog);
 	return (
-		<section className="space-y-2">
+		<section data-slot="settings-group" className="space-y-2">
 			{label && (
 				<div
+					data-slot="settings-label"
 					className={cn(
 						"flex items-baseline justify-between gap-3",
 						!inDialog && "px-1",
@@ -137,6 +140,7 @@ export function Group({
 				</div>
 			)}
 			<div
+				data-slot="settings-rows"
 				className={
 					inDialog
 						? "divide-y [&>*]:px-0"
@@ -147,6 +151,7 @@ export function Group({
 			</div>
 			{note && (
 				<div
+					data-slot="settings-note"
 					className={cn("text-xs text-muted-foreground", !inDialog && "px-1")}
 				>
 					{note}
@@ -175,7 +180,10 @@ export function Row({
 			</div>
 		);
 	return (
-		<div className="flex min-h-12 items-center gap-3 px-4 py-2">
+		<div
+			data-slot="settings-row"
+			className="flex min-h-12 items-center gap-3 px-4 py-2"
+		>
 			<span className="w-28 shrink-0 text-sm text-muted-foreground">
 				{label}
 			</span>
@@ -193,6 +201,7 @@ const SECTIONS = [
 	{ to: "/settings/access", label: "Access", icon: KeyRound },
 	{ to: "/settings/integrations", label: "Integrations", icon: Plug },
 	{ to: "/settings/members", label: "Members", icon: Users, owner: true },
+	{ to: "/settings/experimental", label: "Experimental", icon: FlaskConical },
 ] as const;
 
 const BOX = "block overflow-hidden rounded-xl border bg-card";
@@ -206,7 +215,7 @@ export function SettingsMenu() {
 	const owner = session?.status === "signed-in" && session.user.owner;
 
 	return (
-		<div className="max-w-xl space-y-4">
+		<div data-slot="settings-menu" className="max-w-xl space-y-4">
 			<nav aria-label="Settings" className="space-y-4">
 				<Link to="/settings/profile" className={cn(BOX, ROW, "py-3")}>
 					<Avatar className="size-11">
@@ -254,6 +263,9 @@ export function SettingsMenu() {
 	);
 }
 
+const SIDE_ROW =
+	"flex h-9 shrink-0 items-center gap-3 rounded-lg px-3 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50";
+
 const DIALOG_SECTIONS = [
 	{ to: "/settings/profile", label: "Profile", icon: UserRound },
 	...SECTIONS,
@@ -291,9 +303,7 @@ export function SettingsDialog({
 				className="flex h-[min(52rem,calc(100dvh-4rem))] w-[calc(100%-4rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-5xl"
 			>
 				<div className="flex h-14 shrink-0 items-center justify-between border-b pr-3 pl-6">
-					<DialogTitle className="font-display text-xl font-semibold tracking-[-0.01em]">
-						Settings
-					</DialogTitle>
+					<DialogTitle>Settings</DialogTitle>
 					<DialogClose
 						render={
 							<Button variant="ghost" size="icon-sm" aria-label="Close" />
@@ -305,20 +315,28 @@ export function SettingsDialog({
 				<div className="flex min-h-0 flex-1">
 					<nav
 						aria-label="Settings"
-						className="w-60 shrink-0 space-y-1 overflow-y-auto border-r p-3"
+						className="flex w-60 shrink-0 flex-col gap-1 overflow-y-auto border-r p-3"
 					>
 						{DIALOG_SECTIONS.filter((s) => !("owner" in s) || owner).map(
 							({ to, label, icon: Icon }) => (
 								<Link
 									key={to}
 									to={to}
-									className="flex h-9 items-center gap-3 rounded-lg px-3 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 data-[status=active]:bg-muted"
+									className={cn(SIDE_ROW, "data-[status=active]:bg-muted")}
 								>
 									<Icon className="size-4 text-muted-foreground" />
 									{label}
 								</Link>
 							),
 						)}
+						<button
+							type="button"
+							className={cn(SIDE_ROW, "mt-auto cursor-pointer text-left")}
+							onClick={() => void signOut()}
+						>
+							<LogOut className="size-4 text-muted-foreground" />
+							Sign out
+						</button>
 					</nav>
 					<div
 						ref={page}

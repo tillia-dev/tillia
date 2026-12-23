@@ -326,7 +326,7 @@ function TrendChart({
 									: shown.label
 								: `Last ${period}`}
 						</p>
-						<p className="mt-1 font-display text-4xl font-semibold tabular-nums tracking-[-0.01em]">
+						<p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">
 							{format(shown ? shown.value : summary.current[metric.key])}
 						</p>
 					</div>
@@ -435,9 +435,7 @@ function Overview({
 	return (
 		<section className="flex flex-col gap-3">
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<h2 className="font-display text-3xl font-semibold tracking-[-0.01em]">
-					Overview
-				</h2>
+				<h2 className="title-page">Overview</h2>
 				<div className="flex flex-wrap items-center gap-2">
 					{filter}
 					<fieldset
@@ -668,9 +666,7 @@ function AllActivities({
 		<section className="flex flex-col gap-3">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div className="flex items-baseline gap-2">
-					<h2 className="font-display text-3xl font-semibold tracking-[-0.01em]">
-						All activities
-					</h2>
+					<h2 className="title-section">All activities</h2>
 					{!isLoading && (
 						<span className="text-sm text-muted-foreground tabular-nums">
 							{total}

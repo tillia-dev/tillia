@@ -45,10 +45,10 @@ function RouteComponent() {
 		<div className="flex flex-col gap-6">
 			<div className="flex items-center gap-2">
 				<BackButton />
-				<h2 className="ml-2 line-clamp-2 min-w-0 flex-1 text-lg leading-tight font-semibold">
+				<h2 className="ml-2 line-clamp-2 min-w-0 flex-1 title-page">
 					{data?.name ?? (isPending ? "" : "Marker")}
 					{data?.unit && (
-						<span className="ml-2 text-sm font-normal text-muted-foreground">
+						<span className="ml-2 text-sm font-sans text-muted-foreground">
 							{data.unit}
 						</span>
 					)}
@@ -102,7 +102,7 @@ function FlagDot(props: {
 		return (
 			<path
 				d={`M ${cx - 5} ${cy - 3 * d} L ${cx + 5} ${cy - 3 * d} L ${cx} ${cy + 5 * d} Z`}
-				className="fill-amber-500 stroke-card"
+				className="fill-warn stroke-card"
 				strokeWidth={1.5}
 			/>
 		);
@@ -151,7 +151,7 @@ function History({ data }: { data: MarkerHistory }) {
 							y2={high ?? scale?.domain[1]}
 							// Recharts doesn't pass className to the rectangle: a fill
 							// prop, the range bar's green.
-							fill="var(--color-emerald-600)"
+							fill="var(--good)"
 							fillOpacity={0.15}
 							ifOverflow="extendDomain"
 						/>
@@ -211,15 +211,15 @@ function Readings({ data }: { data: MarkerHistory }) {
 				<caption className="sr-only">Readings of {data.name}</caption>
 				<thead>
 					<tr className="border-b text-xs font-medium text-muted-foreground">
-						<th className="px-4 py-3 text-left font-medium">Date</th>
-						<th className="px-4 py-3 text-right font-medium">Value</th>
-						<th className="hidden px-4 py-3 text-right font-medium sm:table-cell">
+						<th className="px-3 py-3 sm:px-4 text-left font-medium">Date</th>
+						<th className="px-3 py-3 sm:px-4 text-right font-medium">Value</th>
+						<th className="hidden px-3 py-3 sm:px-4 text-right font-medium sm:table-cell">
 							Range
 						</th>
-						<th className="px-4 py-3 text-left font-medium">
+						<th className="px-3 py-3 sm:px-4 text-left font-medium">
 							<span className="sr-only">Against the range</span>
 						</th>
-						<th className="hidden px-4 py-3 text-left font-medium md:table-cell">
+						<th className="hidden px-3 py-3 sm:px-4 text-left font-medium md:table-cell">
 							Source
 						</th>
 					</tr>
@@ -230,12 +230,12 @@ function Readings({ data }: { data: MarkerHistory }) {
 							key={`${p.documentId}-${p.collectedAt}-${p.label}`}
 							className="border-b align-top last:border-0"
 						>
-							<td className="px-4 py-3 whitespace-nowrap">
+							<td className="px-3 py-3 sm:px-4 whitespace-nowrap">
 								{dateLabel(p.collectedAt)}
 								{/* Phones: the source under the date. */}
 								<Source point={p} className="mt-1 flex md:hidden" />
 							</td>
-							<td className="px-4 py-3 text-right whitespace-nowrap">
+							<td className="px-3 py-3 sm:px-4 text-right whitespace-nowrap">
 								<span className="font-medium">
 									{formatValue(p.value, data.unit)}
 								</span>
@@ -246,13 +246,13 @@ function Readings({ data }: { data: MarkerHistory }) {
 									</span>
 								)}
 							</td>
-							<td className="hidden px-4 py-3 text-right whitespace-nowrap text-muted-foreground sm:table-cell">
+							<td className="hidden px-3 py-3 sm:px-4 text-right whitespace-nowrap text-muted-foreground sm:table-cell">
 								{formatRange(p.refLow, p.refHigh, data.unit)}
 							</td>
-							<td className="px-4 py-3">
+							<td className="px-3 py-3 sm:px-4">
 								<FlagChip flag={p.flag} refLow={p.refLow} refHigh={p.refHigh} />
 							</td>
-							<td className="hidden px-4 py-3 md:table-cell">
+							<td className="hidden px-3 py-3 sm:px-4 md:table-cell">
 								<Source point={p} />
 							</td>
 						</tr>
@@ -282,7 +282,7 @@ function Excluded({ data }: { data: MarkerHistory }) {
 					{rows.map((p, i) => (
 						<li
 							key={`${p.documentId}-${p.collectedAt}-${i}`}
-							className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3"
+							className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-3 py-3 sm:px-4"
 						>
 							<span>{dateLabel(p.collectedAt)}</span>
 							<span className="font-medium">

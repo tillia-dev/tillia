@@ -1379,6 +1379,62 @@ describe("profile: sex and birth date", () => {
 });
 
 /**
+ * Feature flags change the whole app under whoever turns one on, so each is
+ * that member's choice alone, off until they make it.
+ */
+describe("feature flags", () => {
+	const trying = { sub: "trying", email: "trying@example.com", name: "Try" };
+	const settled = { sub: "settled", email: "settled@example.com", name: "Set" };
+	const as = async (user: typeof trying) => ({
+		...bearer(await idpToken(user, ORIGIN)),
+		"Content-Type": "application/json",
+	});
+	const flags = async (user: typeof trying) =>
+		(
+			(await (
+				await request("/api/me", { headers: await as(user) })
+			).json()) as { featureFlags: string[] }
+		).featureFlags;
+	const put = async (user: typeof trying, flag: string, body: unknown) =>
+		(
+			await request(`/api/me/feature-flags/${flag}`, {
+				method: "PUT",
+				headers: await as(user),
+				body: JSON.stringify(body),
+			})
+		).status;
+
+	test("off until a member turns one on, and only theirs", async () => {
+		expect(await flags(trying)).toEqual([]);
+		expect(await put(trying, "new-design", { enabled: true })).toBe(200);
+		expect(await flags(trying)).toEqual(["new-design"]);
+		expect(await flags(settled)).toEqual([]);
+
+		// Another member's choice, either way, leaves theirs alone.
+		expect(await put(settled, "new-design", { enabled: false })).toBe(200);
+		expect(await flags(trying)).toEqual(["new-design"]);
+
+		// Turning it on twice is still one choice, and there is a way back.
+		expect(await put(trying, "new-design", { enabled: true })).toBe(200);
+		expect(await put(trying, "new-design", { enabled: false })).toBe(200);
+		expect(await flags(trying)).toEqual([]);
+	});
+
+	test("only known flags, only true or false, only signed in", async () => {
+		expect(await put(trying, "no-such-flag", { enabled: true })).toBe(400);
+		expect(await put(trying, "new-design", { enabled: "yes" })).toBe(400);
+		expect(await put(trying, "new-design", {})).toBe(400);
+		expect(await flags(trying)).toEqual([]);
+		const anonymous = await request("/api/me/feature-flags/new-design", {
+			method: "PUT",
+			headers: { "Content-Type": "application/json", Origin: ORIGIN },
+			body: JSON.stringify({ enabled: true }),
+		});
+		expect(anonymous.status).toBe(401);
+	});
+});
+
+/**
  * First-run onboarding: a new member has no `onboardedAt`, which is what
  * sends the web app to /onboarding; finishing sets it for that member only.
  * Weight and height typed there land as the member's own `manual`

@@ -74,6 +74,10 @@ Behaviour that the docs describe from the outside, and where it lives:
   `hc<AppType>` client (`apiAs` in `src/app.ts`), so they get the same scoping
   and validation as the web app; the daily metrics, cycle and flags tools query
   by `user.id`. Each tool declares annotations and an `outputSchema`.
+- **Feature flags** (`src/lib/feature-flags.ts`): what a member can try early.
+  One row per member and flag in `feature_flags`, set with
+  `PUT /api/me/feature-flags/:flag`; `GET /api/me` lists the ones they have on.
+  Not the health flags of `/api/flags`.
 - **Connections** (`src/lib/remove-integration.ts`): removing an integration
   (or a member) deletes what it brought in, its import jobs and its saved
   Garmin session; a sync running at the time cleans up after itself, and boot

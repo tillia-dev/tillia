@@ -9,8 +9,9 @@ const ARM =
 
 /**
  * Tillia's mark: a star of arms around an eye, with a leaf either side. The
- * eye is cut out of the star, so it sits on any background. `mono` draws it
- * in `currentColor`, for a tile in the theme's colours.
+ * eye is cut out of the star, so it sits on any background. It takes the
+ * theme's ink and accent; `mono` draws it in `currentColor`, for a coloured
+ * background.
  */
 export function BrandMark({
 	className,
@@ -22,8 +23,8 @@ export function BrandMark({
 	// The cut-out is a mask, and its id must be unique on a page that shows
 	// the mark more than once.
 	const mask = useId();
-	const star = mono ? "currentColor" : "#1c2f20";
-	const leaf = mono ? "currentColor" : "#35553c";
+	const star = mono ? "currentColor" : "var(--foreground)";
+	const leaf = mono ? "currentColor" : "var(--primary)";
 	return (
 		<svg aria-hidden="true" viewBox="-132 -132 264 264" className={className}>
 			<mask id={mask}>
@@ -52,18 +53,5 @@ export function BrandMark({
 			<path fill={leaf} d={LEAVES} />
 			<path fill={leaf} d={EYE} />
 		</svg>
-	);
-}
-
-/**
- * The full-colour mark in light mode; in dark mode its dark ink would vanish,
- * so it's drawn in `currentColor` there.
- */
-export function BrandMarkAdaptive({ className }: { className?: string }) {
-	return (
-		<>
-			<BrandMark className={`${className ?? ""} dark:hidden`} />
-			<BrandMark className={`${className ?? ""} hidden dark:block`} mono />
-		</>
 	);
 }

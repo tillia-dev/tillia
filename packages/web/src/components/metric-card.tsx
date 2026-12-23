@@ -284,7 +284,7 @@ function StackBars({
 function RangeBars({
 	high,
 	low,
-	color = "var(--color-rose-500)",
+	color = "var(--heart)",
 }: {
 	high: Reading[];
 	low: Reading[];

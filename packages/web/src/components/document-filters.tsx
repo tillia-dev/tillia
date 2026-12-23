@@ -31,7 +31,7 @@ export function AddFilter({
 		<DropdownMenu>
 			<DropdownMenuTrigger
 				aria-label="Add a filter"
-				className="inline-flex h-9 items-center gap-2 rounded-full border bg-background px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+				className="inline-flex h-9 items-center gap-2 rounded-full border bg-card px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 			>
 				<ListFilter aria-hidden className="size-4" />
 				Filters

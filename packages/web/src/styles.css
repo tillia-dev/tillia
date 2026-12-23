@@ -1,27 +1,97 @@
 @import "./styles/globals.css";
 
-/* The landing page's fonts: the sign-in screens, and Crimson Text for page
-   titles. Self-hosted in public/fonts; DM Sans is variable. */
+/* The landing page's fonts, self-hosted in public/fonts: Young Serif for
+   titles, Figtree (variable) for everything else. The -ext files are only
+   fetched for a page with a letter in their range, as in "Łukasz". */
 @font-face {
-	font-family: "Crimson Text";
-	font-weight: 600;
+	font-family: "Young Serif";
+	font-weight: 400;
 	font-display: swap;
-	src: url("/fonts/crimson-text-600-v1.woff2") format("woff2");
+	src: url("/fonts/young-serif-400-v1.woff2") format("woff2");
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+		U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+		U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
-	font-family: "DM Sans";
-	font-weight: 100 1000;
+	font-family: "Young Serif";
+	font-weight: 400;
 	font-display: swap;
-	src: url("/fonts/dm-sans-v1.woff2") format("woff2");
+	src: url("/fonts/young-serif-400-ext-v1.woff2") format("woff2");
+	unicode-range:
+		U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+		U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+		U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+	font-family: "Figtree";
+	font-weight: 300 900;
+	font-display: swap;
+	src: url("/fonts/figtree-v1.woff2") format("woff2");
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+		U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+		U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+	font-family: "Figtree";
+	font-weight: 300 900;
+	font-display: swap;
+	src: url("/fonts/figtree-ext-v1.woff2") format("woff2");
+	unicode-range:
+		U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+		U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+		U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* What shows until they arrive: a system font stretched to the same average
+   width and line box, measured, so nothing moves when they do. */
+@font-face {
+	font-family: "Figtree fallback";
+	font-weight: 100 500;
+	src: local("Arial");
+	size-adjust: 100.3%;
+	ascent-override: 94.7%;
+	descent-override: 24.9%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "Figtree fallback";
+	font-weight: 600 900;
+	src: local("Arial Bold"), local("Arial");
+	size-adjust: 95.8%;
+	ascent-override: 99.2%;
+	descent-override: 26.1%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "Young Serif fallback";
+	src: local("Georgia");
+	size-adjust: 110.7%;
+	ascent-override: 94.9%;
+	descent-override: 33.4%;
+	line-gap-override: 0%;
 }
 
 @theme {
-	--font-landing: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-	--font-display: "Crimson Text", Georgia, serif;
+	--font-display: "Young Serif", "Young Serif fallback", Georgia, serif;
 }
 
 @theme inline {
+	--color-good: var(--good);
+	--color-warn: var(--warn);
+	--color-warn-ink: var(--warn-ink);
+	--color-warn-tint: var(--warn-tint);
+	--color-info: var(--info);
+	--color-heart: var(--heart);
+	--color-daisy: var(--daisy);
+	--color-sky: var(--sky);
+	--color-cloud: var(--cloud);
 	--color-sport-running: var(--sport-running);
 	--color-sport-trail: var(--sport-trail);
 	--color-sport-strength: var(--sport-strength);
@@ -32,101 +102,201 @@
 	--color-fatigue: var(--fatigue);
 }
 
-/* Tillia's own colours on top of the base theme: its green accent, the
-   landing page's (set through --primary and --ring), the chart
-   ramp in the same hue, and one colour per sport. --primary also draws
-   chart lines, so it's a mid green rather than the landing's near-black
-   ink, which would sit too close to --foreground. */
+/* Tillia's own colours on top of the base theme. --primary and --ring are set
+   in globals.css: grass in the light, meadow in the dark. --primary is the one
+   main action, the open tab and most chart lines; daisy is only ever the eye
+   of a flower, and sky with cloud on it is the front door's (sign-in,
+   onboarding). */
 :root {
-	--primary: oklch(0.45 0.09 152);
-	--ring: oklch(0.72 0.08 145);
-	--chart-1: oklch(0.84 0.07 140);
-	--chart-2: oklch(0.72 0.1 145);
-	--chart-3: oklch(0.6 0.11 150);
-	--chart-4: oklch(0.48 0.1 152);
-	--chart-5: oklch(0.38 0.08 152);
+	--daisy: #ffc640;
+	--sky: #1f6bba;
+	--cloud: #fdf6e7;
+
+	/* What a value or a source says about itself, always beside words or a
+	   shape. --warn is the mark (a dot, an outline), --warn-ink its text and
+	   --warn-tint the chip under it, kept yellower than the neutral chips.
+	   --info is a band that is neither good nor bad: above normal for
+	   muscle or bone, and the cycle's fertile window, which can't be green because
+	   green and the period's red are the same band without red vision. */
+	--good: #26734a;
+	--warn: #c27600;
+	--warn-ink: #7a4700;
+	--warn-tint: #ffe2b3;
+	--info: #1f6bba;
+	--heart: #bd2850;
+
+	/* One green ramp, meadow to grass, for charts that stand alone. Every step
+	   is at least 3:1 on the card. */
+	--chart-1: oklch(0.63 0.13 127);
+	--chart-2: oklch(0.57 0.12 134);
+	--chart-3: oklch(0.51 0.11 142);
+	--chart-4: oklch(0.45 0.1 148);
+	--chart-5: oklch(0.38 0.08 150);
 	/* One hue per sport, so a stacked bar reads at a glance. The --chart-*
      ramp above is a single hue at five lightnesses, which is right for
-     magnitude and useless for identity - adjacent steps are
+     charts read one at a time and useless for identity - adjacent steps are
      indistinguishable when stacked.
 
      Kept to the cool side, green through teal and blue to purple, so they
      sit with the accent as one family; walking is the one warm hue, because
      the cool side has no room left for a sixth that stays distinct, and
-     other is a neutral grey. Close hues are told apart by
-     lightness too: blue and purple merge without red vision, so strength
-     is a dark plum against running's mid blue. Checked as a set against
-     the card surface: every pair stays separated under deuteranopia,
-     protanopia and tritanopia (worst ΔE 9.0 here, 12.5 for the dark steps
-     below, which are chosen for the dark surface, not derived). */
-	--sport-running: #5590d8;
-	--sport-trail: #5fa877;
-	--sport-cycling: #6c69c8;
-	--sport-swimming: #2f8f96;
-	--sport-strength: #5e2f7a;
+     other is a neutral grey. Close hues are told apart by lightness too: blue
+     and purple merge without red vision, so strength is a dark plum against
+     running's mid blue. Checked as a set: every pair stays separated under
+     deuteranopia, protanopia and tritanopia (Machado 2009; worst CIEDE2000
+     11.9 here, 11.0 for the dark steps below, which are chosen for the dark
+     surface, not derived), and each is at least 3:1 on the card, on the
+     phone's page and on the tile behind its icon. */
+	--sport-running: #3388e2;
+	--sport-trail: #6b9462;
+	--sport-cycling: #5b58b4;
+	--sport-swimming: #127a84;
+	--sport-strength: #5a2468;
 	--sport-walking: #a8501f;
-	--sport-other: #7d8580;
+	--sport-other: #7e857e;
 	/* The fatigue line on the fitness chart. */
-	--fatigue: #c2557f;
+	--fatigue: #b8466f;
 	/* Sleep stages in tillia's own hues: depth is the purple ramp (light is a
      lavender, deep an indigo), REM a teal against it, awake a quiet sand.
-     Their heights in the chart carry the order too. */
-	--sleep-deep: oklch(0.4 0.16 285);
-	--sleep-light: oklch(0.76 0.1 292);
-	--sleep-rem: oklch(0.7 0.12 190);
-	--sleep-awake: oklch(0.8 0.03 80);
+     Their heights in the chart carry the order too. Each is at least 3:1 on
+     the card; worst pair 12.1, measured as the sports are. */
+	--sleep-deep: #443198;
+	--sleep-light: #8e86c8;
+	--sleep-rem: #1d9e98;
+	--sleep-awake: #9a8c77;
+
+	/* All data's areas. Each colours its own small text (a change, on a tint of
+	   itself), so each is at least 4.5:1 on the card and on that tint. */
+	--area-sleep: #5a4bc2;
+	--area-heart: var(--heart);
+	--area-activity: #ab4a1c;
+	--area-running: var(--good);
+	--area-recovery: #0f7470;
+	--area-stress: #a03aa3;
+	--area-body: #1f6bba;
+	--area-blood: #b02f2a;
 }
 
 .dark {
-	--primary: oklch(0.78 0.09 142);
-	--ring: oklch(0.5 0.08 150);
-	--chart-1: oklch(0.84 0.07 140);
-	--chart-2: oklch(0.72 0.1 145);
-	--chart-3: oklch(0.6 0.11 150);
-	--chart-4: oklch(0.48 0.1 152);
-	--chart-5: oklch(0.38 0.08 152);
+	--sky: #194f86;
+	--good: #86d3a0;
+	--warn: #eeb03e;
+	--warn-ink: #f5c869;
+	--warn-tint: #4a4020;
+	--info: #8fc0ee;
+	--heart: #ff8ea8;
+	--chart-1: oklch(0.87 0.12 122);
+	--chart-2: oklch(0.8 0.12 128);
+	--chart-3: oklch(0.73 0.12 134);
+	--chart-4: oklch(0.67 0.11 140);
+	--chart-5: oklch(0.61 0.1 146);
 	/* The same hues stepped for the dark card surface. */
-	--sport-running: #3f74c4;
-	--sport-trail: #7cc493;
-	--sport-cycling: #8f8cec;
-	--sport-swimming: #4fb3b8;
-	--sport-strength: #c39ae0;
-	--sport-walking: #c9743c;
-	--sport-other: #8b938e;
-	--fatigue: #d9668f;
-	--sleep-deep: oklch(0.5 0.17 285);
-	--sleep-light: oklch(0.72 0.1 292);
-	--sleep-rem: oklch(0.74 0.12 190);
-	--sleep-awake: oklch(0.64 0.03 80);
+	--sport-running: #527db1;
+	--sport-trail: #91c799;
+	--sport-cycling: #8c86f1;
+	--sport-swimming: #4eaeb3;
+	--sport-strength: #cda7ed;
+	--sport-walking: #ca743b;
+	--sport-other: #8b938d;
+	--fatigue: #e0769c;
+	--sleep-deep: #6e5acf;
+	--sleep-light: #a699de;
+	--sleep-rem: #36c3ba;
+	--sleep-awake: #968b78;
+	--area-sleep: #a99ff5;
+	--area-activity: #f0976a;
+	--area-recovery: #5cc4bb;
+	--area-stress: #e08fe2;
+	--area-body: #83b8ee;
+	--area-blood: #f79d88;
 }
 
-/* The sign-in screens (SignInScreen): the landing page's cream and ink,
-   light in either theme. Set after .dark so they win inside the frame. */
-.sign-in {
-	--background: #f6f1e4;
-	--foreground: #15301f;
-	--card: #fffaf1;
-	--card-foreground: #15301f;
-	--muted-foreground: #3d5245;
-	--primary: #15301f;
-	--primary-foreground: #ffffff;
-	--border: #e6dcc5;
-	--input: #d9cdb2;
-	--ring: #a9c79a;
-	--destructive: #a1301f;
-	color-scheme: light;
-	-webkit-font-smoothing: antialiased;
+/* Titles are Young Serif: it has one weight, "fi" needs its ligature, which
+   letter-spacing would switch off, and a date in a title reads better in
+   figures of one height. Three sizes: a page's title, a
+   section's, and a dialog's or drawer's (by its slot, below). Values, labels
+   and card names stay in Figtree. */
+@utility title {
+	font-family: var(--font-display);
+	font-weight: 400;
+	font-feature-settings: "liga", "lnum";
+	letter-spacing: -0.01em;
+	text-wrap: balance;
+}
+@utility title-page {
+	@apply title;
+	font-size: 1.75rem;
+	line-height: 1.15;
+	@media (width >= 40rem) {
+		font-size: 2rem;
+	}
+}
+@utility title-section {
+	@apply title;
+	font-size: 1.375rem;
+	line-height: 1.25;
 }
 
-.sign-in [data-slot="input"] {
+[data-slot="dialog-title"],
+[data-slot="alert-dialog-title"],
+[data-slot="drawer-title"],
+[data-slot="sheet-title"],
+[data-slot="empty-title"] {
+	@apply title;
+	font-size: 1.25rem;
+	line-height: 1.3;
+}
+[data-slot="empty-title"] {
+	font-size: 1.125rem;
+}
+
+/* A field is paper with a hairline, so it doesn't read as an outline button,
+   which is tinted. */
+[data-slot="input"],
+[data-slot="textarea"] {
+	background-color: var(--card);
+}
+
+/* What's behind a dialog or drawer dims to night, not to black. */
+[data-slot$="-overlay"] {
+	background-color: rgb(12 26 17 / 0.5);
+}
+
+/* A dialog over a dialog has nothing dimmed between them, and in the dark one
+   green on the same green: the landing's one soft shadow and a hairline. */
+[data-slot="dialog-content"],
+[data-slot="alert-dialog-content"] {
+	box-shadow:
+		0 0 0 1px var(--border),
+		0 24px 48px -20px rgb(12 26 17 / 0.5);
+}
+
+/* The way in: sign-in, invites, an app's consent. Bigger fields and buttons,
+   and the words arrive once. */
+.front-door [data-slot="input"] {
 	height: 3rem;
 	padding-inline: 1.25rem;
-	background: #ffffff;
-	font-size: 15px;
+	font-size: 1rem;
+}
+.front-door [data-slot="button"] {
+	height: 3.25rem;
+	font-size: 1rem;
+	font-weight: 600;
 }
 
-.sign-in [data-slot="button"] {
-	height: 52px;
-	font-size: 16px;
-	font-weight: 600;
+@keyframes arrive {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}
+.front-door main {
+	animation: arrive 0.5s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.front-door main,
+	[data-slot="skeleton"] {
+		animation: none;
+	}
 }

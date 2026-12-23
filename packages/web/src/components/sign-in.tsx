@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { authConfigOptions } from "@/api/session.query";
 import { SignInScreen } from "@/components/app-shell";
@@ -31,9 +31,12 @@ export function FormError({ children }: { children: ReactNode }) {
 	) : null;
 }
 
-/** Local mode: email and password; signed in, the session query refetches. */
+/**
+ * Local mode: email and password. Signed in, the page loads afresh: a session
+ * that expired leaves the last member's data and design in memory, and the
+ * next to sign in here may be someone else.
+ */
 function PasswordForm() {
-	const queryClient = useQueryClient();
 	const [error, setError] = useState<string>();
 	const [pending, setPending] = useState(false);
 
@@ -47,10 +50,9 @@ function PasswordForm() {
 				String(form.get("email")),
 				String(form.get("password")),
 			);
-			await queryClient.invalidateQueries({ queryKey: ["session"] });
+			location.reload();
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Couldn't sign in");
-		} finally {
 			setPending(false);
 		}
 	};

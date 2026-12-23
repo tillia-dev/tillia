@@ -64,8 +64,8 @@ function AreaTile({
 					aria-hidden
 					className={cn(
 						"size-2 shrink-0 rounded-full",
-						a.tone === "good" && "bg-emerald-500",
-						a.tone === "warn" && "bg-amber-500",
+						a.tone === "good" && "bg-good",
+						a.tone === "warn" && "bg-warn",
 						a.tone === "none" && "bg-muted-foreground/40",
 					)}
 				/>

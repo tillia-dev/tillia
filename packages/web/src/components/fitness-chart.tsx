@@ -231,9 +231,7 @@ export function FitnessChart() {
 	return (
 		<section className="flex flex-col gap-3">
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<h2 className="font-display text-3xl font-semibold tracking-[-0.01em]">
-					Fitness, fatigue and form
-				</h2>
+				<h2 className="title-section">Fitness, fatigue and form</h2>
 				{data?.start && (
 					<fieldset
 						aria-label="Fitness period"

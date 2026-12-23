@@ -50,14 +50,7 @@ function RouteComponent() {
 			<div className="flex items-center gap-2">
 				<BackButton />
 				<Icon className={cn("ml-2 size-5 shrink-0", toneClass[area.tone])} />
-				<h2
-					className={cn(
-						"text-lg leading-tight font-semibold",
-						toneClass[area.tone],
-					)}
-				>
-					{area.title}
-				</h2>
+				<h2 className={cn("title-page", toneClass[area.tone])}>{area.title}</h2>
 			</div>
 
 			{score?.value != null && (
@@ -78,9 +71,7 @@ function RouteComponent() {
 			)}
 
 			<section className="flex flex-col gap-3">
-				<h3 className="text-xl font-semibold tracking-tight">
-					Latest measurements
-				</h3>
+				<h3 className="title-section">Latest measurements</h3>
 				{isPending
 					? [0, 1, 2].map((i) => (
 							<Skeleton key={i} className="h-32 w-full rounded-3xl" />

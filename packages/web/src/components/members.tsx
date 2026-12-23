@@ -161,6 +161,7 @@ export function MembersCard() {
 											</span>
 										) : (
 											<Button
+												data-slot="settings-quiet"
 												variant="ghost"
 												size="sm"
 												onClick={() => setRemoving(m)}
@@ -179,6 +180,7 @@ export function MembersCard() {
 											</div>
 										</div>
 										<Button
+											data-slot="settings-quiet"
 											variant="ghost"
 											size="sm"
 											disabled={withdraw.isPending}

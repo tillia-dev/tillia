@@ -24,7 +24,7 @@ import {
 	type ShellLink,
 	type ShellNavItem,
 } from "@/components/app-shell";
-import { BrandMarkAdaptive } from "@/components/brand-mark";
+import { BrandMark } from "@/components/brand-mark";
 import { AddCycleDay } from "@/components/cycle-log-drawer";
 import { ImportDrawer } from "@/components/import-drawer";
 import { rememberPage } from "@/components/settings";
@@ -35,6 +35,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { signOut } from "@/lib/auth";
 import { greeting } from "@/lib/greeting";
 import { onboardingRedirect } from "@/lib/onboarding";
+import { NewDesign } from "@/new-design";
 import type { FileRoutesByTo } from "@/routeTree.gen";
 
 export const Route = createFileRoute("/_dash")({
@@ -108,12 +109,17 @@ function RouteComponent() {
 	const onboarding = onboardingRedirect(me);
 	if (onboarding) return <Navigate to={onboarding} replace />;
 
+	// Turned on in Settings, Experimental: its own shell and pages. beforeLoad
+	// has the profile by now, so the other design never shows first.
+	if (me?.featureFlags.includes("new-design"))
+		return <NewDesign path={pathname} unavailable={unavailable} />;
+
 	// The shell and the page render at once, before the session is known: the
 	// avatar waits in a same-size skeleton and each page shows its own.
 	return (
 		<AppShell
 			app="Tillia"
-			icon={BrandMarkAdaptive}
+			icon={BrandMark}
 			nav={nav}
 			path={pathname}
 			Link={ShellRouterLink}

@@ -59,8 +59,8 @@ const config = defineConfig(() => ({
 				lang: "en",
 				dir: "ltr",
 				categories: ["health", "fitness", "lifestyle"],
-				theme_color: "#fafafa",
-				background_color: "#fafafa",
+				theme_color: "#fdf6e7",
+				background_color: "#fdf6e7",
 				icons: [
 					{
 						src: "/icon-192.png",

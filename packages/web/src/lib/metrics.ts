@@ -151,14 +151,14 @@ export const metrics = {
 export const dataAreas: {
 	title: string;
 	icon: LucideIcon;
-	/** Tailwind's 500 shade of the area's hue. */
+	/** The area's hue: a token in styles.css, light and dark. */
 	color: string;
 	types: string[];
 }[] = [
 	{
 		title: "Sleep",
 		icon: Moon,
-		color: "oklch(0.585 0.233 277.117)",
+		color: "var(--area-sleep)",
 		types: [
 			"sleep_score",
 			"sleep_total_hours",
@@ -174,7 +174,7 @@ export const dataAreas: {
 	{
 		title: "Heart",
 		icon: Heart,
-		color: "oklch(0.645 0.246 16.439)",
+		color: "var(--area-heart)",
 		types: [
 			"resting_heart_rate",
 			"heart_rate",
@@ -192,7 +192,7 @@ export const dataAreas: {
 	{
 		title: "Activity",
 		icon: Flame,
-		color: "oklch(0.705 0.213 47.604)",
+		color: "var(--area-activity)",
 		types: [
 			"steps",
 			"calories_total",
@@ -203,7 +203,7 @@ export const dataAreas: {
 	{
 		title: "Running",
 		icon: PersonRunning,
-		color: "oklch(0.696 0.17 162.48)",
+		color: "var(--area-running)",
 		types: [
 			"vo2_max",
 			"run_pace",
@@ -221,13 +221,13 @@ export const dataAreas: {
 		// WHOOP's own scores, and the skin temperature its exports carry.
 		title: "Recovery",
 		icon: BatteryMedium,
-		color: "oklch(0.704 0.14 182.503)",
+		color: "var(--area-recovery)",
 		types: ["recovery_score", "strain", "skin_temp", "skin_temp_deviation"],
 	},
 	{
 		title: "Stress",
 		icon: HeartPulse,
-		color: "oklch(0.667 0.295 322.15)",
+		color: "var(--area-stress)",
 		types: [
 			"stress_avg",
 			"body_battery_highest",
@@ -238,7 +238,7 @@ export const dataAreas: {
 	{
 		title: "Body",
 		icon: PersonArmsSpread,
-		color: "oklch(0.685 0.169 237.323)",
+		color: "var(--area-body)",
 		types: [
 			"weight",
 			"fat_ratio_pct",
@@ -325,7 +325,7 @@ export type MetricKey = keyof typeof metrics;
 export const metricKeys = Object.keys(metrics) as MetricKey[];
 
 export const toneClass = {
-	heart: "text-rose-500",
+	heart: "text-heart",
 	body: "text-primary",
 } satisfies Record<Metric["tone"], string>;
 

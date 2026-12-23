@@ -23,8 +23,13 @@ export function SyncAlerts() {
 	const { data, isError } = useQuery(notificationsOptions);
 
 	return (
-		<section className="space-y-2">
-			<h2 className="px-1 text-sm text-muted-foreground">Sync alerts</h2>
+		<section data-slot="settings-group" className="space-y-2">
+			<h2
+				data-slot="settings-label"
+				className="px-1 text-sm text-muted-foreground"
+			>
+				Sync alerts
+			</h2>
 			<p className="px-1 text-sm text-muted-foreground">
 				One message through ntfy when a sync keeps failing (after 24 hours) and
 				one when it works again. They never contain health data.
@@ -86,7 +91,10 @@ function Topic({ server, topicSet }: { server: string; topicSet: boolean }) {
 	const error = save.error ?? remove.error;
 
 	return (
-		<div className="space-y-3 rounded-xl bg-card p-4 text-sm ring-1 ring-foreground/10">
+		<div
+			data-slot="settings-panel"
+			className="space-y-3 rounded-xl bg-card p-4 text-sm ring-1 ring-foreground/10"
+		>
 			<p>
 				Subscribe in the ntfy app on this server:{" "}
 				<span className="font-medium break-all">{server}</span>
@@ -115,6 +123,7 @@ function Topic({ server, topicSet }: { server: string; topicSet: boolean }) {
 							Change topic
 						</Button>
 						<Button
+							data-slot="settings-quiet"
 							size="sm"
 							variant="ghost"
 							className="text-destructive"

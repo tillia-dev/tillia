@@ -185,7 +185,7 @@ function MetricPage({
 			<div className="flex flex-col gap-1">
 				<div className="flex items-center gap-3">
 					<BackButton compact />
-					<h2 className="line-clamp-2 min-w-0 flex-1 font-display text-[28px] leading-tight font-semibold tracking-[-0.01em]">
+					<h2 className="line-clamp-2 min-w-0 flex-1 title-page">
 						{metric.title}
 					</h2>
 					{nightInTop && dates && shownDate ? (
@@ -212,11 +212,7 @@ function MetricPage({
 
 			{/* On Sleep, the trends below follow the night above under their
 			    own heading; elsewhere they are the page. */}
-			{nightInTop && (
-				<h3 className="-mb-2 text-xl font-semibold tracking-tight">
-					More data
-				</h3>
-			)}
+			{nightInTop && <h3 className="-mb-2 title-section">More data</h3>}
 			{/* The periods as one segmented control, the width of the page. */}
 			<ToggleGroup
 				value={[range]}
@@ -234,7 +230,7 @@ function MetricPage({
 					<ToggleGroupItem
 						key={r}
 						value={r}
-						className="h-8 flex-1 rounded-full px-0 hover:bg-transparent aria-pressed:bg-background aria-pressed:shadow-sm"
+						className="h-8 flex-1 rounded-full px-0 hover:bg-transparent aria-pressed:bg-card dark:aria-pressed:bg-foreground/15 aria-pressed:shadow-sm"
 					>
 						{r.toUpperCase()}
 					</ToggleGroupItem>
@@ -594,9 +590,7 @@ const Trend = memo(function Trend({
 		// No frame: the page's sections are told apart by space alone.
 		// Sections after the first set well apart.
 		<section className={cn("flex flex-col gap-3", !main && "mt-6")}>
-			{label && (
-				<h3 className="text-lg font-semibold tracking-tight">{label}</h3>
-			)}
+			{label && <h3 className="title-section">{label}</h3>}
 			{pending ? (
 				<>
 					<div className="flex flex-col gap-1">

@@ -38,7 +38,7 @@ export function NotSetUp({
 				<EmptyMedia variant="icon">
 					<Icon />
 				</EmptyMedia>
-				<EmptyTitle className="text-base">{title}</EmptyTitle>
+				<EmptyTitle>{title}</EmptyTitle>
 				<EmptyDescription>{children}</EmptyDescription>
 			</EmptyHeader>
 			<EmptyContent>

@@ -1,0 +1,23 @@
+---
+title: Experimental features
+description: Turn on what Tillia is still working on, for your own account only.
+---
+
+**Settings → Experimental** lists features you can try before they're finished. They may change or go away.
+
+Each switch is saved to your account: it follows you to your other devices, and never changes what other members see. Turning one off brings back what you had before. None of them touch your health data.
+
+| Feature | What it does |
+| --- | --- |
+| New design | A new look for the whole app. Every chart sits on one timeline, which you drag to move through your history. |
+
+In the new design, on a phone:
+
+- **Drag** a chart sideways to move through time. All of them move together, and **Today** brings you back.
+- **Pinch** to see fewer days or more, from hours to years.
+- **Tap** a day to read it.
+- **Hold, then drag** to pick several days and see their average or total.
+
+On a wider screen, the ruler at the bottom does the same.
+
+The same switch is in the API: `PUT /api/me/feature-flags/new-design` with `{"enabled": true}`. `GET /api/me` lists the features you have on, as `featureFlags`.
