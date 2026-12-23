@@ -92,7 +92,7 @@ const config = defineConfig(() => ({
 					},
 					{
 						src: "/screenshots/dashboard-narrow.webp",
-						sizes: "702x1519",
+						sizes: "702x1520",
 						type: "image/webp",
 						form_factor: "narrow",
 						label: "The dashboard on a phone",
