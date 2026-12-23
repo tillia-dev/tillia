@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/tillia-dev/tillia/compare/v0.5.0...v0.5.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **withings:** Use the stored access token until it nearly expires ([#19](https://github.com/tillia-dev/tillia/issues/19)) ([7d8a2f4](https://github.com/tillia-dev/tillia/commit/7d8a2f4fbabb914a40a7bb3d3fd6d28f956ed214))
+
 ## [0.5.0](https://github.com/tillia-dev/tillia/compare/v0.4.0...v0.5.0) (2026-12-22)
 
 
