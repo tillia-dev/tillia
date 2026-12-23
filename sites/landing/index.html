@@ -12,7 +12,7 @@
     <link rel="canonical" href="https://tillia.dev/" />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#15301f" />
+    <meta name="theme-color" content="#1f6bba" />
     <!-- Link previews (Open Graph, X/Twitter). The image is 1200×630. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Tillia" />
@@ -51,12 +51,16 @@
       }
     </script>
     <!-- Self-hosted fonts, preloaded so the first paint already uses them. -->
-    <link rel="preload" href="/fonts/crimson-text-400-v1.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/crimson-text-600-v1.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/dm-sans-v1.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/young-serif-400-v1.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/figtree-v1.woff2" as="font" type="font/woff2" crossorigin />
     <script>
       document.documentElement.classList.add("js");
+      // If a script fails to load, show everything rather than waiting for it.
+      addEventListener("error", (e) => {
+        if (e.target instanceof HTMLScriptElement) document.documentElement.classList.remove("js");
+      }, true);
     </script>
+    <link rel="stylesheet" href="/src/style.css" />
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
@@ -76,19 +80,19 @@
           <img class="hero-img" src="/hero/meadow-1280.jpg" alt="" fetchpriority="high" />
         </picture>
       </div>
-      <nav class="nav">
+      <nav class="nav wrap">
         <a href="/" class="brand">
-          <svg aria-hidden="true" width="28" height="28" viewBox="-132 -132 264 264">
+          <svg aria-hidden="true" viewBox="-132 -132 264 264">
             <mask id="brand-eye">
               <rect x="-140" y="-140" width="280" height="280" fill="#fff" />
               <path d="M-34 0L-17.9-16.1A25.35 25.35 0 0 1 17.9-16.1L34 0 17.9 16.1A25.35 25.35 0 0 1-17.9 16.1Z" stroke="#000" stroke-width="41" />
             </mask>
-            <g fill="#1c2f20" mask="url(#brand-eye)">
+            <g fill="currentColor" mask="url(#brand-eye)">
               <path d="M-25-97Q-25-105.5-19-111.5L0-130.5 19-111.5Q25-105.5 25-97V97Q25 105.5 19 111.5L0 130.5-19 111.5Q-25 105.5-25 97Z" />
               <rect x="-25" y="-120" width="50" height="240" rx="10" transform="rotate(45)" />
               <rect x="-25" y="-120" width="50" height="240" rx="10" transform="rotate(-45)" />
             </g>
-            <path fill="#35553c" d="M-64 0-83.8-18.1A24.6 24.6 0 1 0-83.8 18.1ZM64 0 83.8-18.1A24.6 24.6 0 1 1 83.8 18.1ZM-34 0L-17.9-16.1A25.35 25.35 0 0 1 17.9-16.1L34 0 17.9 16.1A25.35 25.35 0 0 1-17.9 16.1Z" />
+            <path fill="currentColor" d="M-64 0-83.8-18.1A24.6 24.6 0 1 0-83.8 18.1ZM64 0 83.8-18.1A24.6 24.6 0 1 1 83.8 18.1ZM-34 0L-17.9-16.1A25.35 25.35 0 0 1 17.9-16.1L34 0 17.9 16.1A25.35 25.35 0 0 1-17.9 16.1Z" />
           </svg>
           Tillia
         </a>
@@ -99,16 +103,15 @@
           <a href="%VITE_DOCS_URL%">Docs</a>
           <a href="%VITE_GITHUB_URL%">GitHub</a>
         </div>
-        <a href="%VITE_DOCS_URL%/quickstart" class="btn btn-accent">Get started</a>
-        <!-- Phones: the links fold into a menu. -->
+        <a href="%VITE_DOCS_URL%/quickstart" class="btn">Get started</a>
         <details class="menu">
           <summary aria-label="Menu"><i></i><i></i></summary>
           <div class="menu-panel">
-            <a href="#devices">Features</a>
-            <a href="#self-hosting">Self-hosting</a>
-            <a href="#faq">FAQ</a>
-            <a href="%VITE_DOCS_URL%">Docs</a>
-            <a href="%VITE_GITHUB_URL%">GitHub</a>
+          <a href="#devices">Features</a>
+          <a href="#self-hosting">Self-hosting</a>
+          <a href="#faq">FAQ</a>
+          <a href="%VITE_DOCS_URL%">Docs</a>
+          <a href="%VITE_GITHUB_URL%">GitHub</a>
           </div>
         </details>
       </nav>
@@ -119,382 +122,349 @@
           yourself, and lets your AI assistant read it only when you say so.
         </p>
         <div class="actions">
-          <a href="%VITE_DOCS_URL%/quickstart" class="btn btn-accent btn-lg">Deploy with Docker →</a>
-          <a href="#devices" class="btn btn-light btn-lg">See what it does</a>
+          <a href="%VITE_DOCS_URL%/quickstart" class="btn">Deploy with Docker</a>
+          <a href="#devices" class="btn btn-cloud">See what it does</a>
         </div>
-        <ul class="proof">
-          <li>Open source, AGPL-3.0</li>
-          <li>One Docker image</li>
-          <li>amd64 &amp; arm64</li>
-        </ul>
       </div>
     </section>
 
-    <main class="over-hero">
-      <!-- The app itself, rising out of the painting. -->
-      <figure class="showcase">
-        <div class="window">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>tillia.local</span></div>
-          <picture>
-            <!-- Phones get the phone layout: the desktop one is unreadable at that size. -->
-            <source media="(max-width: 760px)" srcset="/screens/dashboard-phone.webp" width="702" height="1519" />
-            <img
-              src="/screens/dashboard.webp"
-              width="1440"
-              height="900"
-              alt="The Tillia dashboard: last night's sleep, resting heart rate, HRV, weight and recent activities for one member."
-              decoding="async"
-            />
-          </picture>
-        </div>
-      </figure>
-
-      <!-- Why: the objection a visitor arrives with. -->
-      <section id="why" class="why wrap">
-        <div class="why-head reveal">
-          <p class="eyebrow">Why Tillia</p>
-          <h2>Five apps each know a piece of you. None of them is yours.</h2>
-        </div>
-        <div class="compare reveal">
-          <div class="compare-col before">
-            <p class="compare-title">Today</p>
-            <ul>
-              <li><b>Sleep and runs</b> in Garmin Connect</li>
-              <li><b>Weight</b> in Withings</li>
-              <li><b>Recovery</b> in WHOOP</li>
-              <li><b>Cycle</b> in yet another app</li>
-              <li><b>Blood tests</b> as PDFs in your inbox</li>
-            </ul>
-          </div>
-          <div class="compare-arrow" aria-hidden="true">→</div>
-          <div class="compare-col after">
-            <p class="compare-title">With Tillia</p>
-            <ul>
-              <li>One timeline, on a server you run</li>
-              <li>Your own copy, kept when an app changes or closes</li>
-              <li>Lab markers you can follow year after year</li>
-              <li>An AI assistant that sees the whole picture, as you</li>
-              <li>No account with us: there is no "us" in the loop</li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <!-- 1. Devices -->
-      <section id="devices" class="feature">
-        <div class="feature-text reveal">
-          <p class="eyebrow">Wearables &amp; scales</p>
-          <h2>Every device you own, in one field.</h2>
-          <p>
-            Tillia pulls from the services you already use and keeps a copy on your own server,
-            synced on a schedule you choose.
-          </p>
-          <ul class="ticks">
-            <li><strong>Garmin</strong>: sleep, resting heart rate, HRV, activities of every sport with routes</li>
-            <li><strong>Withings</strong>: weight and body composition, via the official API</li>
-            <li><strong>WHOOP</strong>: recovery, strain and sleep, imported from an export</li>
+    <main>
+      <section id="why" class="why on-dark">
+        <div class="wrap">
+          <figure class="showcase">
+            <picture>
+              <source media="(max-width: 760px)" srcset="/screens/dashboard-phone.webp" width="1053" height="2280" />
+              <img
+                src="/screens/dashboard.webp"
+                width="2880"
+                height="1800"
+                alt="The Tillia dashboard: last night's sleep, resting heart rate, HRV, weight and recent activities for one member."
+                decoding="async"
+              />
+            </picture>
+          </figure>
+          <ul class="proof">
+            <li>Open source, AGPL-3.0</li>
+            <li>One Docker image</li>
+            <li>amd64 &amp; arm64</li>
           </ul>
-          <div class="links">
-            <a href="%VITE_DOCS_URL%/integrations/garmin">Garmin docs →</a>
-            <a href="%VITE_DOCS_URL%/integrations/withings">Withings docs →</a>
-            <a href="%VITE_DOCS_URL%/integrations/whoop">WHOOP docs →</a>
-            <a href="%VITE_DOCS_URL%/sync">How sync works →</a>
-          </div>
-        </div>
-        <div class="feature-visual reveal" aria-hidden="true">
-          <div class="flow">
-            <div class="sources">
-              <span class="chip">Garmin</span>
-              <span class="chip">Withings</span>
-              <span class="chip">WHOOP</span>
+          <h2 class="why-title reveal">Five apps each know a piece of you. <br />None of them is yours.</h2>
+          <!-- Each app holds one petal. Tillia puts the flower together. -->
+          <div class="gather once">
+            <ul class="sources">
+                <li class="p1"><i class="petal" aria-hidden="true"></i><span><b>Sleep and runs</b> in Garmin Connect</span></li>
+                <li class="p2"><i class="petal" aria-hidden="true"></i><span><b>Weight</b> in Withings</span></li>
+                <li class="p3"><i class="petal" aria-hidden="true"></i><span><b>Recovery</b> in WHOOP</span></li>
+                <li class="p4"><i class="petal" aria-hidden="true"></i><span><b>Cycle</b> in yet another app</span></li>
+                <li class="p5"><i class="petal" aria-hidden="true"></i><span><b>Blood tests</b> as PDFs in your inbox</span></li>
+                </ul>
+            <div class="wires" aria-hidden="true">
+              <svg viewBox="0 0 250 388" preserveAspectRatio="none"><path d="M0 34C130 34 90 194 250 194" /><path d="M0 114C130 114 90 194 250 194" /><path d="M0 194C130 194 90 194 250 194" /><path d="M0 274C130 274 90 194 250 194" /><path d="M0 354C130 354 90 194 250 194" /></svg>
+              <i class="fly p1"></i><i class="fly p2"></i><i class="fly p3"></i><i class="fly p4"></i><i class="fly p5"></i>
+              <span class="hub"><svg viewBox="-38 -38 76 76"><g class="ghost"><ellipse cy="-19" rx="11" ry="15" transform="rotate(0)" /><ellipse cy="-19" rx="11" ry="15" transform="rotate(72)" /><ellipse cy="-19" rx="11" ry="15" transform="rotate(144)" /><ellipse cy="-19" rx="11" ry="15" transform="rotate(216)" /><ellipse cy="-19" rx="11" ry="15" transform="rotate(288)" /></g><g class="whole"><g transform="rotate(0)"><ellipse class="p1" cy="-19" rx="11" ry="15" /></g><g transform="rotate(72)"><ellipse class="p2" cy="-19" rx="11" ry="15" /></g><g transform="rotate(144)"><ellipse class="p3" cy="-19" rx="11" ry="15" /></g><g transform="rotate(216)"><ellipse class="p4" cy="-19" rx="11" ry="15" /></g><g transform="rotate(288)"><ellipse class="p5" cy="-19" rx="11" ry="15" /></g></g><circle r="8" /></svg></span>
             </div>
-            <div class="wires">
-              <span class="wire"><i></i></span>
-              <span class="wire"><i></i></span>
-              <span class="wire"><i></i></span>
-            </div>
-            <div class="stack">
-              <span class="tile t1">Sleep</span>
-              <span class="tile t2">HRV</span>
-              <span class="tile t3">Resting HR</span>
-              <span class="tile t4">Weight</span>
-              <span class="tile t5">Activities</span>
-              <span class="tile t6">Recovery</span>
+            <div class="with">
+              <h3>With Tillia</h3>
+              <ul>
+                <li>One timeline, on a server you run</li>
+                <li>Your own copy, kept when an app changes or closes</li>
+                <li>Lab markers you can follow year after year</li>
+                <li>An AI assistant that sees the whole picture, as you</li>
+                <li>No account with us: there is no “us” in the loop</li>
+              </ul>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 2. Cycle -->
-      <section id="cycle" class="feature reverse">
-        <div class="feature-text reveal">
-          <p class="eyebrow">Cycle tracking</p>
-          <h2>Your cycle, read from your own temperature.</h2>
-          <p>
+      <!-- Three devices, three flowers, one field: the field is the next section. -->
+      <section id="devices" class="devices">
+        <div class="wrap">
+          <div class="split-head reveal">
+            <h2>Every device you own, <br />in one field.</h2>
+            <div>
+              <p class="lead">
+                Tillia pulls from the services you already use and keeps a copy on your own
+                server, synced on a schedule you choose.
+              </p>
+              <a class="link" href="%VITE_DOCS_URL%/sync">How sync works →</a>
+            </div>
+          </div>
+          <div class="flowers feature-visual once">
+            <article>
+              <span class="stem" aria-hidden="true"><i></i></span><svg class="flower blue" viewBox="-32 -32 64 64" aria-hidden="true"><g><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(0)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(45)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(90)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(135)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(180)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(225)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(270)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(315)" /></g><circle r="8.5" /></svg>
+              <h3>Garmin</h3>
+              <p>Sleep, resting heart rate, HRV, activities of every sport with routes.</p>
+              <a class="link" href="%VITE_DOCS_URL%/integrations/garmin">Garmin docs →</a>
+            </article>
+            <article>
+              <span class="stem" aria-hidden="true"><i></i></span><svg class="flower yellow" viewBox="-32 -32 64 64" aria-hidden="true"><g><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(0)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(45)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(90)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(135)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(180)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(225)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(270)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(315)" /></g><circle r="8.5" /></svg>
+              <h3>Withings</h3>
+              <p>Weight and body composition, via the official API.</p>
+              <a class="link" href="%VITE_DOCS_URL%/integrations/withings">Withings docs →</a>
+            </article>
+            <article>
+              <span class="stem" aria-hidden="true"><i></i></span><svg class="flower red" viewBox="-32 -32 64 64" aria-hidden="true"><g><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(0)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(45)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(90)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(135)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(180)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(225)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(270)" /><ellipse cx="0" cy="-17" rx="7.5" ry="13" transform="rotate(315)" /></g><circle r="8.5" /></svg>
+              <h3>WHOOP</h3>
+              <p>Recovery, strain and sleep, imported from an export.</p>
+              <a class="link" href="%VITE_DOCS_URL%/integrations/whoop">WHOOP docs →</a>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="cycle" class="cycle">
+        <div class="wrap cycle-grid">
+          <h2 class="reveal">Your cycle, read from your own temperature.</h2>
+          <p class="lead reveal">
             Log your period, waking temperature, cervical mucus and LH tests. Tillia finds the
             temperature shift, marks ovulation and predicts what comes next.
           </p>
-          <ul class="ticks">
-            <li>One entry a morning, or log it through your AI assistant</li>
-            <li>Past cycles and predictions side by side</li>
-            <li>A record for you, not medical advice or contraception</li>
-          </ul>
-          <div class="links">
-            <a href="%VITE_DOCS_URL%/features/cycle">Learn more in the docs →</a>
+          <div class="reveal">
+            <ul class="plain">
+              <li>One entry a morning, or log it through your AI assistant</li>
+              <li>Past cycles and predictions side by side</li>
+              <li>A record for you, not medical advice or contraception</li>
+            </ul>
+            <a class="link" href="%VITE_DOCS_URL%/features/cycle">Cycle tracking docs →</a>
           </div>
+          <figure class="shot">
+            <img
+              src="/screens/cycle-detail.webp"
+              width="2344"
+              height="1268"
+              alt="Tillia's cycle view: a waking temperature chart with the shift after ovulation marked, and the next period predicted."
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
         </div>
-        <figure class="feature-visual shot reveal">
-          <img
-            src="/screens/cycle-detail.webp"
-            width="1176"
-            height="636"
-            alt="Tillia's cycle view: a waking temperature chart with the shift after ovulation marked, and the next period predicted."
-            loading="lazy"
-            decoding="async"
-          />
-        </figure>
       </section>
 
-      <!-- 3. Documents -->
-      <section id="documents" class="feature">
-        <div class="feature-text reveal">
-          <p class="eyebrow">Lab results &amp; documents</p>
-          <h2>Drop in a lab report. Get your results back as data.</h2>
-          <p>
-            Upload lab reports, prescriptions, letters and vaccination records. A model you choose,
-            hosted or local, reads each one and pulls out the results.
+      <section id="documents" class="documents">
+        <div class="wrap">
+          <h2 class="reveal">Drop in a lab report. <br />Get your results back as data.</h2>
+          <p class="lead">
+            Upload lab reports, prescriptions, letters and vaccination records. A model you
+            choose, hosted or local, reads each one and pulls out the results.
           </p>
-          <ul class="ticks">
+          <a class="link" href="%VITE_DOCS_URL%/features/documents">Lab report docs →</a>
+          <ul class="plain">
             <li>Any OpenAI-compatible model, including one on your own machine</li>
             <li>Each blood test marker tracked over time, with its reference range</li>
             <li>Anything uncertain waits for your review</li>
           </ul>
-          <div class="links">
-            <a href="%VITE_DOCS_URL%/features/documents">Learn more in the docs →</a>
-          </div>
+          <figure class="shot">
+            <img
+              src="/screens/labs-detail.webp"
+              width="2344"
+              height="1132"
+              alt="Tillia's blood tests: each marker's latest value, its trend and where it sits in the lab's range, with those outside the range listed first."
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
         </div>
-        <figure class="feature-visual shot reveal">
-          <img
-            src="/screens/labs-detail.webp"
-            width="1176"
-            height="576"
-            alt="Tillia's blood tests: each marker's latest value, its trend and where it sits in the lab's range, with those outside the range listed first."
-            loading="lazy"
-            decoding="async"
-          />
-        </figure>
       </section>
 
-      <!-- 4. MCP -->
-      <section id="mcp" class="feature reverse">
-        <div class="feature-text reveal">
-          <p class="eyebrow">Your AI, invited in</p>
-          <h2>Ask Claude about the whole picture.</h2>
-          <p>
-            Tillia runs an OAuth-protected MCP server. Connect Claude or any MCP client and it
-            reads your data as you: nobody else's, and never a stored password or token.
-          </p>
-          <ul class="ticks">
-            <li>Sleep, recovery, activities, body metrics, cycle and lab results</li>
-            <li>Log a cycle day just by saying it</li>
-            <li>Personal keys for your own scripts</li>
-          </ul>
-          <div class="links">
-            <a href="%VITE_DOCS_URL%/features/mcp">Learn more in the docs →</a>
-          </div>
-        </div>
-        <div class="feature-visual reveal" aria-hidden="true">
-          <div class="chat">
+      <section id="mcp" class="mcp on-dark">
+        <div class="wrap mcp-grid">
+          <div class="chat once" aria-hidden="true">
             <p class="bubble me">How did I sleep in the weeks I ran the most?</p>
-            <p class="tool"><span>get_daily_metrics</span><span>list_activities</span></p>
-            <p class="typing"><i></i><i></i><i></i></p>
-            <p class="bubble ai">
+            <p class="tool">get_daily_metrics<br />list_activities</p>
+            <p class="bubble ai"><span class="typing"><i></i><i></i><i></i></span><span class="reply">
               Here are your three biggest running weeks, next to your sleep and HRV for the same
               nights…
+            </span></p>
+          </div>
+          <div class="reveal">
+            <h2>Ask Claude about the whole picture.</h2>
+            <p class="lead">
+              Tillia runs an OAuth-protected MCP server. Connect Claude or any MCP client and it
+              reads your data as you: nobody else's, and never a stored password or token.
             </p>
+            <ul class="plain">
+              <li>Sleep, recovery, activities, body metrics, cycle and lab results</li>
+              <li>Log a cycle day just by saying it</li>
+              <li>Personal keys for your own scripts</li>
+            </ul>
+            <a class="link" href="%VITE_DOCS_URL%/features/mcp">MCP docs →</a>
           </div>
         </div>
       </section>
 
-      <!-- 5. Built for home: what used to be two more alternating sections, as one grid. -->
-      <section id="home" class="bento-section wrap">
-        <div class="why-head reveal">
-          <p class="eyebrow">Made to run at home</p>
-          <h2>Built for a household, not a data centre.</h2>
+      <!-- The roof is the heading; what's under it is the household. -->
+      <section id="home" class="home">
+        <div class="gable">
+          <div class="roof on-dark">
+            <h2><span class="nowrap">Built for a household,</span> <span class="nowrap">not a data centre.</span></h2>
+          </div>
         </div>
-        <div class="bento">
-          <article class="card card-wide reveal">
-            <div class="card-text">
+        <div class="wrap">
+          <div class="household">
+            <div class="doors once" aria-hidden="true">
+              <span class="door d1"><span class="room"><svg class="flower blue" viewBox="-32 -32 64 64" aria-hidden="true"><g><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(0)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(45)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(90)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(135)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(180)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(225)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(270)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(315)" /></g><circle r="8.5" /></svg></span><span class="leaf"><b>A</b><i></i></span></span>
+              <span class="door d2"><span class="room"><svg class="flower yellow" viewBox="-32 -32 64 64" aria-hidden="true"><g><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(0)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(45)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(90)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(135)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(180)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(225)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(270)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(315)" /></g><circle r="8.5" /></svg></span><span class="leaf"><b>J</b><i></i></span></span>
+              <span class="door d3"><span class="room"><svg class="flower red" viewBox="-32 -32 64 64" aria-hidden="true"><g><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(0)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(45)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(90)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(135)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(180)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(225)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(270)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(315)" /></g><circle r="8.5" /></svg></span><span class="leaf"><b>S</b><i></i></span></span>
+            </div>
+            <div class="reveal">
               <h3>One server for everyone you live with</h3>
-              <p>
+              <p class="lead">
                 Invite the people at home. Every member signs in to their own space and only ever
                 sees their own records. Every query is scoped to the person asking.
               </p>
-              <a class="card-link" href="%VITE_DOCS_URL%/authentication">Members &amp; sign-in →</a>
-            </div>
-            <div class="house" aria-hidden="true">
-              <div class="member m1">
-                <span class="avatar">A</span><span class="bars"><i></i><i></i><i></i></span>
-              </div>
-              <div class="member m2">
-                <span class="avatar">J</span><span class="bars"><i></i><i></i><i></i></span>
-              </div>
-              <div class="member m3">
-                <span class="avatar">S</span><span class="bars"><i></i><i></i><i></i></span>
-              </div>
-            </div>
-          </article>
-          <article class="card reveal">
-            <h3>Your sign-in, your choice</h3>
-            <p>Local accounts with invites, or any OpenID Connect provider.</p>
-            <ul class="tags" aria-label="Works with">
-              <li>Authelia</li>
-              <li>Authentik</li>
-              <li>Pocket ID</li>
-              <li>Keycloak</li>
-            </ul>
-          </article>
-          <article class="card reveal">
-            <h3>Secrets stay put</h3>
-            <p>
-              Stored credentials are encrypted with a key only you hold. Tokens and keys are kept
-              as hashes and never returned by the API.
-            </p>
-            <a class="card-link" href="%VITE_DOCS_URL%/security">Security →</a>
-          </article>
-          <article class="card reveal">
-            <h3>One container, one database</h3>
-            <p>
-              API, web app, sync scheduler and MCP server in one image, on SQLite. Configured
-              entirely by environment variables.
-            </p>
-          </article>
-          <article class="card reveal">
-            <h3>Back up one directory</h3>
-            <p>Copy <code>/data</code> and keep your key somewhere safe. That's everything.</p>
-            <a class="card-link" href="%VITE_DOCS_URL%/operations">Operations →</a>
-          </article>
-          <article class="card reveal">
-            <h3>On your phone, too</h3>
-            <p>The web app installs to your home screen like any other app. No app store.</p>
-          </article>
-          <article class="card reveal">
-            <h3>Syncs by itself</h3>
-            <p>
-              Withings and Garmin sync every hour with no cron to set up. Change the interval, or
-              start a sync from a script with a personal key.
-            </p>
-            <a class="card-link" href="%VITE_DOCS_URL%/sync">How sync works →</a>
-          </article>
-        </div>
-      </section>
-
-      <!-- 6. Getting it running: two ways in. -->
-      <section id="self-hosting" class="dark">
-        <div class="feature reverse">
-          <div class="feature-text reveal">
-            <p class="eyebrow">Self-hosted in minutes</p>
-            <h2>Two ways in. Both take about five minutes.</h2>
-            <p>
-              Download the compose file, add a key and an owner account, start it. Or hand the
-              job to the coding agent already on your server.
-            </p>
-            <!-- For coding agents (Claude Code, Codex, Cursor...): setup.md walks them through it. -->
-            <div class="agent">
-              <p class="agent-label">Have your AI agent set it up</p>
-              <div class="agent-box">
-                <code id="agent-prompt">Follow https://tillia.dev/setup.md to set up Tillia on this server.</code>
-                <button type="button" class="agent-copy" data-copy="agent-prompt">Copy</button>
-              </div>
-            </div>
-            <div class="links">
-              <a href="%VITE_DOCS_URL%/quickstart">Quickstart →</a>
-              <a href="/setup.md">The agent's guide →</a>
+              <a class="link" href="%VITE_DOCS_URL%/authentication">Members &amp; sign-in →</a>
             </div>
           </div>
-          <div class="feature-visual reveal" aria-hidden="true">
-            <div class="term">
-              <div class="term-bar"><i></i><i></i><i></i></div>
-              <pre><span class="l l1"><b>$</b> curl -fsSLO …/docker-compose.yml</span>
-<span class="l l2"><b>$</b> openssl rand -hex 32  <em># ENCRYPTION_KEY</em></span>
-<span class="l l3"><b>$</b> docker compose up -d</span>
-<span class="l l4"><u>✓</u> migrations applied</span>
-<span class="l l5"><u>✓</u> sync scheduler started</span>
-<span class="l l6"><u>✓</u> listening on :3000</span></pre>
-            </div>
+          <div class="facts">
+            <article>
+              <h3>Your <span class="nowrap">sign-in</span>, your choice</h3>
+              <div>
+                <p>
+                  Local accounts with invites, or any OpenID Connect provider. Works with Authelia,
+                  Authentik, Pocket ID and Keycloak.
+                </p>
+              </div>
+            </article>
+            <article>
+              <h3>Secrets stay put</h3>
+              <div>
+                <p>
+                  Stored credentials are encrypted with a key only you hold. Tokens and keys are
+                  kept as hashes and never returned by the API.
+                </p>
+                <a class="link" href="%VITE_DOCS_URL%/security">Security →</a>
+              </div>
+            </article>
+            <article>
+              <h3>One container, one database</h3>
+              <div>
+                <p>
+                  API, web app, sync scheduler and MCP server in one image, on SQLite. Configured
+                  entirely by environment variables.
+                </p>
+              </div>
+            </article>
+            <article>
+              <h3>Back up one directory</h3>
+              <div>
+                <p>Copy <code>/data</code> and keep your key somewhere safe. That's everything.</p>
+                <a class="link" href="%VITE_DOCS_URL%/operations">Operations →</a>
+              </div>
+            </article>
+            <article>
+              <h3>On your phone, too</h3>
+              <div>
+                <p>The web app installs to your home screen like any other app. No app store.</p>
+              </div>
+            </article>
+            <article>
+              <h3>Syncs by itself</h3>
+              <div>
+                <p>
+                  Withings and Garmin sync every hour with no cron to set up. Change the interval,
+                  or start a sync from a script with a personal key.
+                </p>
+              </div>
+            </article>
           </div>
         </div>
       </section>
 
-      <!-- How it compares with paid services. Facts from each company's site, December 2026. -->
-      <section id="compare" class="versus wrap">
-        <div class="why-head reveal">
-          <p class="eyebrow">How it compares</p>
-          <h2>They sell tests. Tillia keeps what you already have.</h2>
+      <section id="self-hosting" class="hosting on-dark">
+        <div class="wrap">
+          <h2 class="reveal">Two ways in. <br />Both take about five minutes.</h2>
+          <fieldset class="ways">
+            <legend class="sr-only">Choose how to install Tillia</legend>
+            <div class="switch">
+              <label><input type="radio" name="way" id="way-agent" checked /><span>Ask your AI agent</span></label>
+              <label><input type="radio" name="way" id="way-self" /><span>Do it yourself</span></label>
+            </div>
+            <div class="sheet once">
+              <div class="way agent">
+                <p>Hand the job to the coding agent already on your server. Paste this:</p>
+                <p class="prompt" id="agent-prompt">Follow https://tillia.dev/setup.md to set up Tillia on this server.</p>
+                <button type="button" class="btn" data-copy="agent-prompt">Copy</button>
+                <a class="link" href="/setup.md">The agent's guide →</a>
+              </div>
+              <div class="way self">
+                <ol>
+                <li><svg class="flower yellow" viewBox="-32 -32 64 64" aria-hidden="true"><g><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(0)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(45)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(90)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(135)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(180)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(225)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(270)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(315)" /></g><circle r="8.5" /></svg><h3>Download the compose file</h3><code>curl -fsSLO https://<wbr />raw.githubusercontent.com/<wbr />tillia-dev/<wbr />tillia/<wbr />main/<wbr />docker-compose.yml</code></li>
+                <li><svg class="flower yellow" viewBox="-32 -32 64 64" aria-hidden="true"><g><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(0)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(45)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(90)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(135)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(180)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(225)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(270)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(315)" /></g><circle r="8.5" /></svg><h3>Add a key and an owner account</h3><code>openssl rand -hex 32</code></li>
+                <li><svg class="flower yellow" viewBox="-32 -32 64 64" aria-hidden="true"><g><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(0)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(45)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(90)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(135)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(180)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(225)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(270)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(315)" /></g><circle r="8.5" /></svg><h3>Start it</h3><code>docker compose up -d</code></li>
+                </ol>
+                <p class="up">Migrations applied, sync scheduler started, listening on :3000.</p>
+                <a class="link" href="%VITE_DOCS_URL%/quickstart">Quickstart →</a>
+              </div>
+            </div>
+          </fieldset>
         </div>
-        <div class="versus-scroll reveal">
-          <table class="versus-table">
-            <thead>
-              <tr>
-                <th scope="col"><span class="sr-only">Feature</span></th>
-                <th scope="col" class="us">Tillia</th>
-                <th scope="col">Superpower</th>
-                <th scope="col">Function Health</th>
-                <th scope="col">Neko Health</th>
+      </section>
+
+      <!-- Facts from each company's site, December 2026. -->
+      <section id="compare" class="versus">
+        <div class="wrap">
+          <h2 class="reveal">They sell tests. <br />Tillia keeps what you already have.</h2>
+          <table role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader"><span class="sr-only">Feature</span></th>
+                <th scope="col" role="columnheader" class="us">Tillia</th>
+                <th scope="col" role="columnheader">Superpower</th>
+                <th scope="col" role="columnheader">Lucis</th>
+                <th scope="col" role="columnheader">Neko Health</th>
               </tr>
             </thead>
-            <tbody>
-              <tr>
-                <th scope="row">What you get</th>
-                <td class="us">Your wearables, lab reports and cycle in one place</td>
-                <td>100+ biomarkers from a blood draw</td>
-                <td>160+ lab tests, twice a year</td>
-                <td>A one-hour body scan in a clinic</td>
+            <tbody role="rowgroup">
+              <tr role="row">
+                <th scope="row" role="rowheader">What you get</th>
+                <td role="cell" class="us" data-co="Tillia">Your wearables, lab reports and cycle in one place</td>
+                <td role="cell" data-co="Superpower">100+ biomarkers from a blood draw</td>
+                <td role="cell" data-co="Lucis">80+ biomarkers, tested once a year</td>
+                <td role="cell" data-co="Neko Health">A one-hour body scan in a clinic</td>
               </tr>
-              <tr>
-                <th scope="row">Price</th>
-                <td class="us">Free</td>
-                <td>$199 a year</td>
-                <td>$365 a year</td>
-                <td>£299 a scan</td>
+              <tr role="row">
+                <th scope="row" role="rowheader">Price</th>
+                <td role="cell" class="us" data-co="Tillia">Free</td>
+                <td role="cell" data-co="Superpower">$199 a year</td>
+                <td role="cell" data-co="Lucis">From €199 a year</td>
+                <td role="cell" data-co="Neko Health">£299 a scan</td>
               </tr>
-              <tr>
-                <th scope="row">Where your data lives</th>
-                <td class="us">On your server</td>
-                <td>With Superpower</td>
-                <td>With Function</td>
-                <td>With Neko</td>
+              <tr role="row">
+                <th scope="row" role="rowheader">Where your data lives</th>
+                <td role="cell" class="us" data-co="Tillia">On your server</td>
+                <td role="cell" data-co="Superpower">With Superpower</td>
+                <td role="cell" data-co="Lucis">With Lucis</td>
+                <td role="cell" data-co="Neko Health">With Neko</td>
               </tr>
-              <tr>
-                <th scope="row">Blood draws &amp; clinicians</th>
-                <td class="us no">No: it reads the reports you already have</td>
-                <td>Yes</td>
-                <td>Yes</td>
-                <td>Yes</td>
+              <tr role="row">
+                <th scope="row" role="rowheader">Blood draws &amp; clinicians</th>
+                <td role="cell" class="us" data-co="Tillia">No: it reads the reports you already have</td>
+                <td role="cell" data-co="Superpower">Yes</td>
+                <td role="cell" data-co="Lucis">Yes</td>
+                <td role="cell" data-co="Neko Health">Yes</td>
               </tr>
-              <tr>
-                <th scope="row">Source code</th>
-                <td class="us">Open, AGPL-3.0</td>
-                <td>Closed</td>
-                <td>Closed</td>
-                <td>Closed</td>
+              <tr role="row">
+                <th scope="row" role="rowheader">Source code</th>
+                <td role="cell" class="us" data-co="Tillia">Open, AGPL-3.0</td>
+                <td role="cell" data-co="Superpower">Closed</td>
+                <td role="cell" data-co="Lucis">Closed</td>
+                <td role="cell" data-co="Neko Health">Closed</td>
               </tr>
             </tbody>
           </table>
+          <p class="note">
+            Prices from each company's website, December 2026. They arrange tests and
+            clinicians; Tillia doesn't.
+          </p>
         </div>
-        <p class="versus-note">
-          Prices from each company's website, December 2026. They run labs, clinics and
-          clinicians; Tillia doesn't.
-        </p>
       </section>
 
-      <!-- Questions a visitor has before they install. -->
-      <section id="faq" class="faq wrap">
-        <div class="why-head reveal">
-          <p class="eyebrow">Questions</p>
-          <h2>Before you install.</h2>
-        </div>
-        <div class="faq-list reveal">
+      <!-- Questions in the open sky, which runs on down to the hills. -->
+      <section id="faq" class="faq on-dark">
+        <div class="wrap faq-grid">
+          <h2 class="reveal">Before you install.</h2>
+          <div class="faq-list">
           <details>
             <summary>What do I need to run it?</summary>
             <p>
@@ -541,23 +511,47 @@
             </p>
           </details>
         </div>
-      </section>
-
-      <section class="cta reveal">
-        <h2>Bring your health home.</h2>
-        <p>About five minutes with Docker Compose.</p>
-        <div class="actions">
-          <a href="%VITE_DOCS_URL%/quickstart" class="btn btn-accent btn-lg">Get started →</a>
-          <a href="%VITE_GITHUB_URL%" class="btn btn-light btn-lg">View on GitHub</a>
         </div>
       </section>
 
-      <footer class="wrap footer">
+      <section class="cta on-dark">
+        <div class="cta-copy">
+          <h2>Bring your health home.</h2>
+          <p class="lead">About five minutes with Docker Compose.</p>
+          <div class="actions">
+            <a href="%VITE_DOCS_URL%/quickstart" class="btn">Get started</a>
+            <a href="%VITE_GITHUB_URL%" class="btn btn-cloud">View on GitHub</a>
+          </div>
+        </div>
+        <svg class="scene feature-visual" viewBox="0 0 1440 430" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <circle class="sun" cx="584" cy="164" r="104" />
+          <path class="far" d="M0 236L150 150 250 204 400 104 520 176 600 160 690 196 780 172 980 84 1100 184 1230 116 1440 236V430H0Z" />
+          <path class="mid" d="M0 262C240 190 420 214 640 262S1120 214 1440 236V430H0Z" />
+          <g class="cottage" transform="translate(786 156)">
+            <g class="smoke"><circle cx="103" cy="-8" r="7" /><circle cx="103" cy="-8" r="7" /><circle cx="103" cy="-8" r="7" /></g>
+            <rect class="chimney" x="93" y="2" width="20" height="36" />
+            <rect class="wall" x="10" y="48" width="130" height="76" />
+            <path class="tiles" d="M75 -8L160 52H-10Z" />
+            <path class="entry" d="M62 124V88a14 14 0 0 1 28 0v36Z" />
+            <rect class="window" x="26" y="74" width="22" height="22" rx="3" /><rect class="window" x="104" y="74" width="22" height="22" rx="3" />
+          </g>
+          <path class="near" d="M0 330C300 236 560 262 800 278S1220 246 1440 300V430H0Z" />
+          <path class="path" d="M876 279C862 306 716 306 712 340S826 392 800 430H648C690 392 634 366 656 334S834 300 848 279Z" />
+          
+          <g transform="translate(70 392) scale(1.15)"><g class="sway" style="animation-delay:-0s"><path class="stalk" d="M0 0V-62" /><g transform="translate(0 -70)" class="bloom white"><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(0)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(45)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(90)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(135)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(180)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(225)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(270)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(315)" /><circle r="8.5" /></g></g></g><g transform="translate(150 378) scale(0.85)"><g class="sway" style="animation-delay:-1.3s"><path class="stalk" d="M0 0V-62" /><g transform="translate(0 -70)" class="bloom blue"><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(0)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(45)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(90)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(135)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(180)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(225)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(270)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(315)" /><circle r="8.5" /></g></g></g><g transform="translate(228 376) scale(1.3)"><g class="sway" style="animation-delay:-2.1s"><path class="stalk" d="M0 0V-62" /><g transform="translate(0 -70)" class="bloom red"><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(0)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(45)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(90)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(135)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(180)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(225)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(270)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(315)" /><circle r="8.5" /></g></g></g><g transform="translate(318 384) scale(0.8)"><g class="sway" style="animation-delay:-0.6s"><path class="stalk" d="M0 0V-62" /><g transform="translate(0 -70)" class="bloom yellow"><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(0)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(45)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(90)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(135)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(180)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(225)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(270)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(315)" /><circle r="8.5" /></g></g></g>
+          <g transform="translate(560 412) scale(0.9)"><g class="sway" style="animation-delay:-1.8s"><path class="stalk" d="M0 0V-62" /><g transform="translate(0 -70)" class="bloom white"><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(0)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(45)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(90)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(135)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(180)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(225)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(270)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(315)" /><circle r="8.5" /></g></g></g><g transform="translate(622 416) scale(0.7)"><g class="sway" style="animation-delay:-2.6s"><path class="stalk" d="M0 0V-62" /><g transform="translate(0 -70)" class="bloom blue"><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(0)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(45)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(90)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(135)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(180)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(225)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(270)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(315)" /><circle r="8.5" /></g></g></g><g transform="translate(1130 392) scale(0.85)"><g class="sway" style="animation-delay:-0.9s"><path class="stalk" d="M0 0V-62" /><g transform="translate(0 -70)" class="bloom red"><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(0)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(45)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(90)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(135)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(180)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(225)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(270)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(315)" /><circle r="8.5" /></g></g></g><g transform="translate(1204 384) scale(1.25)"><g class="sway" style="animation-delay:-2.4s"><path class="stalk" d="M0 0V-62" /><g transform="translate(0 -70)" class="bloom white"><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(0)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(45)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(90)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(135)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(180)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(225)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(270)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(315)" /><circle r="8.5" /></g></g></g><g transform="translate(1290 384) scale(0.8)"><g class="sway" style="animation-delay:-1.5s"><path class="stalk" d="M0 0V-62" /><g transform="translate(0 -70)" class="bloom yellow"><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(0)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(45)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(90)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(135)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(180)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(225)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(270)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(315)" /><circle r="8.5" /></g></g></g><g transform="translate(1376 392) scale(1.1)"><g class="sway" style="animation-delay:-0.3s"><path class="stalk" d="M0 0V-62" /><g transform="translate(0 -70)" class="bloom blue"><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(0)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(45)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(90)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(135)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(180)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(225)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(270)" /><ellipse cy="-17" rx="7.5" ry="13" transform="rotate(315)" /><circle r="8.5" /></g></g></g>
+          <path class="front" d="M0 372C260 326 470 420 760 408S1210 340 1440 384V432H0Z" />
+        </svg>
+      </section>
+    </main>
+
+    <footer class="footer on-dark">
+      <div class="wrap">
         <span>Tillia is open source. Nothing it shows is medical advice.</span>
         <span class="footer-links">
           <a href="%VITE_DOCS_URL%">Docs</a><a href="%VITE_GITHUB_URL%">GitHub</a>
         </span>
-      </footer>
-    </main>
+      </div>
+    </footer>
   </body>
 </html>
