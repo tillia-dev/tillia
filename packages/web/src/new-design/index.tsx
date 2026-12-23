@@ -7,6 +7,15 @@ import "./new-design.css";
 import "./settings.css";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useLocation } from "@tanstack/react-router";
+import {
+	Droplet,
+	FileText,
+	House,
+	LayoutGrid,
+	type LucideIcon,
+	PersonRunning,
+	TestTube,
+} from "lucide-react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import { markersOptions } from "@/api/labs.query";
 import { sessionOptions } from "@/api/session.query";
@@ -138,7 +147,7 @@ export function NewDesign({
 			</main>
 			<footer className="b-dock">
 				{phone ? (
-					<Places path={path} />
+					<Places path={path} icons />
 				) : (
 					<Ruler
 						load={acts.length ? totals(acts, "load") : null}
@@ -188,27 +197,43 @@ const PLACES: {
 	href: string;
 	label: string;
 	short?: string;
+	/** Over the word, on a phone. */
+	icon: LucideIcon;
 	search?: { tab: "blood" };
 	on: (path: string, blood: boolean) => boolean;
 	female?: boolean;
 }[] = [
-	{ href: "/home", label: "Home", on: (p) => p === "/home" || p === "/" },
+	{
+		href: "/home",
+		label: "Home",
+		icon: House,
+		on: (p) => p === "/home" || p === "/",
+	},
 	{
 		href: "/data",
 		label: "All data",
 		short: "Data",
+		icon: LayoutGrid,
 		on: (p) => /^\/(data|metric|area)/.test(p),
 	},
 	{
 		href: "/exercise",
 		label: "Exercise",
+		icon: PersonRunning,
 		on: (p) => p.startsWith("/exercise"),
 	},
-	{ href: "/cycle", label: "Cycle", on: (p) => p === "/cycle", female: true },
+	{
+		href: "/cycle",
+		label: "Cycle",
+		icon: Droplet,
+		on: (p) => p === "/cycle",
+		female: true,
+	},
 	{
 		href: "/records",
 		label: "Blood tests",
 		short: "Blood",
+		icon: TestTube,
 		search: { tab: "blood" },
 		on: (p, blood) =>
 			p.startsWith("/records/marker") || (p === "/records" && blood),
@@ -216,13 +241,15 @@ const PLACES: {
 	{
 		href: "/records",
 		label: "Documents",
+		icon: FileText,
 		on: (p, blood) =>
 			p.startsWith("/records") && !p.startsWith("/records/marker") && !blood,
 	},
 ];
 
-/** Every place, as words. Under the thumb on a phone, along the top else. */
-function Places({ path }: { path: string }) {
+/** Every place: under the thumb with an icon on a phone, else as words along
+ *  the top. */
+function Places({ path, icons = false }: { path: string; icons?: boolean }) {
 	const female = useIsFemale();
 	const blood = useLocation({
 		select: (l) => (l.search as { tab?: string }).tab === "blood",
@@ -239,6 +266,7 @@ function Places({ path }: { path: string }) {
 					data-here={p.on(path, blood) || undefined}
 					aria-current={p.on(path, blood) ? "page" : undefined}
 				>
+					{icons && <p.icon aria-hidden strokeWidth={1.75} />}
 					{p.short ? (
 						<>
 							<span className="b-place-long">{p.label}</span>

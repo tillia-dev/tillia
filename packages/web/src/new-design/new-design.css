@@ -843,7 +843,7 @@ html.dark[data-design="new"] .b-leaf svg {
 	.b-app {
 		--b-pad: 16px;
 		--b-top-h: 56px;
-		--b-dock-h: calc(49px + env(safe-area-inset-bottom));
+		--b-dock-h: calc(65px + env(safe-area-inset-bottom));
 	}
 	.b-brand span {
 		display: inline;
@@ -910,7 +910,6 @@ html.dark[data-design="new"] .b-leaf svg {
 	}
 	.b-entry-papers .b-margin {
 		display: block;
-		padding-left: 0;
 	}
 	.b-app .b-entry-papers .b-add button {
 		padding: 0 14px;
@@ -1037,14 +1036,25 @@ html.dark[data-design="new"] .b-leaf svg {
 		pointer-events: auto;
 	}
 	.b-dock > .b-places a {
+		/* Equal shares, whatever the words' lengths. */
+		min-width: 0;
 		flex: 1;
+		flex-direction: column;
 		justify-content: center;
-		height: 48px;
-		font-size: 14px;
+		height: 64px;
+		padding-bottom: 4px;
+		gap: 3px;
+		/* Six places still fit the narrowest phone. */
+		font-size: min(13px, 3.4vw);
+		line-height: 1.2;
+	}
+	.b-dock > .b-places svg {
+		width: 26px;
+		height: 26px;
 	}
 	.b-dock > .b-places a[data-here]::after {
 		right: 28%;
-		bottom: 8px;
+		bottom: 5px;
 		left: 28%;
 		background: var(--b-leaf);
 	}
