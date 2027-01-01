@@ -25,6 +25,7 @@ import {
 	DialogContent,
 	DialogTitle,
 } from "@/components/ui/dialog";
+import { t } from "@/i18n";
 import { signOut } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
@@ -59,13 +60,23 @@ export function SettingsPage({
 	children: ReactNode;
 }) {
 	const inDialog = useContext(InDialog);
-	const upName = up === "/settings" ? "Settings" : "Integrations";
+	const [upName, backToUp] =
+		up === "/settings"
+			? [t("account.settings.title"), t("account.settings.backToSettings")]
+			: [
+					t("account.settings.integrations"),
+					t("account.settings.backToIntegrations"),
+				];
 	if (inDialog)
 		return (
 			<div className={`space-y-8 ${FLAT}`}>
 				<div className="flex items-center gap-2">
 					{up !== "/settings" && (
-						<Link to={up} aria-label="Back" className={cn(bubble, "size-7")}>
+						<Link
+							to={up}
+							aria-label={t("common.back")}
+							className={cn(bubble, "size-7")}
+						>
 							<ChevronLeft className="size-4" strokeWidth={2.5} />
 						</Link>
 					)}
@@ -80,7 +91,7 @@ export function SettingsPage({
 			<div data-slot="settings-head" className="flex items-center gap-3">
 				<Link
 					to={up}
-					aria-label={`Back to ${upName}`}
+					aria-label={backToUp}
 					className={cn(bubble, "size-10 sm:size-8")}
 				>
 					<ChevronLeft className="size-5" strokeWidth={2.5} />
@@ -133,7 +144,7 @@ export function Group({
 							rel="noreferrer"
 							className="inline-flex items-center gap-1 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
 						>
-							Docs
+							{t("account.settings.docs")}
 							<ExternalLink aria-hidden className="size-3.5" />
 						</a>
 					)}
@@ -198,10 +209,35 @@ export function Row({
 // you sign in with); the rest
 // are one group under it.
 const SECTIONS = [
-	{ to: "/settings/access", label: "Access", icon: KeyRound },
-	{ to: "/settings/integrations", label: "Integrations", icon: Plug },
-	{ to: "/settings/members", label: "Members", icon: Users, owner: true },
-	{ to: "/settings/experimental", label: "Experimental", icon: FlaskConical },
+	{
+		to: "/settings/access",
+		get label() {
+			return t("account.settings.access");
+		},
+		icon: KeyRound,
+	},
+	{
+		to: "/settings/integrations",
+		get label() {
+			return t("account.settings.integrations");
+		},
+		icon: Plug,
+	},
+	{
+		to: "/settings/members",
+		get label() {
+			return t("account.settings.members");
+		},
+		icon: Users,
+		owner: true,
+	},
+	{
+		to: "/settings/experimental",
+		get label() {
+			return t("account.settings.experimental");
+		},
+		icon: FlaskConical,
+	},
 ] as const;
 
 const BOX = "block overflow-hidden rounded-xl border bg-card";
@@ -216,7 +252,7 @@ export function SettingsMenu() {
 
 	return (
 		<div data-slot="settings-menu" className="max-w-xl space-y-4">
-			<nav aria-label="Settings" className="space-y-4">
+			<nav aria-label={t("account.settings.title")} className="space-y-4">
 				<Link to="/settings/profile" className={cn(BOX, ROW, "py-3")}>
 					<Avatar className="size-11">
 						<AvatarFallback>
@@ -225,7 +261,7 @@ export function SettingsMenu() {
 					</Avatar>
 					<span className="min-w-0 flex-1">
 						<span className="block truncate font-medium">
-							{me?.name ?? "Profile"}
+							{me?.name ?? t("account.settings.profile")}
 						</span>
 						<span className="block truncate text-sm text-muted-foreground">
 							{me?.email ?? "\u00a0"}
@@ -254,10 +290,12 @@ export function SettingsMenu() {
 				onClick={() => void signOut()}
 			>
 				<LogOut className="size-4" />
-				Sign out
+				{t("account.signOut")}
 			</Button>
 			<p className="text-center text-xs text-muted-foreground">
-				Tillia - Version {import.meta.env.VITE_GIT_SHA || "dev"}
+				{t("account.settings.version", {
+					version: import.meta.env.VITE_GIT_SHA || "dev",
+				})}
 			</p>
 		</div>
 	);
@@ -267,7 +305,13 @@ const SIDE_ROW =
 	"flex h-9 shrink-0 items-center gap-3 rounded-lg px-3 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50";
 
 const DIALOG_SECTIONS = [
-	{ to: "/settings/profile", label: "Profile", icon: UserRound },
+	{
+		to: "/settings/profile",
+		get label() {
+			return t("account.settings.profile");
+		},
+		icon: UserRound,
+	},
 	...SECTIONS,
 ] as const;
 
@@ -303,10 +347,14 @@ export function SettingsDialog({
 				className="flex h-[min(52rem,calc(100dvh-4rem))] w-[calc(100%-4rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-5xl"
 			>
 				<div className="flex h-14 shrink-0 items-center justify-between border-b pr-3 pl-6">
-					<DialogTitle>Settings</DialogTitle>
+					<DialogTitle>{t("account.settings.title")}</DialogTitle>
 					<DialogClose
 						render={
-							<Button variant="ghost" size="icon-sm" aria-label="Close" />
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								aria-label={t("common.close")}
+							/>
 						}
 					>
 						<X />
@@ -314,7 +362,7 @@ export function SettingsDialog({
 				</div>
 				<div className="flex min-h-0 flex-1">
 					<nav
-						aria-label="Settings"
+						aria-label={t("account.settings.title")}
 						className="flex w-60 shrink-0 flex-col gap-1 overflow-y-auto border-r p-3"
 					>
 						{DIALOG_SECTIONS.filter((s) => !("owner" in s) || owner).map(
@@ -335,7 +383,7 @@ export function SettingsDialog({
 							onClick={() => void signOut()}
 						>
 							<LogOut className="size-4 text-muted-foreground" />
-							Sign out
+							{t("account.signOut")}
 						</button>
 					</nav>
 					<div

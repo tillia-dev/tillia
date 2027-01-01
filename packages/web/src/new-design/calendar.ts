@@ -2,14 +2,15 @@
  * Dates along the shared axis, at whatever zoom: hours, days, Mondays, months
  * or years, each fading into the next, under the larger unit they're in.
  */
+import { t } from "@/i18n";
 import { type Ctx, write } from "./draw";
 import { hourly, past, smooth, type View } from "./engine";
 import {
 	dateOf,
 	monday,
-	monthLong,
 	monthShort,
 	monthStart,
+	monthYear,
 	tag,
 	weekdayShort,
 	yearOf,
@@ -87,10 +88,13 @@ export function calendar(
 			const s = String(dateOf(d));
 			const a = days * (on ? 1 : 0.85);
 			if (named > 0.5)
-				text(`${weekdayShort(d)} ${s}`, x, o.lower, a, {
-					bold: on,
-					dim: d > v.today,
-				});
+				text(
+					t("design.axisDay", { weekday: weekdayShort(d), day: s }),
+					x,
+					o.lower,
+					a,
+					{ bold: on, dim: d > v.today },
+				);
 			else
 				text(s, x, o.lower, a, {
 					bold: on,
@@ -138,7 +142,13 @@ export function calendar(
 	}
 
 	// The larger unit stays at the left while any of it is in view.
-	const sticky = (starts: number[], name: (d: number) => string, a: number) => {
+	const sticky = (
+		starts: number[],
+		name: (d: number) => string,
+		a: number,
+		/** Its name where the full one doesn't fit. */
+		short = name,
+	) => {
 		if (a < 0.03) return;
 		const clear = (x: number, w: number) => x > o.inset - 8 && o.clear(x, w);
 		starts.forEach((d, i) => {
@@ -152,7 +162,7 @@ export function calendar(
 			};
 			let x = at();
 			if (!clear(x, w)) {
-				s = s.replace(/(^\w{3})\w+ \d{4}$/, "$1");
+				s = short(d);
 				w = g.measureText(s).width;
 				x = at();
 				if (!clear(x, w)) return;
@@ -180,8 +190,9 @@ export function calendar(
 	);
 	sticky(
 		list(monthStart(lo), (d) => monthStart(d, 1)),
-		(d) => (v.ppd * 30 > 130 ? `${monthLong(d)} ${yearOf(d)}` : monthShort(d)),
+		(d) => (v.ppd * 30 > 130 ? monthYear(d) : monthShort(d)),
 		Math.max(days, weeks),
+		monthShort,
 	);
 	sticky(
 		list(year0, yearNext),

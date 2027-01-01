@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { markersOptions } from "@/api/labs.query";
+import { tag as language, t } from "@/i18n";
 import { dataAreas, rawMetric, referenceTypes } from "@/lib/metrics";
 import { useCycles } from "./cycle-data";
 import { useThread } from "./engine";
@@ -10,7 +11,7 @@ import { Entry, usePage } from "./page";
 import { useTypes } from "./series";
 import { nameOf, neat, SignalLane } from "./signals";
 import { Group, Strip } from "./strip";
-import { monthLong, yearOf } from "./time";
+import { monthYear } from "./time";
 
 /** Everything stored, one lane each, all on one axis. */
 export function DataPage() {
@@ -28,34 +29,41 @@ export function DataPage() {
 	const placed = new Set(dataAreas.flatMap((a) => a.types));
 	const areas = [
 		...dataAreas.map((a) => ({
+			key: a.key,
 			title: a.title,
 			types: a.types.flatMap((k) => shown.find((t) => t.type === k) ?? []),
 		})),
-		{ title: "Other", types: shown.filter((t) => !placed.has(t.type)) },
+		{
+			key: "other",
+			title: t("metrics.areas.other"),
+			types: shown.filter((t) => !placed.has(t.type)),
+		},
 	].map((a) => ({
-		title: a.title,
+		...a,
 		types: a.types.filter((t) => fits(nameOf(rawMetric(t)), a.title)),
 	}));
-	const blood = markers.filter((m) => fits(m.name, "Blood tests"));
-	const cycle = Boolean(cycles?.cycles.length) && fits("Cycle", "Body");
+	const blood = markers.filter((m) => fits(m.name, t("design.places.blood")));
+	const cycle =
+		Boolean(cycles?.cycles.length) &&
+		fits(t("design.data.cycle"), t("metrics.areas.body"));
 	const count =
 		areas.reduce((n, a) => n + a.types.length, 0) +
 		blood.length +
 		(cycle ? 1 : 0);
 	const missing = dataAreas
 		.filter((a) => !a.types.some((k) => shown.some((t) => t.type === k)))
-		.map((a) => a.title.toLowerCase());
+		.map((a) => t(`design.data.areas.${a.key}`));
 
 	return (
 		<>
 			<Entry
-				title="All data"
+				title={t("account.allData")}
 				margin={
 					<label className="b-find">
-						<span className="sr-only">Find a signal</span>
+						<span className="sr-only">{t("design.data.find")}</span>
 						<input
 							type="search"
-							placeholder="Find a signal"
+							placeholder={t("design.data.find")}
 							value={find}
 							onChange={(e) => setFind(e.target.value)}
 						/>
@@ -65,21 +73,30 @@ export function DataPage() {
 				<p>
 					{isPending || isError
 						? "\u00a0"
-						: `${count} ${count === 1 ? "signal" : "signals"} on one axis, from ${monthLong(first)} ${yearOf(first)} to today.${
-								missing.length ? ` Nothing yet for ${missing.join(", ")}.` : ""
-							}`}
+						: t("design.data.count", {
+								n: count,
+								month: monthYear(first),
+							})}{" "}
+					{!isPending &&
+						!isError &&
+						missing.length > 0 &&
+						t("design.data.missing", {
+							areas: new Intl.ListFormat(language(), {
+								type: "unit",
+							}).format(missing),
+						})}
 				</p>
 			</Entry>
 			{(isError || noBlood) && (
 				<p className="b-empty" role="alert">
-					Couldn't load {isError ? "your data" : "blood markers"}; try again.
+					{t(isError ? "design.data.loadError" : "design.data.bloodError")}
 				</p>
 			)}
-			<Strip label="Every signal" className="b-dense b-fill">
+			<Strip label={t("design.data.strip")} className="b-dense b-fill">
 				{areas.map(
 					(a) =>
-						(a.types.length > 0 || (a.title === "Body" && cycle)) && [
-							<Group key={a.title}>{a.title}</Group>,
+						(a.types.length > 0 || (a.key === "body" && cycle)) && [
+							<Group key={a.key}>{a.title}</Group>,
 							...a.types.map((t) => (
 								<SignalLane
 									key={t.type}
@@ -90,7 +107,7 @@ export function DataPage() {
 									tall={50}
 								/>
 							)),
-							a.title === "Body" && cycle && cycles && (
+							a.key === "body" && cycle && cycles && (
 								<CycleLane
 									key="cycle"
 									h={42}
@@ -102,14 +119,14 @@ export function DataPage() {
 						],
 				)}
 				{blood.length > 0 && [
-					<Group key="blood">Blood tests</Group>,
+					<Group key="blood">{t("design.places.blood")}</Group>,
 					...blood.map((m) => (
 						<MarkerLane key={m.key} marker={m} h={40} tall={50} />
 					)),
 				]}
 				{!isPending && !isError && !noBlood && count === 0 && (
 					<p className="b-empty">
-						{q ? `Nothing called “${find}”.` : "Nothing measured yet."}
+						{q ? t("design.data.noMatch", { find }) : t("design.data.empty")}
 					</p>
 				)}
 			</Strip>

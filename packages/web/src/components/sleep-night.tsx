@@ -2,16 +2,38 @@ import { Moon } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import type { SleepNight } from "@/api/sleep.query";
 import { Card } from "@/components/ui/card";
+import { t } from "@/i18n";
+import { formatDate, formatHours, formatNumber } from "@/i18n/format";
 
 type Stage = SleepNight["stages"][number]["stage"];
 
 // Lanes top to bottom, as Whoop and Garmin stack them: the deeper the sleep,
 // the lower the lane.
 const stages: { stage: Stage; label: string }[] = [
-	{ stage: "awake", label: "Awake" },
-	{ stage: "rem", label: "REM" },
-	{ stage: "light", label: "Light" },
-	{ stage: "deep", label: "Deep" },
+	{
+		stage: "awake",
+		get label() {
+			return t("metrics.night.awake");
+		},
+	},
+	{
+		stage: "rem",
+		get label() {
+			return t("metrics.night.rem");
+		},
+	},
+	{
+		stage: "light",
+		get label() {
+			return t("metrics.night.light");
+		},
+	},
+	{
+		stage: "deep",
+		get label() {
+			return t("metrics.night.deep");
+		},
+	},
 ];
 const laneOf = Object.fromEntries(stages.map((s, i) => [s.stage, i])) as Record<
 	Stage,
@@ -55,7 +77,7 @@ export function SleepNightCard({
 				<div className="flex items-center justify-between gap-4">
 					<span className="flex items-center gap-2 font-medium">
 						<Moon className="size-4 text-primary" />
-						Sleep
+						{t("metrics.names.sleep")}
 					</span>
 					{aside}
 				</div>
@@ -64,8 +86,11 @@ export function SleepNightCard({
 				<span className="text-5xl leading-none font-semibold tracking-tight tabular-nums">
 					{night.score ?? "–"}
 				</span>
-				<Figure value={quality(night.quality)} label="Quality" />
-				<Figure value={duration(asleep)} label="Asleep" />
+				<Figure
+					value={quality(night.quality)}
+					label={t("metrics.night.quality")}
+				/>
+				<Figure value={duration(asleep)} label={t("metrics.night.asleep")} />
 			</div>
 			<div ref={ref} className="flex min-h-[124px] flex-col gap-3">
 				{width > 0 && (
@@ -149,7 +174,7 @@ function Hypnogram({ night, width }: { night: SleepNight; width: number }) {
 			width={width}
 			height={LANE * stages.length + AXIS}
 			role="img"
-			aria-label="Sleep stages through the night"
+			aria-label={t("metrics.night.stages")}
 		>
 			{stages.map(({ stage, label }, i) => (
 				<text
@@ -159,7 +184,7 @@ function Hypnogram({ night, width }: { night: SleepNight; width: number }) {
 					dominantBaseline="central"
 					className="fill-muted-foreground text-[11px]"
 				>
-					{label}
+					{stage === "rem" ? t("metrics.night.remShort") : label}
 				</text>
 			))}
 			{night.stages.map((s) => {
@@ -192,7 +217,7 @@ function NoTimeline({ night }: { night: SleepNight }) {
 				{clock(night.end, night.localOffsetMs)}
 			</span>
 			<span className="text-sm text-muted-foreground">
-				Stage totals only: this night's source has no stage timeline.
+				{t("metrics.night.noTimeline")}
 			</span>
 		</div>
 	);
@@ -275,7 +300,10 @@ function HeartRate({ night, width }: { night: SleepNight; width: number }) {
 			width={width}
 			height={H}
 			role="img"
-			aria-label={`Heart rate ${Math.min(...raw)} to ${Math.max(...raw)} bpm`}
+			aria-label={t("metrics.night.heartRate", {
+				low: Math.min(...raw),
+				high: Math.max(...raw),
+			})}
 		>
 			<defs>
 				<linearGradient id="sleep-hr" x1="0" x2="0" y1="0" y2="1">
@@ -289,7 +317,7 @@ function HeartRate({ night, width }: { night: SleepNight; width: number }) {
 				dominantBaseline="central"
 				className="fill-muted-foreground text-[11px]"
 			>
-				HR
+				{t("metrics.night.heartRateShort")}
 			</text>
 			<text
 				x={0}
@@ -353,7 +381,9 @@ function Breakdown({
 							{duration(seconds[stage])}
 							{stage !== "awake" && (
 								<span className="ml-1.5 text-xs text-muted-foreground">
-									{Math.round((seconds[stage] / asleep) * 100)}%
+									{t("metrics.percent", {
+										v: formatNumber((seconds[stage] / asleep) * 100),
+									})}
 								</span>
 							)}
 						</dd>
@@ -365,17 +395,11 @@ function Breakdown({
 }
 
 /** Wall-clock time where the sleeper was, whatever this browser's zone. */
-function clock(gmt: number, offsetMs: number) {
-	const d = new Date(gmt + offsetMs);
-	return `${d.getUTCHours()}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
-}
+const clock = (gmt: number, offsetMs: number) =>
+	formatDate(gmt + offsetMs, "time", { utc: true });
 
-function duration(seconds: number) {
-	const minutes = Math.round(seconds / 60);
-	const h = Math.floor(minutes / 60);
-	return h ? `${h}h ${String(minutes % 60).padStart(2, "0")}m` : `${minutes}m`;
-}
+const duration = (seconds: number) => formatHours(seconds / 3600);
 
 function quality(q: string | null) {
-	return q ? q.charAt(0) + q.slice(1).toLowerCase() : "–";
+	return q ? t("metrics.night.qualities", { quality: q }) : "–";
 }

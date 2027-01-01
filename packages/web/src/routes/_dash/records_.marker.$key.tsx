@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { format, parseISO } from "date-fns";
+import { parseISO } from "date-fns";
 import { FileText } from "lucide-react";
 import {
 	CartesianGrid,
@@ -22,6 +22,8 @@ import {
 } from "@/components/ui/chart";
 import { Empty, EmptyDescription } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { t } from "@/i18n";
+import { formatDate } from "@/i18n/format";
 import { dateLabel } from "@/lib/documents";
 import { type Flag, flagInfo, formatRange, formatValue } from "@/lib/labs";
 import { niceTicks } from "@/lib/ticks";
@@ -34,7 +36,12 @@ export const Route = createFileRoute("/_dash/records_/marker/$key")({
 type Point = MarkerHistory["points"][number];
 
 const config = {
-	value: { label: "Value", color: "var(--primary)" },
+	value: {
+		get label() {
+			return t("records.marker.value");
+		},
+		color: "var(--primary)",
+	},
 } satisfies ChartConfig;
 
 function RouteComponent() {
@@ -46,7 +53,7 @@ function RouteComponent() {
 			<div className="flex items-center gap-2">
 				<BackButton />
 				<h2 className="ml-2 line-clamp-2 min-w-0 flex-1 title-page">
-					{data?.name ?? (isPending ? "" : "Marker")}
+					{data?.name ?? (isPending ? "" : t("records.marker.fallbackTitle"))}
 					{data?.unit && (
 						<span className="ml-2 text-sm font-sans text-muted-foreground">
 							{data.unit}
@@ -64,15 +71,13 @@ function RouteComponent() {
 				</>
 			) : isError ? (
 				<p className="text-muted-foreground">
-					Couldn't load this marker: {error.message}
+					{t("records.marker.couldntLoad", { message: error.message })}
 				</p>
 			) : (
 				<>
 					{data.points.length === 0 ? (
 						<Empty className="rounded-3xl border p-8">
-							<EmptyDescription>
-								No accepted values for this marker yet.
-							</EmptyDescription>
+							<EmptyDescription>{t("records.marker.empty")}</EmptyDescription>
 						</Empty>
 					) : (
 						<>
@@ -172,17 +177,20 @@ function History({ data }: { data: MarkerHistory }) {
 						tickLine={false}
 						axisLine={false}
 						tickMargin={8}
-						tickFormatter={(t: number) => format(t, "MMM yyyy")}
+						tickFormatter={(t: number) => formatDate(t, "monthYear")}
 					/>
 					<ChartTooltip
 						cursor={false}
 						content={
 							<ChartTooltipContent
 								labelFormatter={(_, p) =>
-									format(p[0]?.payload.t ?? 0, "d MMM yyyy")
+									formatDate(p[0]?.payload.t ?? 0, "dayMonthYear")
 								}
 								formatter={(value) =>
-									`${formatValue(Number(value), data.unit)} ${data.unit}`
+									t("records.valueUnit", {
+										value: formatValue(Number(value), data.unit),
+										unit: data.unit,
+									})
 								}
 							/>
 						}
@@ -208,19 +216,27 @@ function Readings({ data }: { data: MarkerHistory }) {
 	return (
 		<Card className="gap-0 overflow-x-auto rounded-3xl py-0">
 			<table className="w-full text-sm tabular-nums">
-				<caption className="sr-only">Readings of {data.name}</caption>
+				<caption className="sr-only">
+					{t("records.marker.readings", { name: data.name })}
+				</caption>
 				<thead>
 					<tr className="border-b text-xs font-medium text-muted-foreground">
-						<th className="px-3 py-3 sm:px-4 text-left font-medium">Date</th>
-						<th className="px-3 py-3 sm:px-4 text-right font-medium">Value</th>
+						<th className="px-3 py-3 sm:px-4 text-left font-medium">
+							{t("records.marker.date")}
+						</th>
+						<th className="px-3 py-3 sm:px-4 text-right font-medium">
+							{t("records.marker.value")}
+						</th>
 						<th className="hidden px-3 py-3 sm:px-4 text-right font-medium sm:table-cell">
-							Range
+							{t("records.marker.range")}
 						</th>
 						<th className="px-3 py-3 sm:px-4 text-left font-medium">
-							<span className="sr-only">Against the range</span>
+							<span className="sr-only">
+								{t("records.marker.againstRange")}
+							</span>
 						</th>
 						<th className="hidden px-3 py-3 sm:px-4 text-left font-medium md:table-cell">
-							Source
+							{t("records.marker.source")}
 						</th>
 					</tr>
 				</thead>
@@ -241,8 +257,10 @@ function Readings({ data }: { data: MarkerHistory }) {
 								</span>
 								{p.originalUnit !== null && p.originalUnit !== data.unit && (
 									<span className="block text-xs text-muted-foreground">
-										{formatValue(p.originalValue, p.originalUnit)}{" "}
-										{p.originalUnit} as printed
+										{t("records.marker.asPrinted", {
+											value: formatValue(p.originalValue, p.originalUnit),
+											unit: p.originalUnit,
+										})}
 									</span>
 								)}
 							</td>
@@ -273,9 +291,7 @@ function Excluded({ data }: { data: MarkerHistory }) {
 	return (
 		<section className="flex flex-col gap-2">
 			<h3 className="text-sm font-medium text-muted-foreground">
-				{n === 1
-					? "1 reading in another unit isn't plotted"
-					: `${n} readings in another unit aren't plotted`}
+				{t("records.marker.excluded", { n })}
 			</h3>
 			<Card className="gap-0 rounded-3xl py-0 text-sm tabular-nums">
 				<ul className="divide-y">
@@ -286,14 +302,17 @@ function Excluded({ data }: { data: MarkerHistory }) {
 						>
 							<span>{dateLabel(p.collectedAt)}</span>
 							<span className="font-medium">
-								{formatValue(p.value, p.unit)} {p.unit ?? "(no unit)"}
+								{t("records.valueUnit", {
+									value: formatValue(p.value, p.unit),
+									unit: p.unit ?? t("records.noUnit"),
+								})}
 							</span>
 							<Link
 								to="/records/$documentId"
 								params={{ documentId: p.documentId }}
 								className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
 							>
-								Open the document
+								{t("records.marker.openDocument")}
 							</Link>
 						</li>
 					))}
@@ -308,7 +327,7 @@ function Source({ point, className }: { point: Point; className?: string }) {
 		<Link
 			to="/records/$documentId"
 			params={{ documentId: point.documentId }}
-			aria-label={`Open the report this came from (“${point.label}”)`}
+			aria-label={t("records.marker.openSource", { label: point.label })}
 			className={cn(
 				"inline-flex h-5 w-fit max-w-full items-center gap-1 rounded-full bg-muted px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground",
 				className,

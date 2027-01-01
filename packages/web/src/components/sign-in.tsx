@@ -6,6 +6,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { t } from "@/i18n";
 import { signIn, signInWithPassword, wantsAutoSignIn } from "@/lib/auth";
 import { APP_NAME } from "@/lib/brand";
 
@@ -52,7 +53,7 @@ function PasswordForm() {
 			);
 			location.reload();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Couldn't sign in");
+			setError(err instanceof Error ? err.message : t("account.signIn.failed"));
 			setPending(false);
 		}
 	};
@@ -61,21 +62,21 @@ function PasswordForm() {
 		<form onSubmit={submit} className="flex flex-col gap-4">
 			<Field
 				id="email"
-				label="Email"
+				label={t("account.email")}
 				type="email"
 				autoComplete="username"
 				required
 			/>
 			<Field
 				id="password"
-				label="Password"
+				label={t("account.password")}
 				type="password"
 				autoComplete="current-password"
 				required
 			/>
 			<FormError>{error}</FormError>
 			<Button type="submit" className="w-full" size="lg" disabled={pending}>
-				{pending ? "Signing in…" : "Sign in"}
+				{pending ? t("account.signIn.pending") : t("account.signIn.submit")}
 			</Button>
 		</form>
 	);
@@ -98,7 +99,9 @@ function ProviderButton({ name }: { name: string }) {
 				signIn();
 			}}
 		>
-			{pending ? "Redirecting…" : `Continue with ${name}`}
+			{pending
+				? t("account.signIn.redirecting")
+				: t("account.signIn.continueWith", { provider: name })}
 		</Button>
 	);
 }
@@ -110,18 +113,23 @@ export function SignIn({ description }: { description?: ReactNode }) {
 		<SignInScreen
 			app={APP_NAME}
 			icon={BrandMark}
-			title="Sign in"
+			title={t("account.signIn.title")}
 			description={
 				description ??
 				(config?.mode === "oidc"
-					? `${APP_NAME} on this server uses ${config.name} for accounts.`
+					? t("account.signIn.withProvider", {
+							app: APP_NAME,
+							provider: config.name,
+						})
 					: config?.mode === "local"
-						? "With the account the owner of this server made for you."
+						? t("account.signIn.withAccount")
 						: undefined)
 			}
 		>
 			{isError ? (
-				<FormError>Can't reach {APP_NAME}. Try again in a moment.</FormError>
+				<FormError>
+					{t("account.signIn.unreachable", { app: APP_NAME })}
+				</FormError>
 			) : config?.mode === "local" ? (
 				<PasswordForm />
 			) : config?.mode === "oidc" ? (

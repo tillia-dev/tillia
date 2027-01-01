@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
 import type { Marker } from "@/api/labs.query";
 import { FlagChip, RangeBar, Sparkline } from "@/components/lab-range";
+import { t } from "@/i18n";
 import { dateLabel } from "@/lib/documents";
 import { formatDelta, formatValue } from "@/lib/labs";
 
@@ -41,11 +42,15 @@ export function MarkerCard({ marker }: { marker: Marker }) {
 						)}
 					</span>
 					<span className="mt-1 text-xs text-muted-foreground tabular-nums">
-						{latest.collectedAt ? dateLabel(latest.collectedAt) : "No date"}
+						{latest.collectedAt
+							? dateLabel(latest.collectedAt)
+							: t("records.noDate")}
 						{delta && (
 							<span className="ml-2 inline-flex items-center gap-0.5">
 								<Arrow aria-hidden className="size-3" />
-								<span className="sr-only">Since the reading before: </span>
+								<span className="sr-only">
+									{t("records.range.sinceBefore")}
+								</span>
 								{delta.text}
 							</span>
 						)}

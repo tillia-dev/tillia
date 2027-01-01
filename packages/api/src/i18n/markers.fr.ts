@@ -166,7 +166,7 @@ export default {
 	hemoglobin: {
 		name: "Hémoglobine",
 		about:
-			"La protéine des globules rouges qui transporte l'oxygène ; un taux bas correspond à une anémie.",
+			"La protéine des globules rouges qui transporte l'oxygène ; un taux bas évoque une anémie.",
 	},
 	hematocrit: {
 		name: "Hématocrite",
@@ -249,7 +249,7 @@ export default {
 	},
 	"eosinophils-pct": {
 		name: "Éosinophiles (% des globules blancs)",
-		about: "La part de éosinophiles parmi tes globules blancs.",
+		about: "La part d'éosinophiles parmi tes globules blancs.",
 	},
 	"basophils-pct": {
 		name: "Basophiles (% des globules blancs)",
@@ -278,12 +278,12 @@ export default {
 	"vitamin-d": {
 		name: "Vitamine D (25-OH)",
 		about:
-			"Tes réserves de vitamine D, fabriquée par la peau au soleil ; utile aux os, aux muscles et à l'immunité.",
+			"Tes réserves de vitamine D, fabriquée par la peau au soleil ; nécessaire aux os, aux muscles et à l'immunité.",
 	},
 	"vitamin-b12": {
 		name: "Vitamine B12",
 		about:
-			"Une vitamine utile aux globules rouges et aux nerfs, présente dans les aliments d'origine animale.",
+			"Une vitamine nécessaire aux globules rouges et aux nerfs, présente dans les aliments d'origine animale.",
 	},
 	folate: {
 		name: "Folates",
@@ -338,6 +338,6 @@ export default {
 	psa: {
 		name: "PSA",
 		about:
-			"Une protéine fabriquée par la prostate ; elle sert à surveiller une prostate qui grossit ou une maladie.",
+			"Une protéine fabriquée par la prostate ; elle sert à surveiller une prostate qui grossit ou une maladie de la prostate.",
 	},
 } as Record<string, { name: string; about: string } | undefined>;

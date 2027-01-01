@@ -56,6 +56,8 @@ export function formatDate(
 				...(utc && { timeZone: "UTC" }),
 			}),
 	).format(date);
+	// French says "premier", and Intl doesn't: "1er décembre".
+	if (tag().startsWith("fr")) return text.replace(/\b1 (?=\p{L})/u, "1er ");
 	if (!tag().startsWith("en")) return text;
 	// Four letters for one month and three for the rest reads as a typo, and
 	// "Mon, 26 Oct" is two things where "Mon 26 Oct" is one.

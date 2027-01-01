@@ -15,6 +15,8 @@ import { trendsOptions } from "@/api/trends.query";
 import { Stepper } from "@/components/stepper";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { t } from "@/i18n";
+import { formatDate, formatNumber } from "@/i18n/format";
 import {
 	type Band,
 	bandOf,
@@ -97,8 +99,8 @@ export function BodyBiomarkers() {
 	if (height) {
 		rows.push({
 			icon: PersonStanding,
-			name: "Body Mass Index",
-			value: bmi(weighIn.value, height).toFixed(1),
+			name: t("home.biomarkers.bmi"),
+			value: formatNumber(bmi(weighIn.value, height), 1),
 			raw: bmi(weighIn.value, height),
 			bands: bmiBands,
 			history: [],
@@ -108,8 +110,8 @@ export function BodyBiomarkers() {
 	if (visceral !== undefined) {
 		rows.push({
 			icon: Layers,
-			name: "Visceral Fat",
-			value: visceral.toFixed(0),
+			name: t("home.biomarkers.visceralFat"),
+			value: formatNumber(visceral),
 			raw: visceral,
 			bands: visceralBands,
 			history: [],
@@ -119,10 +121,10 @@ export function BodyBiomarkers() {
 	// birth date, each sits against its own past year instead.
 	const person = { sex: me?.sex ?? null, birthDate: me?.birthDate ?? null };
 	for (const [kind, e, name, icon, fromShare] of [
-		["fat", "fat_ratio_pct", "Fat Mass", Percent, false],
-		["lean", "fat_free_mass", "Lean Mass", Feather, true],
-		["muscle", "muscle_mass_pct", "Muscle Mass", Dumbbell, false],
-		["bone", "bone_mass_pct", "Bone Mass", Bone, false],
+		["fat", "fat_ratio_pct", t("home.biomarkers.fat"), Percent, false],
+		["lean", "fat_free_mass", t("home.biomarkers.lean"), Feather, true],
+		["muscle", "muscle_mass_pct", t("home.biomarkers.muscle"), Dumbbell, false],
+		["bone", "bone_mass_pct", t("home.biomarkers.bone"), Bone, false],
 	] as const) {
 		const v = on(e);
 		if (v === undefined) continue;
@@ -131,24 +133,24 @@ export function BodyBiomarkers() {
 		rows.push({
 			icon,
 			name,
-			value: `${raw.toFixed(1)}%`,
+			value: t("home.percent", { value: formatNumber(raw, 1) }),
 			raw,
 			bands,
 			history: fromShare
 				? weighIns.flatMap(share(e))
 				: series[e].map((r) => r.value),
-			note: bands ? undefined : "Set sex and birth date in Settings",
+			note: bands ? undefined : t("home.biomarkers.setProfile"),
 		});
 	}
 
 	return (
 		<section className="flex flex-col gap-4">
 			<div className="flex items-center justify-between gap-2">
-				<h3 className="title-section">All body biomarkers</h3>
+				<h3 className="title-section">{t("home.biomarkers.title")}</h3>
 				<Stepper
-					label={format(weighIn.date, "d MMM yyyy")}
-					earlier="Weigh-in before"
-					later="Weigh-in after"
+					label={formatDate(weighIn.date, "dayMonthYear")}
+					earlier={t("home.biomarkers.earlier")}
+					later={t("home.biomarkers.later")}
 					onEarlier={index > 0 ? () => setPicked(index - 1) : undefined}
 					onLater={
 						index < weighIns.length - 1 ? () => setPicked(index + 1) : undefined
@@ -178,7 +180,7 @@ function BiomarkerRow({ row }: { row: Row }) {
 						!band && "text-sm font-normal text-muted-foreground",
 					)}
 				>
-					{band?.label ?? row.note ?? "Your past year"}
+					{band?.label ?? row.note ?? t("home.biomarkers.pastYear")}
 				</span>
 			</div>
 			<div className="flex w-32 shrink-0 flex-col gap-1">

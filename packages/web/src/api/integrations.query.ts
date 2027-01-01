@@ -5,6 +5,7 @@ import {
 	useMutation,
 	useQuery,
 } from "@tanstack/react-query";
+import { t } from "@/i18n";
 import { client } from "@/lib/hono";
 
 export type UseIntegrationsReturn = Awaited<ReturnType<typeof fn>>;
@@ -57,7 +58,7 @@ export function useDeleteIntegration(
 			});
 
 			if (!res.ok) {
-				throw new Error("Failed to delete integration");
+				throw new Error(t("connect.errors.delete"));
 			}
 		},
 		onSuccess: (...params) => {
@@ -74,7 +75,7 @@ export function useConnectWithings(
 		mutationKey: ["connectWithings"],
 		mutationFn: async () => {
 			const res = await client.api.withings.connect.$get();
-			if (!res.ok) throw new Error("Failed to connect Withings");
+			if (!res.ok) throw new Error(t("connect.errors.withings"));
 
 			return res.json();
 		},
@@ -103,7 +104,7 @@ export function useConnectGarmin(
 				const { error } = await res.json();
 				// A validation failure (400) carries the zod error object, not a message.
 				throw new Error(
-					typeof error === "string" ? error : "Failed to connect Garmin",
+					typeof error === "string" ? error : t("connect.errors.garmin"),
 				);
 			}
 		},
@@ -130,7 +131,7 @@ export function useImportHistory(
 				throw new Error(
 					"error" in json && typeof json.error === "string"
 						? json.error
-						: "Failed to start the import",
+						: t("connect.errors.startImport"),
 				);
 			}
 		},

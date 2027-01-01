@@ -1,6 +1,7 @@
 /** What every page opens with: its title, its sentence, and its own zoom. */
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { t } from "@/i18n";
 import { thread, useThread } from "./engine";
 import { dayMonth, stretch, weekday, weekdayShort, yearOf } from "./time";
 
@@ -90,22 +91,31 @@ export function Entry({
 export function DateTitle() {
 	const { day, from, len, today } = useThread();
 	if (len > 1) return <span className="b-one-line">{stretch(from, day)}</span>;
+	const parts = {
+		weekday: weekday(day),
+		weekdayShort: weekdayShort(day),
+		date: dayMonth(day),
+		long: (words: ReactNode) => <span className="b-not-phone">{words}</span>,
+		short: (words: ReactNode) => <span className="b-phone">{words}</span>,
+	};
 	return (
 		<span className="b-one-line">
-			<span className="b-not-phone">{weekday(day)}</span>
-			<span className="b-phone">{weekdayShort(day)}</span> {dayMonth(day)}
-			{yearOf(day) !== yearOf(today) && (
-				<span className="b-year"> {yearOf(day)}</span>
-			)}
+			{yearOf(day) === yearOf(today)
+				? t.rich("design.dayTitle", parts)
+				: t.rich("design.dayTitleYear", {
+						...parts,
+						year: String(yearOf(day)),
+						quiet: (words) => <span className="b-year">{words}</span>,
+					})}
 		</span>
 	);
 }
 
 export function agoWords(day: number, today: number) {
 	const n = today - day;
-	if (n === 0) return "Today";
-	if (n === 1) return "Yesterday";
-	if (n < 60) return `${n} days ago`;
-	if (n < 700) return `${Math.round(n / 30.4)} months ago`;
-	return `${(n / 365.25).toFixed(1).replace(".0", "")} years ago`;
+	if (n === 0) return t("common.today");
+	if (n === 1) return t("common.yesterday");
+	if (n < 60) return t("design.ago.days", { n });
+	if (n < 700) return t("design.ago.months", { n: Math.round(n / 30.4) });
+	return t("design.ago.years", { n: Number((n / 365.25).toFixed(1)) });
 }

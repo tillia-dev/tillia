@@ -5,12 +5,24 @@ import { describeRoute, validator } from "hono-openapi";
 import { z } from "zod";
 import { db } from "../db";
 import * as schema from "../db/schema";
-import { type Locale, locales } from "../i18n/locales";
+import { locales } from "../i18n/locales";
 import { hashApiKey } from "../lib/api-key";
 import { requireUser } from "../lib/auth";
 import { featureFlagKeys } from "../lib/feature-flags";
 import { enabledFlags, setFlag } from "../lib/feature-flags-store";
 import { generateApiKey } from "../utils/id";
+
+const profileInput = z.object({
+	name: z.string().trim().min(1).max(120).optional(),
+	sex: z.enum(["male", "female"]).nullable().optional(),
+	birthDate: z.iso
+		.date()
+		.refine((d) => Date.parse(d) < Date.now(), "not in the past")
+		.nullable()
+		.optional(),
+	locale: z.enum(locales).optional().describe("The language Tillia is in"),
+	onboarded: z.literal(true).optional(),
+});
 
 const app = new Hono();
 
@@ -43,64 +55,22 @@ export default app
 			});
 		},
 	)
-	// Name, sex, birth date and language, each optional: null clears sex or birth date.
-	// `onboarded: true` marks first-run onboarding finished (or skipped).
+	// Each optional: null clears sex or birth date. `onboarded: true` marks
+	// first-run onboarding finished (or skipped).
 	.patch(
 		"/",
-		describeRoute({ tags: ["Me"], summary: "Update my profile" }),
+		describeRoute({
+			tags: ["Me"],
+			summary: "Update my profile",
+			responses: {
+				200: { description: "Saved" },
+				400: { description: "Not a valid value; nothing changed" },
+			},
+		}),
+		validator("json", profileInput),
 		async (c) => {
-			const body = (await c.req.json().catch(() => null)) as {
-				name?: unknown;
-				sex?: unknown;
-				birthDate?: unknown;
-				locale?: unknown;
-				onboarded?: unknown;
-			} | null;
-			if (!body) return c.json({ error: "Expected a JSON body" }, 400);
-			const set: {
-				name?: string;
-				sex?: "male" | "female" | null;
-				birthDate?: string | null;
-				locale?: Locale;
-				onboardedAt?: Date;
-			} = {};
-			if ("name" in body) {
-				const name = typeof body.name === "string" ? body.name.trim() : "";
-				if (!name || name.length > 120)
-					return c.json({ error: "name is 1 to 120 characters" }, 400);
-				set.name = name;
-			}
-			if ("locale" in body) {
-				const locale = locales.find((l) => l === body.locale);
-				if (!locale)
-					return c.json({ error: `locale is ${locales.join(" or ")}` }, 400);
-				set.locale = locale;
-			}
-			if ("onboarded" in body) {
-				if (body.onboarded !== true)
-					return c.json({ error: "onboarded is true" }, 400);
-				set.onboardedAt = new Date();
-			}
-			if ("sex" in body) {
-				if (body.sex !== null && body.sex !== "male" && body.sex !== "female")
-					return c.json({ error: "sex is male, female or null" }, 400);
-				set.sex = body.sex;
-			}
-			if ("birthDate" in body) {
-				const date = body.birthDate;
-				const valid =
-					date === null ||
-					(typeof date === "string" &&
-						/^\d{4}-\d{2}-\d{2}$/.test(date) &&
-						!Number.isNaN(Date.parse(date)) &&
-						Date.parse(date) < Date.now());
-				if (!valid)
-					return c.json(
-						{ error: "birthDate is a past YYYY-MM-DD or null" },
-						400,
-					);
-				set.birthDate = date as string | null;
-			}
+			const { onboarded, ...fields } = c.req.valid("json");
+			const set = { ...fields, ...(onboarded && { onboardedAt: new Date() }) };
 			if (Object.keys(set).length > 0)
 				await db
 					.update(schema.users)

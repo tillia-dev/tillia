@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import type { ActivityKind } from "@/api/activities.query";
+import { t } from "@/i18n";
+import { formatDate, formatShort } from "@/i18n/format";
 import { formatDuration } from "@/lib/activity";
 import { docsUrl } from "@/lib/docs";
 import { formatForm } from "@/lib/fitness";
@@ -41,6 +43,7 @@ import {
 import { Figure, Lane, Strip } from "./strip";
 import {
 	clock,
+	DAY,
 	dateLong,
 	dateOf,
 	dayMonthShort,
@@ -58,7 +61,8 @@ import {
 function useBin() {
 	const { day, from, len } = usePeek();
 	useSettled();
-	if (len > 1) return { from, to: day, words: `In ${len} days` };
+	if (len > 1)
+		return { from, to: day, words: t("lanes.exercise.inDays", { n: len }) };
 	const level = levelOf(thread.W / thread.span);
 	const [a, b] = binAt(day, level);
 	return {
@@ -66,10 +70,10 @@ function useBin() {
 		to: b - 1,
 		words:
 			level === "day"
-				? "This day"
+				? t("lanes.exercise.thisDay")
 				: level === "week"
-					? `Week of ${dayMonthShort(a)}`
-					: `${monthLong(a)} ${yearOf(a)}`,
+					? t("lanes.exercise.weekOf", { date: dayMonthShort(a) })
+					: formatDate(a * DAY, "monthYearLong", { utc: true }),
 	};
 }
 
@@ -86,16 +90,19 @@ export function ExercisePage() {
 
 	if (isError && acts.length === 0)
 		return (
-			<Entry title="Exercise">
-				<p role="alert">Couldn't load your activities; try again.</p>
+			<Entry title={t("lanes.exercise.title")}>
+				<p role="alert">{t("lanes.exercise.loadError")}</p>
 			</Entry>
 		);
 	if (!isPending && acts.length === 0)
 		return (
-			<Entry title="No exercise yet">
+			<Entry title={t("lanes.exercise.emptyTitle")}>
 				<p>
-					Activities arrive from Garmin once it's connected in{" "}
-					<Link to="/settings/integrations">Settings</Link>.
+					{t.rich("lanes.exercise.empty", {
+						settings: (chunks) => (
+							<Link to="/settings/integrations">{chunks}</Link>
+						),
+					})}
 				</p>
 			</Entry>
 		);
@@ -105,7 +112,7 @@ export function ExercisePage() {
 			<Entry over={<Over />} title={<Did acts={acts} />}>
 				<Week acts={acts} />
 			</Entry>
-			<Strip label="Training over time" averaged={false}>
+			<Strip label={t("lanes.exercise.overTime")} averaged={false}>
 				<Volume acts={acts} kinds={kinds} only={only} />
 				{kinds.map((k) => (
 					<SportLane
@@ -126,32 +133,25 @@ export function ExercisePage() {
 
 function Over() {
 	const { day, from, len } = useThread();
-	return (
-		<>
-			Exercise,{" "}
-			{len > 1 ? stretch(from, day) : `${weekday(day)} ${dayMonthShort(day)}`}
-		</>
-	);
+	return len > 1
+		? t("lanes.exercise.overStretch", { stretch: stretch(from, day) })
+		: t("lanes.exercise.overDay", {
+				weekday: weekday(day),
+				date: dayMonthShort(day),
+			});
 }
 
 function Did({ acts }: { acts: Act[] }) {
 	const { day, from, len } = useThread();
 	const mine = actsIn(acts, from, day);
 	const hours = mine.reduce((n, a) => n + a.hours, 0);
-	if (len > 1)
-		return (
-			<>
-				{mine.length} {mine.length === 1 ? "session" : "sessions"}, {hm(hours)}
-			</>
-		);
 	const one = mine[0];
-	if (!one) return <>Rest day</>;
-	if (mine.length > 1)
-		return (
-			<>
-				{mine.length} sessions, {hm(hours)}
-			</>
-		);
+	if (len > 1 || mine.length > 1)
+		return t("lanes.exercise.sessionsHours", {
+			n: mine.length,
+			hours: hm(hours),
+		});
+	if (!one) return t("lanes.training.restDay");
 	return (
 		<span className="b-did">
 			<span>{one.name}</span>
@@ -176,13 +176,18 @@ function Week({ acts }: { acts: Act[] }) {
 	return (
 		<p>
 			{len > 1
-				? "The stretch before it, just as long, held "
-				: `${hm(now.h)} over ${now.n} ${now.n === 1 ? "session" : "sessions"} in the 7 days to here, `}
-			{len > 1
-				? `${before.n} sessions and ${hm(before.h)}: ${hm(Math.abs(gap))} ${gap >= 0 ? "less" : "more"} than this one.`
-				: Math.abs(gap) < 1 / 30
-					? "the same as the 7 before."
-					: `${hm(Math.abs(gap))} ${gap > 0 ? "more" : "less"} than the 7 before.`}
+				? t(
+						gap >= 0
+							? "lanes.exercise.stretchLess"
+							: "lanes.exercise.stretchMore",
+						{ n: before.n, hours: hm(before.h), gap: hm(Math.abs(gap)) },
+					)
+				: t("lanes.exercise.week", {
+						hours: hm(now.h),
+						n: now.n,
+						gap: hm(Math.abs(gap)),
+						change: Math.abs(gap) < 1 / 30 ? "same" : gap > 0 ? "more" : "less",
+					})}
 		</p>
 	);
 }
@@ -202,7 +207,9 @@ function Volume({
 	const total = totals(acts, "hours", shown).over(bin.from, bin.to)?.sum ?? 0;
 	return (
 		<Lane
-			name={<span>{only ? SPORTS[only].label : "All sports"}</span>}
+			name={
+				<span>{only ? SPORTS[only].label : t("lanes.exercise.allSports")}</span>
+			}
 			h={150}
 			tall={210}
 			draw={(g, v, high) => {
@@ -222,10 +229,17 @@ function Volume({
 						ticks: 4,
 						alpha: 1 - near,
 					});
-					axis(g, v, fit.current, y, (n) => `${n}h`, {
-						skipZero: true,
-						rules: true,
-					});
+					axis(
+						g,
+						v,
+						fit.current,
+						y,
+						(n) => t("common.hours", { h: formatShort(n, 2) }),
+						{
+							skipZero: true,
+							rules: true,
+						},
+					);
 				}
 				if (near > 0)
 					sessions(
@@ -265,7 +279,11 @@ function SportLane({
 				<button
 					type="button"
 					aria-pressed={only === kind}
-					title={only === kind ? "Show every sport" : "Show only this sport"}
+					title={t(
+						only === kind
+							? "lanes.exercise.showEverySport"
+							: "lanes.exercise.showOnlySport",
+					)}
 					onClick={() => onOnly(only === kind ? null : kind)}
 				>
 					<i style={{ background: `var(--b-${SPORT_INK[kind]})` }} />
@@ -312,7 +330,11 @@ function SportLane({
 					}
 				g.globalAlpha = 1;
 			}}
-			figure={<p className="b-row-fig">{total > 0 ? hm(total) : "None"}</p>}
+			figure={
+				<p className="b-row-fig">
+					{total > 0 ? hm(total) : t("lanes.exercise.noTime")}
+				</p>
+			}
 		/>
 	);
 }
@@ -322,10 +344,10 @@ function FitnessLane({ fitness }: { fitness: Fitness }) {
 	const fit = useRef(new Fit());
 	const { day } = usePeek();
 	const f = fitness.fitness.at(day);
-	const t = fitness.fatigue.at(day);
+	const tired = fitness.fatigue.at(day);
 	return (
 		<Lane
-			name="Fitness and fatigue"
+			name={t("lanes.exercise.fitnessAndFatigue")}
 			h={140}
 			tall={190}
 			className="b-lane-break"
@@ -346,7 +368,7 @@ function FitnessLane({ fitness }: { fitness: Fitness }) {
 					bare: true,
 				};
 				const y = scale(fit.current, o.top, o.bottom);
-				axis(g, v, fit.current, y, String, { rules: true });
+				axis(g, v, fit.current, y, (n) => formatShort(n), { rules: true });
 				if (fitness.settledOn !== null) {
 					// The first weeks are still finding their level.
 					const x = v.x(fitness.settledOn);
@@ -354,7 +376,9 @@ function FitnessLane({ fitness }: { fitness: Fitness }) {
 						g.fillStyle = c.line;
 						for (let i = v.x(fitness.fitness.first); i < x; i += 6)
 							g.fillRect(i, o.top, 1, o.bottom - o.top);
-						write(g, "Still settling", x - 6, o.top + 8, { align: "right" });
+						write(g, t("lanes.exercise.settling"), x - 6, o.top + 8, {
+							align: "right",
+						});
 					}
 				}
 				const dots = { ...o, bead: false };
@@ -375,12 +399,12 @@ function FitnessLane({ fitness }: { fitness: Fitness }) {
 						ya = mid + s;
 						yi = mid - s;
 					}
-					write(g, "Fatigue", v.N + 12, ya, {
+					write(g, t("lanes.exercise.fatigue"), v.N + 12, ya, {
 						color: c.roof,
 						weight: 600,
 						size: 13,
 					});
-					write(g, "Fitness", v.N + 12, yi, {
+					write(g, t("lanes.exercise.fitness"), v.N + 12, yi, {
 						color: c.grass,
 						weight: 600,
 						size: 13,
@@ -390,12 +414,12 @@ function FitnessLane({ fitness }: { fitness: Fitness }) {
 			figure={
 				<dl className="b-pairs">
 					<div>
-						<dt>Fitness</dt>
+						<dt>{t("lanes.exercise.fitness")}</dt>
 						<dd>{f === undefined ? "–" : Math.round(f)}</dd>
 					</div>
 					<div>
-						<dt>Fatigue</dt>
-						<dd>{t === undefined ? "–" : Math.round(t)}</dd>
+						<dt>{t("lanes.exercise.fatigue")}</dt>
+						<dd>{tired === undefined ? "–" : Math.round(tired)}</dd>
 					</div>
 				</dl>
 			}
@@ -408,12 +432,14 @@ function FormLane({ fitness }: { fitness: Fitness }) {
 	const fit = useRef(new Fit());
 	const { day } = usePeek();
 	const f = fitness.fitness.at(day);
-	const t = fitness.fatigue.at(day);
+	const tired = fitness.fatigue.at(day);
 	const form =
-		f !== undefined && t !== undefined ? Math.round(f) - Math.round(t) : null;
+		f !== undefined && tired !== undefined
+			? Math.round(f) - Math.round(tired)
+			: null;
 	return (
 		<Lane
-			name="Form"
+			name={t("lanes.exercise.form")}
 			h={84}
 			tall={104}
 			draw={(g, v, high) => {
@@ -450,20 +476,26 @@ function FormLane({ fitness }: { fitness: Fitness }) {
 				g.globalAlpha = 1;
 				g.fillStyle = c.soft;
 				g.fillRect(0, zero, v.W, 1);
-				write(g, "Fitness higher", v.W - 6, zero - 12, { align: "right" });
-				write(g, "Fatigue higher", v.W - 6, zero + 12, { align: "right" });
+				write(g, t("lanes.exercise.fitnessHigher"), v.W - 6, zero - 12, {
+					align: "right",
+				});
+				write(g, t("lanes.exercise.fatigueHigher"), v.W - 6, zero + 12, {
+					align: "right",
+				});
 			}}
 			figure={
 				<Figure
-					value={f !== undefined && t !== undefined ? formatForm(f, t) : null}
+					value={
+						f !== undefined && tired !== undefined ? formatForm(f, tired) : null
+					}
 					note={
 						form === null
 							? "\u00a0"
 							: form > 0
-								? "Fitness above fatigue"
+								? t("lanes.exercise.fitnessAbove")
 								: form < 0
-									? "Fatigue above fitness"
-									: "Even"
+									? t("lanes.exercise.fatigueAbove")
+									: t("lanes.exercise.even")
 					}
 				/>
 			}
@@ -494,16 +526,21 @@ function List({ acts, only }: { acts: Act[]; only: ActivityKind | null }) {
 	}
 	const href = docsUrl("features/fitness");
 	return (
-		<section className="b-list-page" aria-label="Activities">
+		<section
+			className="b-list-page"
+			aria-label={t("lanes.exercise.activities")}
+		>
 			<div className="b-list-top">
 				<h2>
 					{len > 1
-						? `In ${stretch(from, day)}`
-						: `Up to ${weekday(day)} ${dateLong(day)}`}
+						? t("lanes.exercise.inStretch", { stretch: stretch(from, day) })
+						: t("lanes.exercise.upTo", {
+								weekday: weekday(day),
+								date: dateLong(day),
+							})}
 				</h2>
 				<p>
-					{all.length.toLocaleString("en-GB")}{" "}
-					{all.length === 1 ? "activity" : "activities"}
+					{t("lanes.exercise.count", { n: all.length })}
 					{href && (
 						<>
 							{" "}
@@ -513,16 +550,14 @@ function List({ acts, only }: { acts: Act[]; only: ActivityKind | null }) {
 								target="_blank"
 								rel="noreferrer"
 							>
-								How fitness is worked out
+								{t("lanes.exercise.howFitness")}
 							</a>
 						</>
 					)}
 				</p>
 			</div>
 			{shown.length === 0 && (
-				<p className="b-empty">
-					No sessions here. Drag the chart to look elsewhere.
-				</p>
+				<p className="b-empty">{t("lanes.exercise.noneHere")}</p>
 			)}
 			{groups.map((g) => (
 				<section key={g.month} className="b-month">
@@ -542,7 +577,9 @@ function List({ acts, only }: { acts: Act[]; only: ActivityKind | null }) {
 					className="b-more"
 					onClick={() => setMore(more + 50)}
 				>
-					Show {Math.min(50, all.length - shown.length)} earlier
+					{t("lanes.exercise.showEarlier", {
+						n: Math.min(50, all.length - shown.length),
+					})}
 				</button>
 			)}
 		</section>
@@ -558,8 +595,8 @@ function Row({ a, on }: { a: Act; on: boolean }) {
 		a.kind !== "strength_training" && speed
 			? formatSportSpeed(a.kind, speed)
 			: "",
-		a.hr ? `${Math.round(a.hr)} bpm` : "",
-		a.climb ? `${Math.round(a.climb)} m up` : "",
+		a.hr ? t("lanes.exercise.bpm", { n: Math.round(a.hr) }) : "",
+		a.climb ? t("lanes.exercise.climb", { n: Math.round(a.climb) }) : "",
 	];
 	return (
 		<li>
@@ -588,7 +625,10 @@ function Row({ a, on }: { a: Act; on: boolean }) {
 				<span className="b-act-name">
 					{a.name}
 					<small>
-						{SPORTS[a.kind].label}, {clock(a.start)}
+						{t("lanes.exercise.sportTime", {
+							sport: SPORTS[a.kind].label,
+							time: clock(a.start),
+						})}
 					</small>
 				</span>
 				{cells.map((cell, i) => (

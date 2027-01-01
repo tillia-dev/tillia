@@ -5,7 +5,8 @@
  */
 import { describe, expect, test } from "bun:test";
 import type { DataType } from "@/api/trends.query";
-import { dataAreas, rawMetric } from "./metrics";
+import { setLocale } from "@/i18n";
+import { dataAreas, metrics, rawMetric } from "./metrics";
 
 const type = (t: string, unit = "kcal"): DataType => ({
 	type: t,
@@ -39,4 +40,21 @@ describe("WHOOP's types on All data", () => {
 			rawMetric(total, [total, type("calories_resting")]).stack?.entities,
 		).toEqual(["calories_resting", "calories_active"]);
 	});
+});
+
+// The tables are built before the language is known, and a sync can store a
+// type the catalogue has never heard of.
+test("names follow the language; an unknown type keeps its own", async () => {
+	Object.assign(globalThis, { document: { documentElement: {} } });
+	await setLocale("fr");
+	try {
+		expect(metrics["body-composition"].label).toBe("Poids");
+		expect(rawMetric(type("steps", "steps"))).toMatchObject({
+			title: "Pas",
+			unit: "pas",
+		});
+		expect(rawMetric(type("new_type")).title).toBe("new_type");
+	} finally {
+		await setLocale("en");
+	}
 });

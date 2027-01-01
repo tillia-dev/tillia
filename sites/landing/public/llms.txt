@@ -2,7 +2,7 @@
 
 > Tillia is open-source, self-hosted health data software (AGPL-3.0). It brings sleep, training, body measurements, cycle tracking and lab results into one place the user runs themselves, and lets their AI assistant read it over MCP only when they allow it. It ships as one Docker image (amd64 and arm64) with one SQLite database, configured by environment variables.
 
-Integrations: Withings (official API), Garmin Connect (unofficial), WHOOP and NOOP (export upload). Lab reports and other documents are read by any OpenAI-compatible model the operator configures. Sign-in is local accounts with invites, or any OpenID Connect provider. Several people can share one instance; each sees only their own data.
+Integrations: Withings (official API), Garmin Connect (unofficial), WHOOP and NOOP (export upload). Lab reports and other documents are read by any OpenAI-compatible model the operator configures. Sign-in is local accounts with invites, or any OpenID Connect provider. Several people can share one instance; each sees only their own data. The app is in English and French, chosen per member.
 
 ## Set up
 
@@ -17,6 +17,7 @@ Integrations: Withings (official API), Garmin Connect (unofficial), WHOOP and NO
 - [Notifications](https://tillia.dev/docs/notifications.md): ntfy alerts when a sync keeps failing
 - [Operations](https://tillia.dev/docs/operations.md): data layout, backups, upgrades, reverse proxies
 - [MCP](https://tillia.dev/docs/features/mcp.md): connecting Claude and other MCP clients, with OAuth
+- [Language](https://tillia.dev/docs/features/language.md): English and French, and how to add a language
 - [API reference](https://tillia.dev/docs/api-reference/introduction.md): the HTTP API, its credentials and every endpoint
 - [Security](https://tillia.dev/docs/security.md): what is encrypted and hashed, reporting vulnerabilities
 

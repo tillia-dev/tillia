@@ -4,7 +4,7 @@ export default {
 	auth: {
 		signIn: "Se connecter",
 		tryAgain: "Réessayer",
-		notSignedIn: "Tu n'es pas connecté·e",
+		notSignedIn: "Connexion requise",
 		badToken: "Jeton invalide ou expiré",
 		sendToken: "Envoie un jeton d'accès (bearer)",
 		crossOrigin: "Requête venant d'un autre site refusée",
@@ -12,7 +12,8 @@ export default {
 		tooMany: "Trop de tentatives. Réessaie plus tard.",
 		emailAndPassword: "Indique ton e-mail et ton mot de passe",
 		wrongPassword: "E-mail ou mot de passe incorrect",
-		inviteGone: "Ce lien d'invitation a été utilisé, a expiré ou a été retiré.",
+		inviteGone:
+			"Ce lien d'invitation a déjà été utilisé, a expiré ou a été annulé.",
 		yourName: "Indique ton nom",
 		weakPassword: "Un mot de passe d'au moins {min, number} caractères",
 		taken: "{email} a déjà un compte",
@@ -20,14 +21,14 @@ export default {
 		expired: "Cette connexion a expiré. Recommence.",
 		refused: "{name} a refusé la connexion ({error}).",
 		unverified: "La réponse de {name} n'a pas pu être vérifiée. Recommence.",
-		unknownApp: "Cette application n'est pas enregistrée auprès de tillia.",
+		unknownApp: "Cette application n'est pas enregistrée auprès de Tillia.",
 		unknownAddress:
 			"Cette application veut te renvoyer vers une adresse qu'elle n'a pas enregistrée.",
 		cantAllow: "Cette demande ne peut pas être autorisée",
 	},
 	errors: {
 		notFound: "Introuvable",
-		tooLarge: "Le fichier dépasse 10 Mo",
+		tooLarge: "Le fichier dépasse 10 Mo",
 	},
 	members: {
 		email: "Indique une adresse e-mail",
@@ -59,7 +60,7 @@ export default {
 	documents: {
 		heic: "Les photos HEIC ne peuvent pas être lues : exporte la photo en JPEG",
 		type: "Seuls les fichiers PDF, JPEG, PNG ou WebP peuvent être ajoutés",
-		duplicate: "Ce document est déjà ajouté",
+		duplicate: "Ce document a déjà été ajouté",
 		unknownMarker: "Ce marqueur ne peut pas être associé",
 		busy: "La lecture est déjà en cours",
 	},
@@ -74,7 +75,7 @@ export default {
 	},
 	notifications: {
 		noServer: "Ce Tillia n'a pas de serveur de notifications",
-		badTopic: "Un sujet fait de 1 à 64 lettres, chiffres, - ou _",
+		badTopic: "Un sujet compte de 1 à 64 lettres, chiffres, - ou _",
 		noTopic: "Choisis d'abord un sujet",
 		testTitle: "Notification de test",
 		testMessage: "Tillia peut te joindre ici.",
@@ -102,11 +103,11 @@ export default {
 	},
 	flags: {
 		restingHr:
-			"fréquence cardiaque au repos {rise, number} bpm au-dessus de ton habitude",
+			"fréquence cardiaque au repos {rise, number} bpm au-dessus de ton habitude",
 		hrv: "VFC {drop, number} % sous ton habitude",
 		breathing:
-			"fréquence respiratoire {rise, number, ::.0} respirations/min au-dessus de ton habitude",
-		load: "charge d'entraînement de la semaine à {ratio, number, ::.0}× ta moyenne sur 4 semaines",
+			"fréquence respiratoire {rise, number,::.0} resp/min au-dessus de ton habitude",
+		load: "charge d'entraînement de la semaine à {ratio, number,::.0}× ta moyenne sur 4 semaines",
 		hrvNights:
 			"VFC sous ton habitude {below, number} nuits sur les {nights, number} dernières",
 	},

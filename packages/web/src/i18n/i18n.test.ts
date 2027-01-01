@@ -54,6 +54,10 @@ describe("French", () => {
 		expect(weekday()).toBe("Mon 7 Sep");
 		await setLocale("fr");
 		expect(weekday()).toBe("lun. 7 sept.");
+		const first = new Date(2026, 11, 1, 1, 5);
+		expect(formatDate(first, "dayMonthYear")).toBe("1er déc. 2026");
+		expect(formatDate(first, "full")).toBe("mardi 1er décembre 2026");
+		expect(formatDate(new Date(2026, 11, 21), "dayMonth")).toBe("21 déc.");
 		expect(plain(formatNumber(1234.5, 1))).toBe("1 234,5");
 		expect(plain(formatHours(7.03))).toBe("7 h 02");
 		expect(t("common.days", { n: 0 })).toBe("0 jour");

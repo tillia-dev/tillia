@@ -10,6 +10,8 @@ import {
 	ChartTooltip,
 	ChartTooltipContent,
 } from "@/components/ui/chart";
+import { calendar, t } from "@/i18n";
+import { formatDate, formatNumber } from "@/i18n/format";
 import { toneClass } from "@/lib/metrics";
 import { Big, Line1, recent, stat, TileChart, Title, tile } from "./tile";
 import type { HomeData } from "./use-home";
@@ -33,14 +35,16 @@ export function BodyTile({ d }: { d: HomeData }) {
 			<Card className={tile}>
 				<div className="flex flex-col gap-2 px-5 pt-4 pb-3">
 					<Title icon={PersonStanding} tone={toneClass.body}>
-						Body Composition
+						{t("home.body.title")}
 					</Title>
 					<Big value={w.display} unit="kg" />
 					{(muscle != null || fat != null) && (
 						<Line1>
 							{[
-								muscle != null && `Muscle ${muscle.toFixed(1)}%`,
-								fat != null && `Fat ${fat.toFixed(1)}%`,
+								muscle != null &&
+									t("home.body.muscle", { value: formatNumber(muscle, 1) }),
+								fat != null &&
+									t("home.body.fat", { value: formatNumber(fat, 1) }),
 							]
 								.filter(Boolean)
 								.join(" · ")}
@@ -48,7 +52,7 @@ export function BodyTile({ d }: { d: HomeData }) {
 					)}
 					<TileChart
 						points={points}
-						label="Weight"
+						label={t("home.body.weight")}
 						color="var(--primary)"
 						minSpan={3}
 					/>
@@ -61,8 +65,8 @@ export function BodyTile({ d }: { d: HomeData }) {
 export function TrainingTile({ d }: { d: HomeData }) {
 	const days = Array.from({ length: 7 }, (_, i) => subDays(d.today, 6 - i));
 	const data = days.map((day) => ({
-		label: format(day, "EEE d MMM"),
-		day: format(day, "EEEEE"),
+		label: formatDate(day, "weekdayDayMonth"),
+		day: format(day, "EEEEE", { locale: calendar() }),
 		minutes: Math.round(
 			d.activities
 				.filter(
@@ -77,20 +81,17 @@ export function TrainingTile({ d }: { d: HomeData }) {
 		(a) => differenceInCalendarDays(d.today, parseISO(a.startTimeLocal)) < 7,
 	).length;
 	const config = {
-		minutes: { label: "Minutes", color: "var(--chart-3)" },
+		minutes: { label: t("home.training.minutes"), color: "var(--chart-3)" },
 	} satisfies ChartConfig;
 	return (
 		<Link to="/exercise" className="block">
 			<Card className={tile}>
 				<div className="flex flex-col gap-2 px-5 pt-4 pb-3">
 					<Title icon={Dumbbell} tone={toneClass.body}>
-						Training
+						{t("home.training.title")}
 					</Title>
-					<Big value={String(total)} unit="min" />
-					<Line1>
-						{sessions} {sessions === 1 ? "session" : "sessions"} in the last 7
-						days
-					</Line1>
+					<Big value={formatNumber(total)} unit={t("home.scores.minutes")} />
+					<Line1>{t("home.training.sessions", { n: sessions })}</Line1>
 					<ChartContainer
 						config={config}
 						className="h-[100px] w-full sm:h-[120px]"

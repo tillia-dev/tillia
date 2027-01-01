@@ -3,6 +3,7 @@ import { parseISO } from "date-fns";
 import { ChevronRight } from "lucide-react";
 import { KIND_ICONS } from "@/components/document-upload";
 import { Card } from "@/components/ui/card";
+import { t } from "@/i18n";
 import { dateLabel } from "@/lib/documents";
 import { dayLabel } from "@/lib/home";
 import { homeEvents } from "./events";
@@ -18,18 +19,18 @@ export function DocumentsCard({ d }: { d: HomeData }) {
 	return (
 		<Card className="gap-0 rounded-3xl p-2">
 			<div className="flex items-center justify-between gap-3 px-3 py-3">
-				<h3 className="font-medium">Documents</h3>
+				<h3 className="font-medium">{t("home.documents.title")}</h3>
 				<Link
 					to="/records"
 					className="flex items-center gap-1 text-sm text-muted-foreground"
 				>
-					All documents
+					{t("home.documents.all")}
 					<ChevronRight className="size-4 text-foreground" />
 				</Link>
 			</div>
 			{docs.length === 0 && (
 				<p className="px-3 py-3 text-sm text-muted-foreground">
-					Nothing filed yet. Add a lab report or a prescription.
+					{t("home.documents.empty")}
 				</p>
 			)}
 			{docs.map((doc) => {
@@ -49,11 +50,13 @@ export function DocumentsCard({ d }: { d: HomeData }) {
 							<span className="truncate font-medium">{doc.title}</span>
 							<span className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
 								<span className="truncate">
-									{doc.documentDate ? dateLabel(doc.documentDate) : "No date"}
+									{doc.documentDate
+										? dateLabel(doc.documentDate)
+										: t("records.noDate")}
 								</span>
 								{doc.status === "needs-review" && doc.pendingCount > 0 && (
 									<span className="shrink-0 rounded-full bg-warn-tint px-2 py-0.5 text-xs font-medium text-warn-ink">
-										{doc.pendingCount} to review
+										{t("home.documents.toReview", { n: doc.pendingCount })}
 									</span>
 								)}
 							</span>
@@ -77,7 +80,7 @@ export function TimelineCard({ d }: { d: HomeData }) {
 	const days = [...new Set(events.map((e) => e.day))];
 	return (
 		<Card className="gap-0 rounded-3xl p-2">
-			<h3 className="px-3 py-3 font-medium">Timeline</h3>
+			<h3 className="px-3 py-3 font-medium">{t("home.timeline.title")}</h3>
 			{days.map((day) => (
 				<div key={day} className="flex flex-col">
 					<span className="px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground">

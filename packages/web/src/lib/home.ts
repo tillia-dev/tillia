@@ -2,7 +2,9 @@
  * What Home derives from the readings it already has: each metric's latest
  * value against the person's own last 30 days, and a few phrases for them.
  */
-import { differenceInCalendarDays, format } from "date-fns";
+import { differenceInCalendarDays } from "date-fns";
+import { t } from "@/i18n";
+import { formatDate } from "@/i18n/format";
 import {
 	type Metric,
 	type MetricKey,
@@ -69,14 +71,12 @@ export function statsOf(byEntity: Map<string, Reading[]>, today: Date): Stat[] {
 export function vsUsual(s: Stat) {
 	if (s.delta === null) return null;
 	const text = s.metric.format(Math.abs(s.delta));
-	if (Number(text.replace(/[^\d.]/g, "")) === 0) return "In line with usual";
-	return `${s.delta < 0 ? "−" : "+"}${text}${s.metric.unit ? ` ${s.metric.unit}` : ""} vs usual`;
+	if (text === s.metric.format(0)) return t("home.usual.inLine");
+	const change = `${s.delta < 0 ? "−" : "+"}${text}`;
+	return s.metric.unit
+		? t("home.usual.changeUnit", { change, unit: s.metric.unit })
+		: t("home.usual.change", { change });
 }
-
-export const hm = (hours: number) => {
-	const minutes = Math.round(hours * 60);
-	return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`;
-};
 
 /** Where today's HRV sits against the balanced range Garmin computed. */
 export function hrvBand(byEntity: Map<string, Reading[]>) {
@@ -97,22 +97,27 @@ export function hrvBand(byEntity: Map<string, Reading[]>) {
 	} as const;
 }
 
-/** "Today", "Yesterday", else "20 Nov": day-month, as the charts and Documents write it. */
+/**
+ * "Today", "Yesterday", else "20 Nov": day-month, as the charts and Documents
+ * write it. `inline`: as it reads inside a sentence, after "since".
+ */
 export function dayLabel(date: Date, inline = false) {
 	const now = new Date();
 	const diff = differenceInCalendarDays(now, date);
-	const word = (w: string) => (inline ? w.toLowerCase() : w);
-	if (diff === 0) return word("Today");
-	if (diff === 1) return word("Yesterday");
-	return format(
+	if (diff === 0) return inline ? t("home.day.today") : t("common.today");
+	if (diff === 1)
+		return inline ? t("home.day.yesterday") : t("common.yesterday");
+	const day = formatDate(
 		date,
-		date.getFullYear() === now.getFullYear() ? "d MMM" : "d MMM yyyy",
+		date.getFullYear() === now.getFullYear() ? "dayMonth" : "dayMonthYear",
 	);
+	return inline ? t("home.day.date", { date: day }) : day;
 }
 
 /** What an early-warning flag says: informational, never a diagnosis. */
 export function flagWords(kind: "illness" | "strain") {
-	return kind === "illness"
-		? { label: "Possibly run down", advice: "Worth taking it easy." }
-		: { label: "Training load is high", advice: "Worth an easier day or two." };
+	return {
+		label: t(`home.flags.${kind}.label`),
+		advice: t(`home.flags.${kind}.advice`),
+	};
 }

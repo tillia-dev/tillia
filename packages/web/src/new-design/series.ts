@@ -17,6 +17,7 @@ import {
 	trendsOptions,
 	typesOptions,
 } from "@/api/trends.query";
+import { t } from "@/i18n";
 import { thread } from "./engine";
 import {
 	dayOf,
@@ -269,7 +270,10 @@ function actOf(a: Activity): Act {
 				? (m.activityTrainingLoad ?? null)
 				: null,
 		hr: m && "averageHr" in m ? (m.averageHr ?? null) : null,
-		name: a.name ?? "Activity",
+		// Kept for good, so read when it's shown: the language may change.
+		get name() {
+			return a.name ?? t("design.activity");
+		},
 		raw: a,
 	};
 	acts.set(a, out);

@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { FlagChip } from "@/components/lab-range";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { t, tag } from "@/i18n";
+import { formatNumber } from "@/i18n/format";
 import { outside } from "@/lib/blood-highlights";
 import { hrvBand, vsUsual } from "@/lib/home";
 import { formatValue } from "@/lib/labs";
@@ -49,22 +51,13 @@ export function HrvTile({ d }: { d: HomeData }) {
 			<Card className={tile}>
 				<div className="flex flex-col gap-2 px-5 pt-4 pb-3">
 					<Title icon={metrics.hrv.icon} tone={toneClass.heart}>
-						Heart Rate Variability
+						{t("home.hrv.title")}
 					</Title>
 					<Big value={s.display} unit="ms" />
-					{band && (
-						<Line1>
-							{band.state === "within"
-								? "In"
-								: band.state === "below"
-									? "Below"
-									: "Above"}{" "}
-							your balanced range
-						</Line1>
-					)}
+					{band && <Line1>{t(`home.hrv.${band.state}`)}</Line1>}
 					<TileChart
 						points={points}
-						label="Nightly average"
+						label={t("home.hrv.nightly")}
 						color="var(--primary)"
 						band
 						minSpan={24}
@@ -95,13 +88,13 @@ export function RestingHeartRateTile({ d }: { d: HomeData }) {
 						icon={metrics["resting-heart-rate"].icon}
 						tone={toneClass.heart}
 					>
-						Resting Heart Rate
+						{t("home.restingHeartRate.title")}
 					</Title>
 					<Big value={rhr.display} unit="bpm" />
 					{vsUsual(rhr) && <Line1>{vsUsual(rhr)}</Line1>}
 					<TileChart
 						points={points}
-						label="Resting heart rate"
+						label={t("home.restingHeartRate.line")}
 						color="var(--primary)"
 						minSpan={12}
 					/>
@@ -112,9 +105,7 @@ export function RestingHeartRateTile({ d }: { d: HomeData }) {
 }
 
 const list = (xs: string[]) =>
-	xs.length < 3
-		? xs.join(" and ")
-		: `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
+	new Intl.ListFormat(tag(), { type: "conjunction" }).format(xs);
 
 export function AgeAndPressure({
 	d,
@@ -145,23 +136,23 @@ export function AgeAndPressure({
 				>
 					<Hourglass aria-hidden className="size-5 shrink-0 text-primary" />
 					<span className="flex min-w-0 flex-1 flex-col">
-						<span className="truncate font-medium">
-							Biological age estimate
-						</span>
+						<span className="truncate font-medium">{t("home.age.title")}</span>
 						<span className="truncate text-xs text-muted-foreground">
 							{result.ok
 								? Math.abs(result.delta) < 1
-									? "In line with your age"
-									: `${Math.round(Math.abs(result.delta))} years ${result.delta < 0 ? "below" : "above"} your age`
+									? t("home.age.inLine")
+									: t(result.delta < 0 ? "home.age.below" : "home.age.above", {
+											n: Math.round(Math.abs(result.delta)),
+										})
 								: d.markers.length === 0
-									? "Needs a blood test"
-									: `Needs ${list(result.needs)}`}
+									? t("home.age.needsTest")
+									: t("home.age.needs", { list: list(result.needs) })}
 						</span>
 					</span>
 					<span className="shrink-0 text-xl font-semibold tabular-nums">
-						{result.ok ? result.age.toFixed(1) : "–"}{" "}
+						{result.ok ? formatNumber(result.age, 1) : "–"}{" "}
 						<span className="text-sm font-normal text-muted-foreground">
-							years
+							{t("home.age.years")}
 						</span>
 					</span>
 					<ChevronRight
@@ -176,11 +167,13 @@ export function AgeAndPressure({
 						className={listRow}
 					>
 						<span className="min-w-0 flex-1 truncate font-medium">
-							Blood pressure
+							{t("home.bloodPressure")}
 						</span>
 						<span className="shrink-0 tabular-nums">
 							{bp.display}{" "}
-							<span className="text-sm text-muted-foreground">mmHg</span>
+							<span className="text-sm text-muted-foreground">
+								{bp.metric.unit}
+							</span>
 						</span>
 						<ChevronRight
 							aria-hidden

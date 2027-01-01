@@ -65,8 +65,10 @@ let active: {
  * A message: `t("home.title")`, `t("common.days", { n })`, and `t.rich` for
  * one with markup in it.
  */
-export const t: Translator = new Proxy(make(LANGUAGES.en.tag, en), {
-	apply: (_, self, args) => Reflect.apply(active.translate, self, args),
+export const t: Translator = new Proxy(active.translate, {
+	// Loosely typed: its real signature is a union too large for Reflect's.
+	apply: (_, self, args) =>
+		Reflect.apply(active.translate as unknown as () => string, self, args),
 	get: (_, key) => Reflect.get(active.translate, key),
 });
 

@@ -8,6 +8,8 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { t } from "@/i18n";
+import { formatNumber } from "@/i18n/format";
 import { useSettled, useThread } from "./engine";
 import { type Night, nightOf, nightOptions } from "./hours";
 import { SleepLane, TrainLane } from "./lanes";
@@ -17,14 +19,9 @@ import { SignalLane } from "./signals";
 import { Roll, Strip } from "./strip";
 import { clock, dayMonth, hm, stretch, tag, weekday } from "./time";
 
-const STAGES = [
-	{ key: "awake", label: "Awake" },
-	{ key: "rem", label: "REM" },
-	{ key: "light", label: "Light" },
-	{ key: "deep", label: "Deep" },
-] as const;
-type Stage = (typeof STAGES)[number]["key"];
-const LANE = Object.fromEntries(STAGES.map((s, i) => [s.key, i])) as Record<
+const STAGES = ["awake", "rem", "light", "deep"] as const;
+type Stage = (typeof STAGES)[number];
+const LANE = Object.fromEntries(STAGES.map((s, i) => [s, i])) as Record<
 	Stage,
 	number
 >;
@@ -40,25 +37,30 @@ export function SleepPage() {
 				<Said />
 			</Entry>
 			<NightNow />
-			<Strip label="Sleep over time" className="b-fill">
+			<Strip label={t("design.night.strip")} className="b-fill">
 				<SleepLane h={110} tall={168} hero />
-				<SignalLane type="sleep_score" name="Sleep score" h={58} tall={72} />
+				<SignalLane
+					type="sleep_score"
+					name={t("design.names.sleep_score")}
+					h={58}
+					tall={72}
+				/>
 				<SignalLane
 					type="hrv_last_night_avg"
-					name="Heart rate variability"
+					name={t("design.names.hrv_last_night_avg")}
 					h={58}
 					tall={72}
 				/>
 				<TrainLane h={58} tall={76} acts={acts} fitness={fitness} />
 				<SignalLane
 					type="sleep_respiration_avg"
-					name="Breathing"
+					name={t("design.night.breathing")}
 					h={54}
 					tall={64}
 				/>
 				<SignalLane
 					type="sleep_spo2_avg"
-					name="Blood oxygen"
+					name={t("design.names.sleep_spo2_avg")}
 					h={54}
 					tall={64}
 				/>
@@ -69,13 +71,12 @@ export function SleepPage() {
 
 function Over() {
 	const { day, from, len } = useThread();
-	return len > 1 ? (
-		<>Sleep, {stretch(from, day)}</>
-	) : (
-		<>
-			Night to {weekday(day)} {dayMonth(day)}
-		</>
-	);
+	return len > 1
+		? t("design.night.overStretch", { stretch: stretch(from, day) })
+		: t("design.night.overNight", {
+				weekday: weekday(day),
+				date: dayMonth(day),
+			});
 }
 
 function useSlept() {
@@ -90,12 +91,14 @@ function useSlept() {
 
 function Title() {
 	const { hours, len } = useSlept();
-	if (hours === undefined) return <>No night recorded</>;
-	return (
-		<>
-			<Roll value={hm(hours)} /> {len > 1 ? "a night" : "asleep"}
-		</>
-	);
+	if (hours === undefined) return <>{t("design.night.none")}</>;
+	const parts = {
+		hours: hm(hours),
+		time: () => <Roll value={hm(hours)} />,
+	};
+	return len > 1
+		? t.rich("design.night.perNight", parts)
+		: t.rich("design.night.asleep", parts);
 }
 
 function Said() {
@@ -109,25 +112,31 @@ function Said() {
 		if (!now) return null;
 		return (
 			<p>
-				The shortest was {hm(now.min)}, the longest {hm(now.max)}.{" "}
-				{now.n < len && `${len - now.n} nights weren't recorded.`}
+				{t("design.night.extremes", { low: hm(now.min), high: hm(now.max) })}{" "}
+				{now.n < len && t("design.night.notRecorded", { n: len - now.n })}
 			</p>
 		);
 	}
 	const value = s.at(day);
 	const u = s.usual(day);
-	if (value === undefined) return <p>Drag the chart below to another night.</p>;
+	if (value === undefined) return <p>{t("design.night.elsewhere")}</p>;
 	const mark = score?.at(day);
+	const usual = u && { low: hm(u.lo), high: hm(u.hi) };
 	return (
 		<p>
-			{night ? `${clock(night.start)} to ${clock(night.end)}. ` : "\u00a0"}
-			{mark !== undefined && `Score ${Math.round(mark)}. `}
-			{u &&
+			{night
+				? t("design.night.clock", {
+						start: clock(night.start),
+						end: clock(night.end),
+					})
+				: "\u00a0"}{" "}
+			{mark !== undefined && t("design.night.score", { n: Math.round(mark) })}{" "}
+			{usual &&
 				(value > u.hi
-					? `Longer than your usual ${hm(u.lo)} to ${hm(u.hi)}.`
+					? t("design.night.longer", usual)
 					: value < u.lo
-						? `Shorter than your usual ${hm(u.lo)} to ${hm(u.hi)}.`
-						: `Within your usual ${hm(u.lo)} to ${hm(u.hi)}.`)}
+						? t("design.night.shorter", usual)
+						: t("design.night.within", usual))}
 		</p>
 	);
 }
@@ -160,17 +169,19 @@ function NightNow() {
 	return (
 		<section
 			className="b-night"
-			aria-label="The night"
+			aria-label={t("design.night.label")}
 			data-stale={stale || undefined}
 		>
 			<div ref={ref} className="b-night-plot">
 				{width > 0 && night && <Hypnogram night={night} width={width} />}
-				{data === null && <p className="b-empty">No stages for this night.</p>}
+				{data === null && (
+					<p className="b-empty">{t("design.night.noStages")}</p>
+				)}
 			</div>
 			<div className="b-night-side">
 				{night && len > 1 && (
 					<p className="b-night-which">
-						Only the last night, to {tag(night.day)}
+						{t("design.night.onlyLast", { date: tag(night.day) })}
 					</p>
 				)}
 				{night && <Shares night={night} />}
@@ -242,7 +253,13 @@ function Hypnogram({ night, width }: { night: Night; width: number }) {
 			width={width}
 			height={H}
 			role="img"
-			aria-label={`Stages from ${clock(night.start)} to ${clock(night.end)}${bpm.length ? `, heart rate ${lo} to ${hi}` : ""}`}
+			aria-label={t("design.night.chart", {
+				start: clock(night.start),
+				end: clock(night.end),
+				heart: bpm.length ? "yes" : "no",
+				low: lo,
+				high: hi,
+			})}
 			onPointerMove={move}
 			onPointerLeave={() => setAt(null)}
 			className="b-hyp"
@@ -257,12 +274,12 @@ function Hypnogram({ night, width }: { night: Night; width: number }) {
 			))}
 			{STAGES.map((s, i) => (
 				<text
-					key={s.key}
+					key={s}
 					x={phone ? 0 : 0}
 					y={i * row + row / 2 + 4}
 					className="b-hyp-name"
 				>
-					{s.label}
+					{t(`design.night.stages.${s}`)}
 				</text>
 			))}
 			{night.stages.map((s, i) => {
@@ -295,7 +312,7 @@ function Hypnogram({ night, width }: { night: Night; width: number }) {
 			{line.length > 1 && (
 				<>
 					<text x={0} y={top + 12} className="b-hyp-name">
-						Heart
+						{t("design.night.heart")}
 					</text>
 					<text x={0} y={top + 29}>
 						{lo}–{hi}
@@ -318,7 +335,7 @@ function Hypnogram({ night, width }: { night: Night; width: number }) {
 								textAnchor="middle"
 								className="b-halo"
 							>
-								Lowest {Math.round(lowest.bpm)}
+								{t("design.night.lowest", { n: Math.round(lowest.bpm) })}
 							</text>
 						</g>
 					)}
@@ -336,9 +353,12 @@ function Hypnogram({ night, width }: { night: Night; width: number }) {
 						textAnchor={x(at) > width - 170 ? "end" : "start"}
 						className="b-halo b-strong"
 					>
-						{clock(at)}
-						{stage && `, ${STAGES[LANE[stage.stage]]?.label.toLowerCase()}`}
-						{beat && `, ${Math.round(beat.bpm)} bpm`}
+						{t("design.night.moment", {
+							time: clock(at),
+							stage: stage?.stage ?? "none",
+							heart: beat ? "yes" : "no",
+							bpm: Math.round(beat?.bpm ?? 0),
+						})}
 					</text>
 				</g>
 			)}
@@ -353,7 +373,7 @@ function Shares({ night }: { night: Night }) {
 			: night.stages
 					.filter((s) => s.stage === stage)
 					.reduce((n, s) => n + (s.end - s.start) * 24, 0);
-	const list = STAGES.map((s) => ({ ...s, hours: seconds(s.key) }));
+	const list = STAGES.map((key) => ({ key, hours: seconds(key) }));
 	const most = Math.max(...list.map((s) => s.hours), 1);
 	const asleep = list
 		.filter((s) => s.key !== "awake")
@@ -362,13 +382,15 @@ function Shares({ night }: { night: Night }) {
 		<dl className="b-shares">
 			{list.map((s) => (
 				<div key={s.key}>
-					<dt>{s.label}</dt>
+					<dt>{t(`design.night.stages.${s.key}`)}</dt>
 					<dd>
 						{hm(s.hours)}
 						<small>
 							{s.key === "awake"
 								? ""
-								: `${Math.round((s.hours / asleep) * 100)}%`}
+								: t("home.percent", {
+										value: formatNumber((s.hours / asleep) * 100),
+									})}
 						</small>
 					</dd>
 					<i aria-hidden>

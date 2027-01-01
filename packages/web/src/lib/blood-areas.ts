@@ -3,13 +3,16 @@
 // on the card can be checked against the lab report by eye.
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import type { Marker } from "@/api/labs.query";
+import { t } from "@/i18n";
 import { STALE_DAYS } from "@/lib/phenoage";
 
 /** Each marker sits in exactly one area, so none is counted twice. */
 export const BLOOD_AREAS = [
 	{
 		key: "heart",
-		title: "Heart",
+		get title() {
+			return t("home.bloodAreas.heart");
+		},
 		markers: [
 			"ldl-cholesterol",
 			"hdl-cholesterol",
@@ -21,12 +24,16 @@ export const BLOOD_AREAS = [
 	},
 	{
 		key: "metabolism",
-		title: "Metabolism",
+		get title() {
+			return t("home.bloodAreas.metabolism");
+		},
 		markers: ["glucose", "hba1c", "insulin", "uric-acid"],
 	},
 	{
 		key: "liver",
-		title: "Liver",
+		get title() {
+			return t("home.bloodAreas.liver");
+		},
 		markers: [
 			"alt",
 			"ast",
@@ -46,7 +53,9 @@ export const BLOOD_AREAS = [
 	},
 	{
 		key: "kidney",
-		title: "Kidney",
+		get title() {
+			return t("home.bloodAreas.kidney");
+		},
 		markers: [
 			"creatinine",
 			"egfr",
@@ -59,7 +68,9 @@ export const BLOOD_AREAS = [
 	},
 	{
 		key: "hormones",
-		title: "Thyroid & hormones",
+		get title() {
+			return t("home.bloodAreas.hormones");
+		},
 		markers: [
 			"tsh",
 			"free-t3",
@@ -72,7 +83,9 @@ export const BLOOD_AREAS = [
 	},
 	{
 		key: "blood",
-		title: "Blood & immunity",
+		get title() {
+			return t("home.bloodAreas.blood");
+		},
 		markers: [
 			"hemoglobin",
 			"hematocrit",
@@ -91,10 +104,18 @@ export const BLOOD_AREAS = [
 			"basophils",
 		],
 	},
-	{ key: "inflammation", title: "Inflammation", markers: ["crp", "esr"] },
+	{
+		key: "inflammation",
+		get title() {
+			return t("home.bloodAreas.inflammation");
+		},
+		markers: ["crp", "esr"],
+	},
 	{
 		key: "nutrients",
-		title: "Nutrients",
+		get title() {
+			return t("home.bloodAreas.nutrients");
+		},
 		markers: [
 			"vitamin-d",
 			"vitamin-b12",

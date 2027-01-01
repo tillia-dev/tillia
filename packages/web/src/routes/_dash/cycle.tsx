@@ -26,13 +26,15 @@ import {
 	ChartTooltipContent,
 } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
+import { t, tag } from "@/i18n";
+import { formatDate, formatNumber } from "@/i18n/format";
 
 export const Route = createFileRoute("/_dash/cycle")({
 	component: RouteComponent,
 });
 
 const today = () => format(new Date(), "yyyy-MM-dd");
-const show = (date: string) => format(parseISO(date), "EEE d MMM");
+const show = (date: string) => formatDate(parseISO(date), "weekdayDayMonth");
 const isPeriod = (d: CycleDay) =>
 	d.flow === "light" || d.flow === "medium" || d.flow === "heavy";
 
@@ -45,7 +47,7 @@ function RouteComponent() {
 				<Skeleton className="h-48 w-full rounded-3xl" />
 			) : isError ? (
 				<p className="text-sm text-muted-foreground">
-					Couldn't load your cycle; try again.
+					{t("metrics.cycle.failed")}
 				</p>
 			) : (
 				<>
@@ -55,7 +57,7 @@ function RouteComponent() {
 				</>
 			)}
 			<p className="text-xs text-muted-foreground">
-				Estimates from your own logs, not a contraceptive method.
+				{t("metrics.cycle.estimates")}
 			</p>
 		</div>
 	);
@@ -77,41 +79,51 @@ function Summary({ data }: { data: CycleData }) {
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle>{current ? `Day ${current.day}` : "No cycle yet"}</CardTitle>
+				<CardTitle>
+					{current
+						? t("metrics.cycle.day", { n: current.day })
+						: t("metrics.cycle.none")}
+				</CardTitle>
 				{!current && (
-					<CardDescription>
-						Log the first day of a period to start.
-					</CardDescription>
+					<CardDescription>{t("metrics.cycle.noneHint")}</CardDescription>
 				)}
 			</CardHeader>
 			{current && (
 				<CardContent className="space-y-2">
-					<Row label="Cycle started">{show(current.start)}</Row>
-					<Row label="Next period">
+					<Row label={t("metrics.cycle.started")}>{show(current.start)}</Row>
+					<Row label={t("metrics.cycle.nextPeriod")}>
 						{show(current.nextPeriod)}{" "}
 						<span className="text-muted-foreground">
 							({inDays(current.nextPeriod)})
 						</span>
 					</Row>
 					<Row
-						label={current.ovulation ? "Ovulation" : "Ovulation (predicted)"}
+						label={
+							current.ovulation
+								? t("metrics.cycle.ovulation")
+								: t("metrics.cycle.ovulationPredicted")
+						}
 					>
 						{show(current.ovulation ?? current.predictedOvulation)}
 						{current.ovulationWindow && (
 							<span className="text-muted-foreground">
 								{" "}
-								(± {margin(current.ovulationWindow)} days)
+								{t("metrics.cycle.margin", {
+									n: margin(current.ovulationWindow),
+								})}
 							</span>
 						)}
 					</Row>
 					{current.ovulationSource && (
-						<Row label="Rests on">{restsOn(current)}</Row>
+						<Row label={t("metrics.cycle.restsOn")}>{restsOn(current)}</Row>
 					)}
-					<Row label="Fertile window">
+					<Row label={t("metrics.cycle.fertileWindow")}>
 						{show(current.fertileWindow.start)} –{" "}
 						{show(current.fertileWindow.end)}
 					</Row>
-					<Row label="Average cycle">{data.averageLength} days</Row>
+					<Row label={t("metrics.cycle.averageCycle")}>
+						{t("common.days", { n: data.averageLength })}
+					</Row>
 				</CardContent>
 			)}
 		</Card>
@@ -121,35 +133,48 @@ function Summary({ data }: { data: CycleData }) {
 const margin = (w: { start: string; end: string }) =>
 	differenceInCalendarDays(parseISO(w.end), parseISO(w.start)) / 2;
 
-const signalNames: Record<string, string> = {
-	lh: "your LH test",
-	temperature: "your temperature",
-	heart_rate: "your resting heart rate",
-	mucus: "your cervical mucus",
-	hrv: "HRV",
-};
+function signalName(signal: string) {
+	switch (signal) {
+		case "lh":
+			return t("metrics.cycle.signals.lh");
+		case "temperature":
+			return t("metrics.cycle.signals.temperature");
+		case "heart_rate":
+			return t("metrics.cycle.signals.heartRate");
+		case "mucus":
+			return t("metrics.cycle.signals.mucus");
+		case "hrv":
+			return t("metrics.cycle.signals.hrv");
+		default:
+			return signal;
+	}
+}
 
 /** In plain words, what the confirmed ovulation is read from. */
 function restsOn(current: NonNullable<CycleData["current"]>) {
-	const sources = {
-		lh: "your LH test",
-		temperature: "your temperature shift",
-		heart_rate: "your resting heart rate",
-	};
-	const own = current.ovulationSource ? sources[current.ovulationSource] : "";
-	const others = current.agreeing.map((a) => signalNames[a] ?? a);
+	const own = current.ovulationSource ?? "";
+	const others = new Intl.ListFormat(tag(), { type: "conjunction" }).format(
+		current.agreeing.map(signalName),
+	);
 	const unbacked =
 		current.ovulationSource === "heart_rate" &&
 		!current.agreeing.includes("hrv");
-	return `From ${own}${others.length ? `, confirmed by ${others.join(" and ")}` : " alone"}${unbacked ? "; HRV doesn't back it up, so less sure" : ""}.`;
+	if (others)
+		return unbacked
+			? t("metrics.cycle.confirmedUnsure", { own, others })
+			: t("metrics.cycle.confirmed", { own, others });
+	return unbacked
+		? t("metrics.cycle.fromUnsure", { own })
+		: t("metrics.cycle.from", { own });
 }
 
 function inDays(date: string) {
 	const n = differenceInCalendarDays(parseISO(date), new Date());
-	if (n === 0) return "today";
-	if (n === 1) return "tomorrow";
-	if (n > 0) return `in ${n} days`;
-	return n === -1 ? "1 day late" : `${-n} days late`;
+	if (n === 0) return t("metrics.cycle.today");
+	if (n === 1) return t("metrics.cycle.tomorrow");
+	return n > 0
+		? t("metrics.cycle.inDays", { n })
+		: t("metrics.cycle.late", { n: -n });
 }
 
 const time = (date: string) => parseISO(date).getTime();
@@ -175,18 +200,23 @@ function TemperatureChart({ data }: { data: CycleData }) {
 	const high = Math.max(...temps, cycle?.coverlineC ?? -Infinity);
 
 	const config = {
-		temperatureC: { label: "Temperature", color: "var(--primary)" },
+		temperatureC: {
+			label: t("metrics.cycle.temperature"),
+			color: "var(--primary)",
+		},
 	} satisfies ChartConfig;
 
 	return (
 		<section className="flex flex-col gap-4">
 			<span className="title-section">
-				Temperature
-				<span className="text-muted-foreground"> (°C)</span>
+				{t("metrics.cycle.temperature")}
+				<span className="text-muted-foreground">{" (°C)"}</span>
 			</span>
 			{points.length === 0 ? (
 				<p className="text-sm text-muted-foreground">
-					No temperatures logged {current ? "this cycle" : "lately"}.
+					{current
+						? t("metrics.cycle.noneThisCycle")
+						: t("metrics.cycle.noneLately")}
 				</p>
 			) : (
 				<ChartContainer config={config} className="h-[240px] w-full">
@@ -200,7 +230,7 @@ function TemperatureChart({ data }: { data: CycleData }) {
 								Math.floor((low - 0.1) * 10) / 10,
 								Math.ceil((high + 0.1) * 10) / 10,
 							]}
-							tickFormatter={(v: number) => v.toFixed(1)}
+							tickFormatter={(v: number) => formatNumber(v, 1)}
 						/>
 						<XAxis
 							dataKey="t"
@@ -210,14 +240,14 @@ function TemperatureChart({ data }: { data: CycleData }) {
 							tickLine={false}
 							axisLine={false}
 							tickMargin={8}
-							tickFormatter={(t: number) => format(t, "d MMM")}
+							tickFormatter={(t: number) => formatDate(t, "dayMonth")}
 						/>
 						<ChartTooltip
 							cursor={false}
 							content={
 								<ChartTooltipContent
 									labelFormatter={(_, p) =>
-										format(p[0]?.payload.t ?? 0, "EEE d MMM")
+										formatDate(p[0]?.payload.t ?? 0, "weekdayDayMonth")
 									}
 								/>
 							}
@@ -270,11 +300,14 @@ function TemperatureChart({ data }: { data: CycleData }) {
 				</ChartContainer>
 			)}
 			<ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs">
-				<Key color="var(--primary)" label="Temperature" />
-				<Key color="var(--heart)" label="Period" />
-				<Key color="var(--info)" label="Fertile window" />
-				<Key color="var(--foreground)" label="Ovulation" />
-				<Key color="var(--muted-foreground)" label="Coverline" />
+				<Key color="var(--primary)" label={t("metrics.cycle.temperature")} />
+				<Key color="var(--heart)" label={t("metrics.cycle.period")} />
+				<Key color="var(--info)" label={t("metrics.cycle.fertileWindow")} />
+				<Key color="var(--foreground)" label={t("metrics.cycle.ovulation")} />
+				<Key
+					color="var(--muted-foreground)"
+					label={t("metrics.cycle.coverline")}
+				/>
 			</ul>
 		</section>
 	);
@@ -284,14 +317,14 @@ function PastCycles({ cycles }: { cycles: CycleData["cycles"] }) {
 	if (cycles.length === 0) return null;
 	return (
 		<section className="flex flex-col gap-2">
-			<span className="title-section">Cycles</span>
+			<span className="title-section">{t("metrics.cycle.cycles")}</span>
 			<table className="w-full text-sm">
 				<thead className="text-left text-muted-foreground">
 					<tr>
-						<th className="py-1 font-normal">Start</th>
-						<th className="py-1 font-normal">Length</th>
-						<th className="py-1 font-normal">Period</th>
-						<th className="py-1 font-normal">Ovulation</th>
+						<th className="py-1 font-normal">{t("metrics.cycle.start")}</th>
+						<th className="py-1 font-normal">{t("metrics.cycle.length")}</th>
+						<th className="py-1 font-normal">{t("metrics.cycle.period")}</th>
+						<th className="py-1 font-normal">{t("metrics.cycle.ovulation")}</th>
 					</tr>
 				</thead>
 				<tbody className="tabular-nums">
@@ -302,12 +335,22 @@ function PastCycles({ cycles }: { cycles: CycleData["cycles"] }) {
 							<tr key={c.start} className="border-t">
 								<td className="py-1">{show(c.start)}</td>
 								<td className="py-1">
-									{c.length ? `${c.length} days` : "current"}
+									{c.length
+										? t("common.days", { n: c.length })
+										: t("metrics.cycle.current")}
 								</td>
-								<td className="py-1">{c.periodDays} days</td>
+								<td className="py-1">
+									{t("common.days", { n: c.periodDays })}
+								</td>
 								<td className="py-1">
 									{c.ovulation
-										? `day ${differenceInCalendarDays(parseISO(c.ovulation), parseISO(c.start)) + 1}`
+										? t("metrics.cycle.onDay", {
+												n:
+													differenceInCalendarDays(
+														parseISO(c.ovulation),
+														parseISO(c.start),
+													) + 1,
+											})
 										: "–"}
 								</td>
 							</tr>

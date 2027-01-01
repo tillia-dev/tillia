@@ -15,6 +15,7 @@ import { type DragEvent, type ReactNode, useRef, useState } from "react";
 import { uploadDocument, useInvalidateRecords } from "@/api/documents.query";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { t } from "@/i18n";
 import { ACCEPTED_TYPES, type Kind, uploadProblem } from "@/lib/documents";
 import { cn } from "@/lib/utils";
 
@@ -84,7 +85,9 @@ export function DocumentUpload({
 					else
 						update(upload.key, {
 							state: "refused",
-							message: outcome.duplicateOf ? "Already added" : outcome.error,
+							message: outcome.duplicateOf
+								? t("records.upload.duplicate")
+								: outcome.error,
 							id: outcome.duplicateOf,
 						});
 				}),
@@ -120,7 +123,7 @@ export function DocumentUpload({
 
 	return (
 		<section
-			aria-label="Add documents"
+			aria-label={t("records.upload.section")}
 			className={cn(
 				"relative flex flex-col gap-4 rounded-3xl",
 				dragging && "outline-2 outline-offset-4 outline-primary outline-dashed",
@@ -132,7 +135,7 @@ export function DocumentUpload({
 					role="status"
 					className="rounded-2xl border border-dashed bg-card px-4 py-3 text-center text-sm font-medium"
 				>
-					Drop to add
+					{t("records.upload.drop")}
 				</p>
 			)}
 			<input
@@ -201,11 +204,13 @@ function UploadRow({
 						className="h-1 w-full overflow-hidden rounded-full accent-primary"
 						value={upload.progress}
 						max={1}
-						aria-label={`Uploading ${upload.name}`}
+						aria-label={t("records.upload.uploading", { name: upload.name })}
 					/>
 				) : (
 					<span className="text-xs text-muted-foreground">
-						{upload.state === "added" ? "Added, reading…" : upload.message}
+						{upload.state === "added"
+							? t("records.upload.added")
+							: upload.message}
 						{upload.id && (
 							<>
 								{" · "}
@@ -214,7 +219,7 @@ function UploadRow({
 									params={{ documentId: upload.id }}
 									className="font-medium text-primary underline-offset-4 hover:underline"
 								>
-									Open
+									{t("records.open")}
 								</Link>
 							</>
 						)}
@@ -225,11 +230,11 @@ function UploadRow({
 				<Button
 					variant="ghost"
 					size="sm"
-					aria-label={`Dismiss ${upload.name}`}
+					aria-label={t("records.upload.dismissNamed", { name: upload.name })}
 					onClick={onDismiss}
 				>
 					<X />
-					Dismiss
+					{t("records.upload.dismiss")}
 				</Button>
 			)}
 		</li>

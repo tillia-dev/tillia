@@ -24,6 +24,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { ImportDrawer } from "@/components/import-drawer";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { t } from "@/i18n";
 import { CyclePage } from "./cycle";
 import { useCycles } from "./cycle-data";
 import { DataPage } from "./data";
@@ -138,8 +139,8 @@ export function NewDesign({
 				{unavailable && (
 					<Sheet>
 						<Alert variant="destructive">
-							<AlertTitle>Can't reach tillia's sign-in</AlertTitle>
-							<AlertDescription>Try again in a moment.</AlertDescription>
+							<AlertTitle>{t("account.unreachable")}</AlertTitle>
+							<AlertDescription>{t("common.tryAgainSoon")}</AlertDescription>
 						</Alert>
 					</Sheet>
 				)}
@@ -180,7 +181,7 @@ function Page({ path, phone }: { path: string; phone: boolean }) {
 		);
 	return (
 		<>
-			{path === "/settings" && <Entry title="Settings" />}
+			{path === "/settings" && <Entry title={t("account.nav.settings")} />}
 			<Sheet>
 				<Outlet />
 			</Sheet>
@@ -205,34 +206,48 @@ const PLACES: {
 }[] = [
 	{
 		href: "/home",
-		label: "Home",
+		get label() {
+			return t("account.nav.home");
+		},
 		icon: House,
 		on: (p) => p === "/home" || p === "/",
 	},
 	{
 		href: "/data",
-		label: "All data",
-		short: "Data",
+		get label() {
+			return t("account.allData");
+		},
+		get short() {
+			return t("design.places.dataShort");
+		},
 		icon: LayoutGrid,
 		on: (p) => /^\/(data|metric|area)/.test(p),
 	},
 	{
 		href: "/exercise",
-		label: "Exercise",
+		get label() {
+			return t("account.nav.exercise");
+		},
 		icon: PersonRunning,
 		on: (p) => p.startsWith("/exercise"),
 	},
 	{
 		href: "/cycle",
-		label: "Cycle",
+		get label() {
+			return t("account.nav.cycle");
+		},
 		icon: Droplet,
 		on: (p) => p === "/cycle",
 		female: true,
 	},
 	{
 		href: "/records",
-		label: "Blood tests",
-		short: "Blood",
+		get label() {
+			return t("design.places.blood");
+		},
+		get short() {
+			return t("design.places.bloodShort");
+		},
 		icon: TestTube,
 		search: { tab: "blood" },
 		on: (p, blood) =>
@@ -240,7 +255,9 @@ const PLACES: {
 	},
 	{
 		href: "/records",
-		label: "Documents",
+		get label() {
+			return t("account.nav.records");
+		},
 		icon: FileText,
 		on: (p, blood) =>
 			p.startsWith("/records") && !p.startsWith("/records/marker") && !blood,
@@ -255,7 +272,7 @@ function Places({ path, icons = false }: { path: string; icons?: boolean }) {
 		select: (l) => (l.search as { tab?: string }).tab === "blood",
 	});
 	return (
-		<nav aria-label="Main" className="b-places">
+		<nav aria-label={t("account.nav.main")} className="b-places">
 			{PLACES.filter((p) => !p.female || female).map((p) => (
 				<Link
 					key={p.label}
@@ -285,7 +302,11 @@ function Top({ path, phone }: { path: string; phone: boolean }) {
 	const female = useIsFemale();
 	return (
 		<header className="b-top">
-			<Link to="/home" className="b-brand" aria-label="Tillia, home">
+			<Link
+				to="/home"
+				className="b-brand"
+				aria-label={t("design.places.brand")}
+			>
 				<BrandMark className="size-7" />
 				<span>Tillia</span>
 			</Link>
@@ -307,7 +328,11 @@ function Account() {
 		<Link
 			to="/settings"
 			className="b-account"
-			aria-label={user ? `Settings, ${user.name}` : "Settings"}
+			aria-label={
+				user
+					? t("design.places.account", { name: user.name })
+					: t("account.nav.settings")
+			}
 		>
 			{user ? initials(user.name, user.email) : ""}
 		</Link>

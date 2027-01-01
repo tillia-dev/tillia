@@ -1,5 +1,7 @@
 /** Any stored type as a lane: how it is drawn, and what its figure says. */
 import { type ReactNode, useRef } from "react";
+import { type Messages, t } from "@/i18n";
+import { formatNumber, formatShort } from "@/i18n/format";
 import {
 	type Metric,
 	type MetricKey,
@@ -68,28 +70,17 @@ export function useMetric(key: string): Metric | undefined {
 	return raw && neat(rawMetric(raw, types));
 }
 
+const isNamed = (type: string): type is keyof Messages["design"]["names"] =>
+	t.has(`design.names.${type}` as "design.names.steps");
 /** The app's names in title case read as labels off a file: these are words. */
-const NAMES: Record<string, string> = {
-	sleep_score: "Sleep score",
-	sleep_total_hours: "Asleep",
-	sleep_deep_hours: "Deep sleep",
-	sleep_light_hours: "Light sleep",
-	sleep_rem_hours: "REM sleep",
-	sleep_awake_hours: "Awake at night",
-	sleep_spo2_avg: "Blood oxygen",
-	sleep_respiration_avg: "Breathing rate",
-	heart_rate_min: "Lowest heart rate",
-	heart_rate_max: "Highest heart rate",
-	hrv_last_night_avg: "Heart rate variability",
-	intensity_minutes_moderate: "Moderate minutes",
-	intensity_minutes_vigorous: "Vigorous minutes",
-};
 export const nameOf = (m: Metric) =>
-	NAMES[m.entity] ??
-	m.title.replace(
-		/ ([A-Z])(?=[a-z])/g,
-		(_, c: string) => ` ${c.toLowerCase()}`,
-	);
+	isNamed(m.entity)
+		? t(`design.names.${m.entity}`)
+		: // A type the catalogue doesn't have: only the server's own label.
+			m.title.replace(
+				/ ([A-Z])(?=[a-z])/g,
+				(_, c: string) => ` ${c.toLowerCase()}`,
+			);
 
 /** Counts and scores come whole; their averages shouldn't grow decimals. */
 export function neat(m: Metric): Metric {
@@ -97,13 +88,17 @@ export function neat(m: Metric): Metric {
 	return /score|heart_rate|hrv|spo2|battery|stress|steps|calories|intensity|_bp$/.test(
 		m.entity,
 	)
-		? { ...m, format: (v) => Math.round(v).toLocaleString("en-GB") }
+		? { ...m, format: (v) => formatNumber(Math.round(v)) }
 		: m;
 }
 
+/** A change with its sign, "+3"; null when it rounds to nothing. */
 export const signed = (n: number, format: (v: number) => string) => {
 	const text = format(Math.abs(n));
-	return /[1-9]/.test(text) ? `${n < 0 ? "−" : "+"}${text}` : "No change";
+	// A raw type writes a small change "0.0" where its 0 is "0".
+	return text === format(0) || text === formatNumber(0, 1)
+		? null
+		: `${n < 0 ? "−" : "+"}${text}`;
 };
 
 /** What a figure says: the day's reading, or the stretch's average. */
@@ -119,11 +114,14 @@ export function useSaid(
 		const pair = o.pair?.over(from, day);
 		if (!now) return { value: null, note: "\u00a0", side: null };
 		const before = s.over(from - len, from - 1);
+		const change = before && signed(now.mean - before.mean, format);
 		return {
 			value: `${format(now.mean)}${pair ? `/${format(pair.mean)}` : ""}`,
 			note: before
-				? `${signed(now.mean - before.mean, format)} on the ${len} days before`
-				: `${now.n} readings`,
+				? change
+					? t("design.note.change", { change, n: len })
+					: t("design.note.noChange", { n: len })
+				: t("design.note.readings", { n: now.n }),
 			side: null,
 		};
 	}
@@ -134,13 +132,16 @@ export function useSaid(
 		return {
 			value: null,
 			note: last
-				? `Last ${format(last.value)} on ${dayMonthShort(last.day)}`
+				? t("design.note.last", {
+						value: format(last.value),
+						date: dayMonthShort(last.day),
+					})
 				: "\u00a0",
 			side: null,
 		};
 	}
 	if (s.open(day))
-		return { value: format(value), note: "So far today", side: null };
+		return { value: format(value), note: t("design.note.soFar"), side: null };
 	const u = s.usual(day);
 	const side = !u
 		? null
@@ -149,14 +150,16 @@ export function useSaid(
 			: value < u.lo
 				? "below"
 				: "within";
-	const range = u ? `${format(u.lo)}–${format(u.hi)}` : "";
+	const range = u && { low: format(u.lo), high: format(u.hi) };
 	return {
 		value: `${format(value)}${pair === undefined ? "" : `/${format(pair)}`}`,
-		note: !u
+		note: !range
 			? "\u00a0"
 			: side === "within"
-				? `Usual ${range}`
-				: `${side === "above" ? "Above" : "Below"} usual ${range}`,
+				? t("design.note.usual", range)
+				: side === "above"
+					? t("design.note.above", range)
+					: t("design.note.below", range),
 		side,
 	};
 }
@@ -197,7 +200,7 @@ export function SignalLane({
 		? [got[metric.band[0]], got[metric.band[1]]]
 		: [undefined, undefined];
 	const fit = useRef(new Fit());
-	const format = metric?.format ?? String;
+	const format = metric?.format ?? formatShort;
 	const tick = format === hm ? hmTick : format;
 	const said = useSaid(s, format, { pair });
 	return (

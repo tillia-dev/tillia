@@ -1,5 +1,6 @@
 import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
+import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 // Music's back button: a frosted bubble. The steppers share it, a size down.
@@ -18,7 +19,7 @@ export function BackButton({ compact = false }: { compact?: boolean }) {
 			onClick={() =>
 				canGoBack ? router.history.back() : navigate({ to: "/home" })
 			}
-			aria-label={compact ? "Back" : undefined}
+			aria-label={compact ? t("common.back") : undefined}
 			className={cn(
 				bubble,
 				compact
@@ -27,7 +28,7 @@ export function BackButton({ compact = false }: { compact?: boolean }) {
 			)}
 		>
 			<ChevronLeft className="size-5" strokeWidth={2.5} />
-			{compact ? null : "Back"}
+			{compact ? null : t("common.back")}
 		</button>
 	);
 }

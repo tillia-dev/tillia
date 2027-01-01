@@ -1,4 +1,5 @@
 import { differenceInYears } from "date-fns";
+import { t } from "@/i18n";
 
 /** A band of a range: values from the previous band's `to` up to this one. */
 export type Band = {
@@ -11,15 +12,45 @@ export type Band = {
 
 /** BMI, WHO: under 18.5 underweight, 18.5 to 25 healthy, 25 and over high. */
 export const bmiBands: Band[] = [
-	{ to: 18.5, label: "Low", tone: "warn" },
-	{ to: 25, label: "Healthy", tone: "good" },
-	{ to: Number.POSITIVE_INFINITY, label: "High", tone: "warn" },
+	{
+		to: 18.5,
+		get label() {
+			return t("home.biomarkers.low");
+		},
+		tone: "warn",
+	},
+	{
+		to: 25,
+		get label() {
+			return t("home.biomarkers.healthy");
+		},
+		tone: "good",
+	},
+	{
+		to: Number.POSITIVE_INFINITY,
+		get label() {
+			return t("home.biomarkers.high");
+		},
+		tone: "warn",
+	},
 ];
 
 /** Visceral fat index (Withings and Tanita, 1 to 59): 12 and under healthy. */
 export const visceralBands: Band[] = [
-	{ to: 13, label: "Healthy", tone: "good" },
-	{ to: Number.POSITIVE_INFINITY, label: "High", tone: "warn" },
+	{
+		to: 13,
+		get label() {
+			return t("home.biomarkers.healthy");
+		},
+		tone: "good",
+	},
+	{
+		to: Number.POSITIVE_INFINITY,
+		get label() {
+			return t("home.biomarkers.high");
+		},
+		tone: "warn",
+	},
 ];
 
 type Sex = "male" | "female";
@@ -91,11 +122,11 @@ export function compositionBands(
 
 	// Below normal is worth a look for all four; above it only for fat.
 	return [
-		{ to: normal[0], label: "Below normal", tone: "warn" },
-		{ to: normal[1], label: "Normal", tone: "good" },
+		{ to: normal[0], label: t("home.biomarkers.belowNormal"), tone: "warn" },
+		{ to: normal[1], label: t("home.biomarkers.normal"), tone: "good" },
 		{
 			to: Number.POSITIVE_INFINITY,
-			label: "Above normal",
+			label: t("home.biomarkers.aboveNormal"),
 			tone: kind === "fat" ? "warn" : "info",
 		},
 	];

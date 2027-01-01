@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { ActivityKind } from "@/api/activities.query";
+import { setLocale } from "@/i18n";
 import {
 	formatSportDistance,
 	formatSportSpeed,
@@ -8,6 +9,9 @@ import {
 	SPORTS,
 	sportName,
 } from "./sports";
+
+// bun test has no document; the page's `lang` is all setLocale touches.
+Object.assign(globalThis, { document: { documentElement: {} } });
 
 describe("sportName", () => {
 	test.each([
@@ -48,4 +52,20 @@ test("every sport has a place in the filter and a way to be told", () => {
 	const kinds = Object.keys(SPORT_DETAIL).sort();
 	expect([...SPORT_ORDER].sort() as string[]).toEqual(kinds);
 	expect(Object.keys(SPORTS).sort()).toEqual(kinds);
+});
+
+// The tables are built as the module loads, before the language is known.
+test("names, units and figures follow the language picked after loading", async () => {
+	await setLocale("fr");
+	try {
+		expect(SPORTS.cycling.label).toBe("Vélo");
+		expect(SPORT_DETAIL.running.cadence?.unit).toBe("pas/min");
+		expect(sportName("tennis_v2")).toBe("Tennis");
+		expect(sportName("hiking")).toBe("Randonnée");
+		// A sport the catalogue lacks keeps Garmin's name, not a missing key.
+		expect(sportName("underwater_hockey")).toBe("Underwater hockey");
+		expect(formatSportSpeed("cycling", 7.5)).toBe("27,0\u00a0km/h");
+	} finally {
+		await setLocale("en");
+	}
 });

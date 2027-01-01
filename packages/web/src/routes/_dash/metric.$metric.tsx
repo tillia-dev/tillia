@@ -45,6 +45,8 @@ import {
 import { Empty, EmptyDescription } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { t } from "@/i18n";
+import { formatDate, formatShort } from "@/i18n/format";
 import {
 	type Metric,
 	type MetricKey,
@@ -89,14 +91,16 @@ export const Route = createFileRoute("/_dash/metric/$metric")({
 function RouteComponent() {
 	const { metric: key } = Route.useParams();
 	const { data: types, isPending } = useQuery(typesOptions);
-	const raw = types?.find((t) => t.type === key);
+	const raw = types?.find((d) => d.type === key);
 	const metric: Metric | undefined =
 		key in metrics ? metrics[key as MetricKey] : raw && rawMetric(raw, types);
 	if (!metric)
 		return isPending ? (
 			<Skeleton className="h-96 w-full rounded-3xl" />
 		) : (
-			<p className="text-sm text-muted-foreground">Nothing measured.</p>
+			<p className="text-sm text-muted-foreground">
+				{t("metrics.page.nothing")}
+			</p>
 		);
 	return <MetricPage metricKey={key} metric={metric} />;
 }
@@ -133,8 +137,8 @@ function MetricPage({
 	const period = (
 		<Stepper
 			label={periodLabel(range, start, end)}
-			earlier="Earlier"
-			later="Later"
+			earlier={t("metrics.page.earlier")}
+			later={t("metrics.page.later")}
 			wide
 			// Replacing, like every change of what this page shows: Back leaves
 			// the page rather than stepping through periods.
@@ -157,7 +161,7 @@ function MetricPage({
 	);
 	// An empty period points at the latest reading: the period holding it.
 	const { data: types } = useQuery(typesOptions);
-	const last = types?.find((t) => t.type === metric.entity)?.last;
+	const last = types?.find((d) => d.type === metric.entity)?.last;
 	const showLast = () => {
 		if (!last) return;
 		const day = parseISO(last);
@@ -190,9 +194,9 @@ function MetricPage({
 					</h2>
 					{nightInTop && dates && shownDate ? (
 						<Stepper
-							label={format(parseISO(shownDate), "EEE d MMM")}
-							earlier="Night before"
-							later="Night after"
+							label={formatDate(parseISO(shownDate), "weekdayDayMonth")}
+							earlier={t("metrics.page.nightBefore")}
+							later={t("metrics.page.nightAfter")}
 							onEarlier={
 								shownIndex > 0
 									? () => goNight(dates[shownIndex - 1])
@@ -212,7 +216,9 @@ function MetricPage({
 
 			{/* On Sleep, the trends below follow the night above under their
 			    own heading; elsewhere they are the page. */}
-			{nightInTop && <h3 className="-mb-2 title-section">More data</h3>}
+			{nightInTop && (
+				<h3 className="-mb-2 title-section">{t("metrics.page.moreData")}</h3>
+			)}
 			{/* The periods as one segmented control, the width of the page. */}
 			<ToggleGroup
 				value={[range]}
@@ -226,13 +232,13 @@ function MetricPage({
 				spacing={1}
 				className="w-full rounded-full bg-muted p-1"
 			>
-				{Object.keys(ranges).map((r) => (
+				{(Object.keys(ranges) as Range[]).map((r) => (
 					<ToggleGroupItem
 						key={r}
 						value={r}
 						className="h-8 flex-1 rounded-full px-0 hover:bg-transparent aria-pressed:bg-card dark:aria-pressed:bg-foreground/15 aria-pressed:shadow-sm"
 					>
-						{r.toUpperCase()}
+						{t(`metrics.page.ranges.${r}`)}
 					</ToggleGroupItem>
 				))}
 			</ToggleGroup>
@@ -353,14 +359,14 @@ function NightSlide({ date }: { date: string }) {
  *  isn't this one. */
 function periodLabel(range: Range, start: Date, end: Date) {
 	const months = range === "6m" || range === "1y";
+	const short = months ? "monthLong" : "dayMonthLong";
+	const withYear = months ? "monthYearLong" : "dayMonthYearLong";
 	const thisYear = isSameYear(end, new Date());
 	if (isSameYear(start, end)) {
-		const from = format(start, months ? "MMMM" : "d MMMM");
-		const to = format(end, months ? "MMMM" : "d MMMM");
-		return `${from} – ${to}${thisYear ? "" : ` ${format(end, "yyyy")}`}`;
+		const from = formatDate(start, short);
+		return `${from} – ${formatDate(end, thisYear ? short : withYear)}`;
 	}
-	const pattern = months ? "MMMM yyyy" : "d MMMM yyyy";
-	return `${format(start, pattern)} – ${format(end, pattern)}`;
+	return `${formatDate(start, withYear)} – ${formatDate(end, withYear)}`;
 }
 
 /** How the chart groups readings: a day each over weeks, a week each over
@@ -372,12 +378,21 @@ const bucket: Record<Range, (d: Date) => Date> = {
 	"6m": (d) => startOfWeek(d, { weekStartsOn: 1 }),
 	"1y": startOfMonth,
 };
-const bucketLabel: Record<Range, (t: number) => string> = {
-	"4w": (t) => format(t, "EEE d MMM"),
-	"12w": (t) => format(t, "EEE d MMM"),
-	"6m": (t) => `Week of ${format(t, "d MMM")}`,
-	"1y": (t) => format(t, "MMMM yyyy"),
+const bucketLabel: Record<Range, (at: number) => string> = {
+	"4w": (at) => formatDate(at, "weekdayDayMonth"),
+	"12w": (at) => formatDate(at, "weekdayDayMonth"),
+	"6m": (at) => t("metrics.page.weekOf", { date: formatDate(at, "dayMonth") }),
+	"1y": (at) => formatDate(at, "monthYearLong"),
 };
+/** What the headline is while a finger rests on a point. */
+function captionOf({ t: at, partial }: Row, grain: Range) {
+	const date = bucketLabel[grain](at);
+	// Today's running total is only drawn day by day, so never both.
+	if (partial) return t("metrics.page.pointSoFar", { date });
+	return bucketDays[grain][0] === 1
+		? date
+		: t("metrics.page.pointAverage", { date });
+}
 /** A group's length in days, and how many of them it needs recorded to be
  *  drawn: a month with three days worn isn't a month of low calories. */
 const bucketDays: Record<Range, [length: number, needed: number]> = {
@@ -456,9 +471,9 @@ const Trend = memo(function Trend({
 
 	const byDay = new Map<number, Row>();
 	const row = (r: Reading) => {
-		const t = r.date.getTime();
-		const existing = byDay.get(t) ?? { t };
-		byDay.set(t, existing);
+		const at = r.date.getTime();
+		const existing = byDay.get(at) ?? { t: at };
+		byDay.set(at, existing);
 		return existing;
 	};
 	for (const r of series ?? []) {
@@ -487,7 +502,7 @@ const Trend = memo(function Trend({
 	// A stacked day counts only with both its parts: a day of active
 	// calories alone is no day's total.
 	const whole = (d: Row) => !bottom || (d.bottom != null && d.top != null);
-	for (const [t, d] of byDay) if (!whole(d)) byDay.delete(t);
+	for (const [at, d] of byDay) if (!whole(d)) byDay.delete(at);
 	const complete = (series ?? []).filter((r) => {
 		const d = byDay.get(r.date.getTime());
 		return d && !d.partial;
@@ -544,18 +559,20 @@ const Trend = memo(function Trend({
 
 	const config = {
 		value: {
-			label: metric.pair ? (metric.pairLabels?.[0] ?? "Systolic") : label,
+			label: metric.pair
+				? (metric.pairLabels?.[0] ?? t("metrics.labels.systolic"))
+				: label,
 			color: "var(--primary)",
 		},
 		pair: {
-			label: metric.pairLabels?.[1] ?? "Diastolic",
+			label: metric.pairLabels?.[1] ?? t("metrics.labels.diastolic"),
 			color: "var(--primary)",
 		},
 		bottom: { label: metric.stack?.labels[0] ?? "", color: "var(--primary)" },
 		top: { label: metric.stack?.labels[1] ?? "", color: "var(--primary)" },
-		band: { label: "Usual range", color: "var(--chart-1)" },
+		band: { label: t("metrics.page.usualRange"), color: "var(--chart-1)" },
 		rolling: {
-			label: `${rolling ?? 7}-day average`,
+			label: t("metrics.page.rollingAverage", { n: rolling ?? 7 }),
 			// Not another purple: it has to stand apart from the nightly line.
 			color: "var(--foreground)",
 		},
@@ -567,14 +584,12 @@ const Trend = memo(function Trend({
 	// average, blood pressure's systolic / diastolic.
 	const what = main && !label ? metric.label : undefined;
 	const caption = point
-		? `${bucketLabel[grain](point.t)}${daily ? "" : ", average"}${point.partial ? ", so far" : ""}`
+		? captionOf(point, grain)
 		: !what
 			? metric.pairLabels
-				? "Daily average"
-				: "Average"
-			: /average/i.test(what)
-				? what
-				: `Average ${what.toLowerCase()}`;
+				? t("metrics.page.dailyAverage")
+				: t("metrics.page.average")
+			: (metric.averageLabel ?? what);
 	const headline = point
 		? { value: point.value as number, pair: point.pair }
 		: values.length
@@ -601,10 +616,14 @@ const Trend = memo(function Trend({
 				</>
 			) : !headline ? (
 				<Empty className="h-[260px] gap-3 p-0">
-					<EmptyDescription>Nothing measured in this period</EmptyDescription>
+					<EmptyDescription>
+						{t("metrics.page.nothingInPeriod")}
+					</EmptyDescription>
 					{last && onShowLast && (
 						<Button variant="outline" size="sm" onClick={onShowLast}>
-							Last measured {format(parseISO(last), "d MMM yyyy")}
+							{t("metrics.page.lastMeasured", {
+								date: formatDate(parseISO(last), "dayMonthYear"),
+							})}
 						</Button>
 					)}
 				</Empty>
@@ -622,11 +641,11 @@ const Trend = memo(function Trend({
 								<>
 									<Figure
 										value={round(headline.value)}
-										unit={metric.pairLabels?.[0].toLowerCase() ?? ""}
+										unit={metric.pairLabels?.[0] ?? ""}
 									/>
 									<Figure
 										value={round(headline.pair as number)}
-										unit={metric.pairLabels?.[1].toLowerCase() ?? ""}
+										unit={metric.pairLabels?.[1] ?? ""}
 									/>
 								</>
 							) : (
@@ -671,8 +690,8 @@ const Trend = memo(function Trend({
 								// "20k", or steps' "20000" is clipped.
 								tickFormatter={(v: number) =>
 									Math.abs(v) >= 1000
-										? `${Number((v / 1000).toFixed(1))}k`
-										: String(Number(v.toFixed(1)))
+										? t("metrics.thousands", { n: formatShort(v / 1000) })
+										: formatShort(v)
 								}
 							/>
 							<XAxis
@@ -703,7 +722,10 @@ const Trend = memo(function Trend({
 											index === 0 ? "start" : index === 3 ? "end" : "middle"
 										}
 									>
-										{format(payload.value, range === "1y" ? "MMM" : "d MMM")}
+										{formatDate(
+											payload.value,
+											range === "1y" ? "month" : "dayMonth",
+										)}
 									</text>
 								)}
 							/>
@@ -858,15 +880,19 @@ const Trend = memo(function Trend({
 									<Key swatch="bg-primary">{metric.stack?.labels[1]}</Key>
 								</>
 							)}
-							{hasBand && <Key swatch="bg-chart-1/30">Your usual range</Key>}
+							{hasBand && (
+								<Key swatch="bg-chart-1/30">
+									{t("metrics.page.yourUsualRange")}
+								</Key>
+							)}
 							{rolling && (
 								<Key swatch="h-0 rounded-none border-t-[1.5px] border-dashed border-foreground/50 bg-transparent">
-									{rolling}-day average
+									{t("metrics.page.rollingAverage", { n: rolling })}
 								</Key>
 							)}
 							{shownPartial && (
 								<Key swatch="border border-dashed border-primary bg-primary/40">
-									Today so far
+									{t("metrics.page.todaySoFar")}
 								</Key>
 							)}
 						</ul>
@@ -874,7 +900,9 @@ const Trend = memo(function Trend({
 					{/* The spread, and how much of the period it rests on. */}
 					<dl className="mt-1 grid grid-cols-3 rounded-2xl bg-muted/60 py-3 text-center">
 						<Stat
-							label={daily ? "Lowest" : "Lowest day"}
+							label={
+								daily ? t("metrics.page.lowest") : t("metrics.page.lowestDay")
+							}
 							value={
 								// A day's range: the lowest low, the highest high.
 								split ? round(Math.min(...pairs)) : stat((v) => Math.min(...v))
@@ -882,15 +910,17 @@ const Trend = memo(function Trend({
 							unit={pairs.length ? "" : unit}
 						/>
 						<Stat
-							label={daily ? "Highest" : "Highest day"}
+							label={
+								daily ? t("metrics.page.highest") : t("metrics.page.highestDay")
+							}
 							value={
 								split ? round(Math.max(...values)) : stat((v) => Math.max(...v))
 							}
 							unit={pairs.length ? "" : unit}
 						/>
 						<Stat
-							label="Days recorded"
-							value={`${values.length} of ${days}`}
+							label={t("metrics.page.daysRecorded")}
+							value={t("metrics.page.daysOf", { n: values.length, days })}
 							unit=""
 							quiet
 						/>

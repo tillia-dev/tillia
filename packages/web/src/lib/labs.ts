@@ -1,3 +1,6 @@
+import { t } from "@/i18n";
+import { formatShort } from "@/i18n/format";
+
 /**
  * Blood-test results as printed on a lab report: a value, its unit and the
  * lab's own reference range, which may be two-sided (3.5–5.0), one-sided
@@ -32,10 +35,18 @@ export function flagInfo(
 	if (flag === "low" && refLow === null) return null;
 	if (flag === "high" && refHigh === null) return null;
 	if (flag === "low")
-		return { label: "Below range", tone: "amber", direction: "low" };
+		return { label: t("records.range.below"), tone: "amber", direction: "low" };
 	if (flag === "high")
-		return { label: "Above range", tone: "amber", direction: "high" };
-	return { label: "Within range", tone: "neutral", direction: "normal" };
+		return {
+			label: t("records.range.above"),
+			tone: "amber",
+			direction: "high",
+		};
+	return {
+		label: t("records.range.within"),
+		tone: "neutral",
+		direction: "normal",
+	};
 }
 
 /**
@@ -99,8 +110,8 @@ export function formatValue(
 ): string {
 	if (value === null || value === undefined || !Number.isFinite(value))
 		return "—";
-	// Number() drops trailing zeros: 5.10 reads 5.1.
-	return String(Number(value.toFixed(decimals(value, unit))));
+	// Trailing zeros go: 5.10 reads 5.1.
+	return formatShort(value, decimals(value, unit));
 }
 
 /** The lab's range as printed: "3.5–5", "< 5", "> 40", or "—" for none. */
@@ -129,7 +140,8 @@ export function formatDelta(
 	if (previous === null) return null;
 	const diff = latest - previous;
 	const shown = formatValue(Math.abs(diff), unit);
-	if (Number(shown) === 0) return { direction: "same", text: "No change" };
+	if (shown === formatValue(0, unit))
+		return { direction: "same", text: t("records.range.noChange") };
 	return diff > 0
 		? { direction: "up", text: `+${shown}` }
 		: { direction: "down", text: `−${shown}` };

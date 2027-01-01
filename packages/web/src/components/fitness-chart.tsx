@@ -16,15 +16,17 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
+import { t } from "@/i18n";
+import { formatDate, formatNumber } from "@/i18n/format";
 import { formatShortDate } from "@/lib/activity";
 import { docsUrl } from "@/lib/docs";
 import { formatForm, lastDays } from "@/lib/fitness";
 
 const RANGES = [
-	{ days: 90, short: "3M", long: "3 months" },
-	{ days: 180, short: "6M", long: "6 months" },
-	{ days: 365, short: "1Y", long: "year" },
-];
+	{ days: 90, key: "m3" },
+	{ days: 180, key: "m6" },
+	{ days: 365, key: "y1" },
+] as const;
 
 /** Drawn in this order, so fitness sits on top. */
 const COLORS = {
@@ -65,17 +67,17 @@ function Chart({
 			? [
 					{
 						key: "fitness",
-						label: "Fitness",
-						value: String(Math.round(shown.fitness)),
+						label: t("exercise.load.fitness"),
+						value: formatNumber(shown.fitness),
 					},
 					{
 						key: "fatigue",
-						label: "Fatigue",
-						value: String(Math.round(shown.fatigue)),
+						label: t("exercise.load.fatigue"),
+						value: formatNumber(shown.fatigue),
 					},
 					{
 						key: "form",
-						label: "Form",
+						label: t("exercise.load.form"),
 						value: formatForm(shown.fitness, shown.fatigue),
 					},
 				]
@@ -88,7 +90,7 @@ function Chart({
 					<p className="text-xs font-medium text-muted-foreground">
 						{shown && shown.date !== today
 							? formatShortDate(shown.date)
-							: "Today"}
+							: t("common.today")}
 					</p>
 					<ul className="mt-1 flex flex-wrap gap-x-6 gap-y-2">
 						{readout.map((item) => (
@@ -127,10 +129,7 @@ function Chart({
 							{...(byMonth ? { ticks: months } : {})}
 							tickFormatter={(date: string) =>
 								byMonth
-									? new Date(date).toLocaleDateString("en-US", {
-											month: "short",
-											timeZone: "UTC",
-										})
+									? formatDate(new Date(date), "month", { utc: true })
 									: formatShortDate(date)
 							}
 						/>
@@ -191,7 +190,7 @@ function Chart({
 					rel="noreferrer"
 					className="self-start text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
 				>
-					How this is calculated
+					{t("exercise.load.how")}
 				</a>
 			</CardContent>
 		</Card>
@@ -203,7 +202,7 @@ function Chart({
  * from one sport tires you for the others.
  */
 export function FitnessChart() {
-	const [range, setRange] = useState(180);
+	const [range, setRange] = useState<number>(180);
 	const today = format(new Date(), "yyyy-MM-dd");
 	const { data, isError } = useQuery(fitnessOptions(today));
 
@@ -219,9 +218,7 @@ export function FitnessChart() {
 	} else if (data || isError) {
 		body = (
 			<p className="text-sm text-muted-foreground">
-				{data
-					? "None of your sessions has a training load yet. Garmin works it out from heart rate, and not every watch does."
-					: "Couldn't load this chart. Try again in a moment."}
+				{data ? t("exercise.load.none") : t("exercise.load.failed")}
 			</p>
 		);
 	} else {
@@ -231,10 +228,10 @@ export function FitnessChart() {
 	return (
 		<section className="flex flex-col gap-3">
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<h2 className="title-section">Fitness, fatigue and form</h2>
+				<h2 className="title-section">{t("exercise.load.title")}</h2>
 				{data?.start && (
 					<fieldset
-						aria-label="Fitness period"
+						aria-label={t("exercise.load.period")}
 						className="flex gap-0.5 rounded-lg border bg-muted/50 p-0.5"
 					>
 						{RANGES.map((r) => (
@@ -243,11 +240,11 @@ export function FitnessChart() {
 								size="sm"
 								variant={range === r.days ? "default" : "ghost"}
 								aria-pressed={range === r.days}
-								aria-label={`Last ${r.long}`}
+								aria-label={t(`exercise.ranges.${r.key}.last`)}
 								className="h-7 px-2.5"
 								onClick={() => setRange(r.days)}
 							>
-								{r.short}
+								{t(`exercise.ranges.${r.key}.short`)}
 							</Button>
 						))}
 					</fieldset>

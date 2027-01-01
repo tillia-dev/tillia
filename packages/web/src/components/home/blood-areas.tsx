@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
+import { t } from "@/i18n";
 import { type AreaStatus, bloodAreas } from "@/lib/blood-areas";
 import { cn } from "@/lib/utils";
 import { BloodRow } from "./blood-results";
@@ -30,8 +31,9 @@ export function BloodAreas({ d }: { d: HomeData }) {
 					))}
 					{current.stale.length > 0 && (
 						<p className="px-3 py-3 text-sm text-muted-foreground">
-							Not tested in the last 18 months:{" "}
-							{current.stale.map((m) => m.name).join(", ")}
+							{t("home.bloodAreas.stale", {
+								names: current.stale.map((m) => m.name).join(", "),
+							})}
 						</p>
 					)}
 				</Card>
@@ -73,10 +75,10 @@ function AreaTile({
 			</span>
 			<span className="text-sm text-muted-foreground tabular-nums">
 				{a.ranged > 0
-					? `${a.inRange} of ${a.ranged} in range`
+					? t("home.bloodAreas.inRange", { n: a.inRange, total: a.ranged })
 					: a.markers.length > 0
-						? "No lab range"
-						: "Not tested recently"}
+						? t("home.bloodAreas.noRange")
+						: t("home.bloodAreas.notRecent")}
 			</span>
 		</button>
 	);

@@ -225,6 +225,12 @@ html[data-design="new"] :focus-visible {
 	line-height: 1.06;
 	text-wrap: balance;
 }
+/* A date opens these, and French days are lower case. Not every title: a
+   marker can be called eGFR. */
+.b-over::first-letter,
+.b-entry h1:has(.b-one-line)::first-letter {
+	text-transform: uppercase;
+}
 /* Titles that change with the day keep to one line, so nothing below moves. */
 .b-phone {
 	display: none;

@@ -5,6 +5,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { ActivityKind } from "@/api/activities.query";
 import { documentsOptions } from "@/api/documents.query";
+import { t } from "@/i18n";
+import { formatNumber, formatShort } from "@/i18n/format";
 import { KIND_LABELS } from "@/lib/documents";
 import { SPORTS } from "@/lib/sports";
 import { type CycleView, phaseOn } from "./cycle-data";
@@ -113,7 +115,7 @@ export function SleepLane({
 	const score = got.sleep_score?.at(day);
 	return (
 		<Lane
-			name="Sleep"
+			name={t("lanes.sleep.name")}
 			to={to}
 			h={h}
 			tall={tall}
@@ -159,10 +161,17 @@ export function SleepLane({
 						alpha: 1 - near,
 						ticks: hero ? 5 : 3,
 					});
-					axis(g, v, fit.current, y, (n) => `${n}h`, {
-						skipZero: true,
-						rules: hero,
-					});
+					axis(
+						g,
+						v,
+						fit.current,
+						y,
+						(n) => t("common.hours", { h: formatShort(n) }),
+						{
+							skipZero: true,
+							rules: hero,
+						},
+					);
 					g.restore();
 				}
 				if (near > 0) {
@@ -184,16 +193,12 @@ export function SleepLane({
 					value={said.value}
 					side={said.side}
 					note={
-						len === 1 && score !== undefined ? (
-							<>
-								Score {Math.round(score)}
-								{said.side && said.side !== "within"
-									? `, ${said.side} usual hours`
-									: ""}
-							</>
-						) : (
-							said.note
-						)
+						len === 1 && score !== undefined
+							? t("lanes.sleep.score", {
+									score: Math.round(score),
+									side: said.side ?? "within",
+								})
+							: said.note
 					}
 				/>
 			}
@@ -208,10 +213,10 @@ export function HeartLane({ h, tall }: Size) {
 	const { resting_heart_rate: s } = useSignals(["resting_heart_rate"]);
 	const hours = useHeartHours();
 	const fit = useRef(new Fit());
-	const said = useSaid(s, (v) => v.toFixed(0));
+	const said = useSaid(s, (v) => formatNumber(v));
 	return (
 		<Lane
-			name="Resting heart rate"
+			name={t("lanes.restingHeartRate")}
 			to="/metric/resting-heart-rate"
 			h={h}
 			tall={tall}
@@ -257,7 +262,7 @@ export function HeartLane({ h, tall }: Size) {
 					g.stroke();
 					g.globalAlpha = 1;
 				}
-				axis(g, v, fit.current, y, String);
+				axis(g, v, fit.current, y, (n) => formatShort(n));
 			}}
 			figure={
 				<Figure
@@ -301,7 +306,7 @@ export function TrainLane({
 	const fatigue = fitness?.fatigue.at(day);
 	return (
 		<Lane
-			name="Training"
+			name={t("lanes.training.name")}
 			to="/exercise"
 			h={h}
 			tall={tall}
@@ -327,15 +332,23 @@ export function TrainLane({
 			figure={
 				<Figure
 					value={mine.length ? hm(hours) : null}
-					none="Rest day"
+					none={t("lanes.training.restDay")}
 					note={
 						mine.length === 0
 							? fatigue === undefined
 								? "\u00a0"
-								: "No sessions"
+								: t("lanes.training.noSessions")
 							: len > 1
-								? `${mine.length} sessions, load ${Math.round(total)}`
-								: `${[...new Set(names)].join(", ")}${total ? `, load ${Math.round(total)}` : ""}`
+								? t("lanes.training.sessionsLoad", {
+										n: mine.length,
+										load: Math.round(total),
+									})
+								: total
+									? t("lanes.training.sportsLoad", {
+											sports: [...new Set(names)].join(", "),
+											load: Math.round(total),
+										})
+									: [...new Set(names)].join(", ")
 					}
 				/>
 			}
@@ -472,7 +485,9 @@ export function ribbon(
 		for (let d = 0; d < 4; d++)
 			block(view.next + d, view.next + d + 1, tall * 0.8, false);
 		if (v.x(view.next + 4) < v.W && v.ppd > 8)
-			write(g, "expected", v.x(view.next), top - 6, { color: c.berry });
+			write(g, t("lanes.cycle.expected"), v.x(view.next), top - 6, {
+				color: c.berry,
+			});
 	}
 }
 
@@ -486,11 +501,11 @@ export function CycleLane({
 	const now = phaseOn(view, day);
 	const days = Array.from(
 		{ length: len },
-		(_, i) => phaseOn(view, from + i)?.name,
-	).filter((name) => name === "Period").length;
+		(_, i) => phaseOn(view, from + i)?.phase,
+	).filter((phase) => phase === "period").length;
 	return (
 		<Lane
-			name="Cycle"
+			name={t("lanes.cycle.name")}
 			to={to}
 			h={h}
 			tall={tall}
@@ -498,14 +513,14 @@ export function CycleLane({
 			figure={
 				len > 1 ? (
 					<Figure
-						value={`${days}`}
-						unit={days === 1 ? "day" : "days"}
-						note="Period days in this stretch"
+						value={formatNumber(days)}
+						unit={t("lanes.cycle.daysUnit", { n: days })}
+						note={t("lanes.cycle.periodDays")}
 					/>
 				) : (
 					<Figure
-						value={now ? `Day ${now.day}` : null}
-						note={now ? now.name : "No cycle logged here"}
+						value={now ? t("lanes.cycle.day", { n: now.day }) : null}
+						note={now ? now.name : t("lanes.cycle.noneLogged")}
 					/>
 				)
 			}
@@ -537,7 +552,7 @@ export function useMarks(): Mark[] {
 								title: d.title,
 								kind: d.kind,
 								detail: d.resultCount
-									? `${d.resultCount} results`
+									? t("lanes.marks.results", { n: d.resultCount })
 									: KIND_LABELS[d.kind],
 								review: d.status === "needs-review" && d.pendingCount > 0,
 							},
@@ -582,7 +597,7 @@ export const besideStem = (v: View, x: number, w: number) =>
 export function MarksLane({
 	h,
 	tall,
-	name = "Blood tests and documents",
+	name = t("lanes.marks.name"),
 	to = "/records",
 	only,
 }: Size & { name?: string; to?: string; only?: (m: Mark) => boolean }) {
@@ -645,9 +660,9 @@ export function MarksLane({
 			figure={
 				len > 1 && here.length > 1 ? (
 					<Figure
-						value={String(here.length)}
-						unit="papers"
-						note="In this stretch"
+						value={formatNumber(here.length)}
+						unit={t("lanes.marks.papersUnit")}
+						note={t("lanes.marks.inStretch")}
 					/>
 				) : (
 					<p className="b-note b-note-solo b-note-mark">
@@ -657,11 +672,11 @@ export function MarksLane({
 								<span>
 									{shown.day === day
 										? shown.detail
-										: `${day - shown.day} days before`}
+										: t("lanes.marks.daysBefore", { n: day - shown.day })}
 								</span>
 							</>
 						) : (
-							"Nothing on or before this day"
+							t("lanes.marks.none")
 						)}
 					</p>
 				)

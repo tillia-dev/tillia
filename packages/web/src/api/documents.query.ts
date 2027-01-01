@@ -5,6 +5,7 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import type { InferRequestType, InferResponseType } from "hono/client";
+import { locale, t } from "@/i18n";
 import { client } from "@/lib/hono";
 
 const documents = client.api.documents;
@@ -34,7 +35,7 @@ export async function errorOf(res: Response): Promise<Error> {
 	return new Error(
 		typeof body?.error === "string"
 			? body.error
-			: `Request failed: ${res.status}`,
+			: t("records.requestFailed", { status: res.status }),
 	);
 }
 
@@ -100,6 +101,8 @@ export function uploadDocument(
 		body.append("file", file);
 		const xhr = new XMLHttpRequest();
 		xhr.open("POST", "/api/documents");
+		// `client` says it on every other call: what the server says is shown.
+		xhr.setRequestHeader("Accept-Language", locale());
 		xhr.responseType = "json";
 		xhr.upload.onprogress = (e) => {
 			if (e.lengthComputable) onProgress(e.loaded / e.total);
@@ -110,12 +113,13 @@ export function uploadDocument(
 			else
 				resolve({
 					ok: false,
-					error: res.error ?? `Upload failed: ${xhr.status}`,
+					error:
+						res.error ?? t("records.upload.failed", { status: xhr.status }),
 					duplicateOf: xhr.status === 409 ? res.id : undefined,
 				});
 		};
 		xhr.onerror = () =>
-			resolve({ ok: false, error: "Couldn't reach tillia; try again." });
+			resolve({ ok: false, error: t("records.upload.unreachable") });
 		xhr.send(body);
 	});
 }

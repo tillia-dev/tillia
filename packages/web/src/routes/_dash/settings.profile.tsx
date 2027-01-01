@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LANGUAGES, LOCALES, t, useLocale } from "@/i18n";
+import { formatDate } from "@/i18n/format";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_dash/settings/profile")({
@@ -20,8 +21,18 @@ export const Route = createFileRoute("/_dash/settings/profile")({
 });
 
 const SEXES = [
-	{ value: "male", label: "Male" },
-	{ value: "female", label: "Female" },
+	{
+		value: "male",
+		get label() {
+			return t("common.male");
+		},
+	},
+	{
+		value: "female",
+		get label() {
+			return t("common.female");
+		},
+	},
 ] as const;
 
 /** What body-fat ranges depend on. Saved as soon as it changes. */
@@ -40,23 +51,24 @@ function AboutYou({
 		pending?.birthDate !== undefined ? pending.birthDate : birthDate;
 	return (
 		<Group
-			label="About you"
+			label={t("account.profile.aboutYou")}
 			note={
 				update.isError
-					? "Couldn't save; try again."
-					: "Sets your body-composition ranges."
+					? t("account.couldntSave")
+					: t("account.profile.aboutYouNote")
 			}
 		>
-			<Row label="Sex">
+			<Row label={t("account.profile.sex")}>
 				<DropdownMenu>
 					<DropdownMenuTrigger
-						aria-label="Sex"
+						aria-label={t("account.profile.sex")}
 						className={cn(
 							"inline-flex h-8 w-full max-w-44 items-center justify-between gap-2 rounded-full border bg-card px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
 							!shownSex && "font-normal text-muted-foreground",
 						)}
 					>
-						{SEXES.find((x) => x.value === shownSex)?.label ?? "Not set"}
+						{SEXES.find((x) => x.value === shownSex)?.label ??
+							t("common.notSet")}
 						<ChevronDown aria-hidden className="size-4 text-muted-foreground" />
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="start" className="min-w-44">
@@ -71,15 +83,15 @@ function AboutYou({
 					</DropdownMenuContent>
 				</DropdownMenu>
 			</Row>
-			<Row label="Born">
+			<Row label={t("account.profile.born")}>
 				<DatePicker
-					aria-label="Born"
+					aria-label={t("account.profile.born")}
 					className="h-8 w-full max-w-44"
 					value={shownBirth ?? undefined}
 					max={new Date().toISOString().slice(0, 10)}
 					yearPicker
 					clearable
-					placeholder="Not set"
+					placeholder={t("common.notSet")}
 					onChange={(value) => update.mutate({ birthDate: value ?? null })}
 				/>
 			</Row>
@@ -113,16 +125,16 @@ function NameField({ name }: { name: string }) {
 				validators={{
 					onChange: ({ value }) =>
 						!value.trim()
-							? "Your name can't be empty"
+							? t("account.profile.nameEmpty")
 							: value.trim().length > 120
-								? "Up to 120 characters"
+								? t("account.profile.nameTooLong", { n: 120 })
 								: undefined,
 				}}
 				listeners={{ onBlur: () => void form.handleSubmit() }}
 			>
 				{(f) => (
 					<f.RowTextField
-						label="Name"
+						label={t("account.profile.name")}
 						autoComplete="name"
 						enterKeyHint="done"
 					/>
@@ -137,26 +149,33 @@ function LanguageMenu() {
 	const update = useUpdateMe();
 	const active = useLocale();
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger
-				aria-label={t("account.language")}
-				className="inline-flex h-8 w-full max-w-44 items-center justify-between gap-2 rounded-full border bg-card px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-			>
-				{LANGUAGES[active].name}
-				<ChevronDown aria-hidden className="size-4 text-muted-foreground" />
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="start" className="min-w-44">
-				{LOCALES.map((locale) => (
-					<DropdownMenuItem
-						key={locale}
-						lang={LANGUAGES[locale].tag}
-						onClick={() => update.mutate({ locale })}
-					>
-						{LANGUAGES[locale].name}
-					</DropdownMenuItem>
-				))}
-			</DropdownMenuContent>
-		</DropdownMenu>
+		<div className="w-full max-w-44 space-y-1">
+			<DropdownMenu>
+				<DropdownMenuTrigger
+					aria-label={t("account.language")}
+					className="inline-flex h-8 w-full max-w-44 items-center justify-between gap-2 rounded-full border bg-card px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+				>
+					{LANGUAGES[active].name}
+					<ChevronDown aria-hidden className="size-4 text-muted-foreground" />
+				</DropdownMenuTrigger>
+				<DropdownMenuContent align="start" className="min-w-44">
+					{LOCALES.map((locale) => (
+						<DropdownMenuItem
+							key={locale}
+							lang={LANGUAGES[locale].tag}
+							onClick={() => update.mutate({ locale })}
+						>
+							{LANGUAGES[locale].name}
+						</DropdownMenuItem>
+					))}
+				</DropdownMenuContent>
+			</DropdownMenu>
+			{update.isError && (
+				<p role="alert" className="text-xs text-destructive">
+					{t("account.couldntSave")}
+				</p>
+			)}
+		</div>
 	);
 }
 
@@ -164,29 +183,25 @@ function RouteComponent() {
 	const { data: me } = useQuery(meOptions);
 
 	return (
-		<SettingsPage title="Profile">
-			<Group label="Account">
-				<Row label="Name">
+		<SettingsPage title={t("account.settings.profile")}>
+			<Group label={t("account.profile.account")}>
+				<Row label={t("account.profile.name")}>
 					{me ? (
 						<NameField name={me.name} />
 					) : (
 						<Skeleton className="h-4 w-40" />
 					)}
 				</Row>
-				<Row label="Email">
+				<Row label={t("account.email")}>
 					{me ? me.email : <Skeleton className="h-4 w-40" />}
 				</Row>
-				<Row label="Member since">
+				<Row label={t("account.profile.memberSince")}>
 					{!me ? (
 						<Skeleton className="h-4 w-40" />
 					) : me.createdAt ? (
-						new Date(me.createdAt).toLocaleDateString("en-GB", {
-							day: "numeric",
-							month: "short",
-							year: "numeric",
-						})
+						formatDate(new Date(me.createdAt), "dayMonthYear")
 					) : (
-						"N/A"
+						t("common.notAvailable")
 					)}
 				</Row>
 				<Row label={t("account.language")}>
@@ -197,12 +212,14 @@ function RouteComponent() {
 			{me ? (
 				<AboutYou sex={me.sex} birthDate={me.birthDate} />
 			) : (
-				<Group label="About you">
-					{["Sex", "Born"].map((label) => (
-						<Row key={label} label={label}>
-							<Skeleton className="h-8 w-44" />
-						</Row>
-					))}
+				<Group label={t("account.profile.aboutYou")}>
+					{[t("account.profile.sex"), t("account.profile.born")].map(
+						(label) => (
+							<Row key={label} label={label}>
+								<Skeleton className="h-8 w-44" />
+							</Row>
+						),
+					)}
 				</Group>
 			)}
 		</SettingsPage>
