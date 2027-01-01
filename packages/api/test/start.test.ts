@@ -161,3 +161,17 @@ for (const value of ["0", "-5", "30m"]) {
 		expect(await Bun.file(file).bytes()).toEqual(before);
 	});
 }
+
+// "false" from someone who doesn't want the version check must not leave it
+// running: whoever turns it off has to be able to trust that it's off.
+for (const value of ["false", "0", "no"]) {
+	test(`TILLIA_UPDATE_CHECK=${value}: exits non-zero, the database untouched`, async () => {
+		const before = await Bun.file(file).bytes();
+		const { code, stderr } = await start((vars) => {
+			vars.TILLIA_UPDATE_CHECK = value;
+		});
+		expect(code).not.toBe(0);
+		expect(stderr).toContain("TILLIA_UPDATE_CHECK must be on or off");
+		expect(await Bun.file(file).bytes()).toEqual(before);
+	});
+}

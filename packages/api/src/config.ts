@@ -226,3 +226,19 @@ function sessionTtlFrom(value: string | undefined) {
 		);
 	return minutes;
 }
+
+/**
+ * The daily version check (lib/update-check.ts). The image sets NODE_ENV: a
+ * development server or a test run neither asks nor counts.
+ */
+export const updateCheck =
+	updateCheckFrom(Bun.env.TILLIA_UPDATE_CHECK) &&
+	Bun.env.NODE_ENV === "production";
+
+// Someone who writes "false" means off, and must not find out later that the
+// server kept asking: anything but on or off stops the start.
+function updateCheckFrom(value: string | undefined) {
+	if (value === undefined || value === "" || value === "on") return true;
+	if (value === "off") return false;
+	throw new Error(`TILLIA_UPDATE_CHECK must be on or off, got ${value}`);
+}

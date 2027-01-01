@@ -19,5 +19,7 @@
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
-  }
+  },
+  // Run by bun, whose types this site doesn't need.
+  "exclude": ["**/*.test.ts"]
 }

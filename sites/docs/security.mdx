@@ -40,6 +40,7 @@ Personal keys stored in the clear by older versions are hashed at the next start
 - With an `https` origin the session cookie is `__Host-` prefixed and `Secure`; state-changing requests with the cookie must come from `ORIGIN`.
 - Uploaded documents are served with `Content-Security-Policy: sandbox` and `nosniff`.
 - With `TILLIA_NTFY_URL` set, the server sends [sync alerts](/notifications) there. They carry no health data.
+- The daily [update check](/operations#update-check) sends tillia.dev the server's version and nothing else. `TILLIA_UPDATE_CHECK=off` turns it off.
 - Every query is scoped to the signed-in member.
 - The image runs as an unprivileged user.
 

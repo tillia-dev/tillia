@@ -8,6 +8,7 @@ import { startGarminService } from "./lib/garmin/service";
 import { resumeJobs } from "./lib/jobs";
 import { startScheduler } from "./lib/scheduler";
 import { syncEveryone } from "./lib/sync";
+import { startUpdateCheck } from "./lib/update-check";
 
 export type { AppType } from "./app";
 export type { DocumentKind } from "./lib/document-reader";
@@ -56,6 +57,8 @@ const scheduler = startScheduler({
 	intervalMinutes: syncIntervalMinutes,
 	run: syncEveryone,
 });
+
+startUpdateCheck();
 
 // `docker stop` (SIGTERM) and Ctrl-C: the garmin child goes with the server.
 // As a container's PID 1 nothing does this by default.

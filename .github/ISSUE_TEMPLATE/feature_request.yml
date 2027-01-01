@@ -2,6 +2,10 @@ name: Feature request
 description: Something tillia could do.
 labels: [enhancement]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public: anyone can read it. Please leave out health data.
   - type: textarea
     id: problem
     attributes:

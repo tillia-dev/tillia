@@ -27,7 +27,7 @@ table) before changing auth, sync or documents.
 ```bash
 bun install                    # root; one lockfile for the workspace
 bun run dev                    # api :3010 + web :4000 (env in packages/api/.env.local)
-bun run test                   # bun test in api + web
+bun run test                   # bun test in api, web + landing
 bun run typecheck              # tsc --noEmit in api + web
 bun run check                  # Biome lint + format; `bunx biome check --write .` fixes
 bun run --filter @tillia/web build
@@ -108,6 +108,13 @@ doesn't do.
   account. After pushing: `cd sites/landing && bun run build && npx wrangler
   deploy`, then check the live page. Its links come from `sites/landing/.env`
   (gitignored: `VITE_DOCS_URL`, `VITE_GITHUB_URL`).
+- **Update check counts**: every server asks `tillia.dev/version.json` once a
+  day, and the landing Worker keeps totals in the D1 database `tillia-stats`
+  (`sites/landing/migrations`; `npx wrangler d1 migrations apply STATS
+  --remote` after adding one). Read them with `npx wrangler d1 execute STATS
+  --remote --command "SELECT * FROM update_checks ORDER BY day DESC LIMIT 50"`.
+  What is sent and kept is promised in `sites/docs/operations.mdx`: adding
+  anything to either needs the person's consent first, not just new docs.
 - **The app** ships as the image `ghcr.io/tillia-dev/tillia`, built by the
   release workflow (release-please) from `main`. Nothing is deployed by hand.
 

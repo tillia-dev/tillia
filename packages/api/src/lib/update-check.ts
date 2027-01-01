@@ -1,0 +1,85 @@
+/**
+ * Once a day, asks tillia.dev for the latest version, so Settings can say when
+ * there's a newer one. The request carries this version and nothing else, and
+ * tillia.dev counts it (sites/landing/worker/index.ts): that count is all the
+ * project knows about how many people run Tillia. On by default, so what it
+ * sends never grows without saying so in sites/docs/operations.mdx.
+ */
+import { join } from "node:path";
+import { z } from "zod";
+import pkg from "../../../../package.json";
+import { dataDir, updateCheck } from "../config";
+import { fetcher } from "../utils/fetcher";
+
+/** The release this server runs: release-please bumps the root package.json. */
+export const version = pkg.version;
+
+const VERSION_URL = "https://tillia.dev/version.json";
+const HOUR = 60 * 60 * 1000;
+
+// Strict, as it ends up in a link in the web app.
+const latestVersion = z.string().regex(/^\d+\.\d+\.\d+$/);
+const answer = z.object({ latest: latestVersion });
+const saved = z.object({ day: z.string(), latest: latestVersion.nullable() });
+
+let latest: string | null = null;
+
+/** The latest release, when it is newer than this server; null otherwise. */
+export const newVersion = () =>
+	latest && Bun.semver.order(latest, version) > 0 ? latest : null;
+
+/**
+ * Asks, unless this server already did on this UTC day. The day is kept in a
+ * file beside the database, and before the request rather than after: restarts
+ * and failures must not ask again, or one server would count as many.
+ */
+export async function checkForUpdate({
+	file = join(dataDir, "update-check.json"),
+	url = VERSION_URL,
+	now = new Date(),
+}: {
+	file?: string;
+	url?: string;
+	now?: Date;
+} = {}) {
+	const day = now.toISOString().slice(0, 10);
+	// No file yet, or not ours to read: as if never asked.
+	const last = saved.safeParse(
+		await Bun.file(file)
+			.json()
+			.catch(() => null),
+	).data;
+	latest = last?.latest ?? null;
+	if (last?.day === day) return;
+	await Bun.write(file, JSON.stringify({ day, latest }));
+
+	const { data, error } = await fetcher(`${url}?v=${version}`, answer, {
+		// Bun's own would add its version.
+		headers: { "User-Agent": "tillia" },
+		redirect: "error",
+		signal: AbortSignal.timeout(10_000),
+	});
+	if (error) {
+		console.log(`update check: no answer, trying again tomorrow (${error})`);
+		return;
+	}
+	latest = data.latest;
+	await Bun.write(file, JSON.stringify({ day, latest }));
+	if (newVersion())
+		console.log(`update check: ${latest} is out, this is ${version}`);
+}
+
+/** Checks now, then every hour whether a new day has begun. */
+export function startUpdateCheck() {
+	if (!updateCheck) {
+		console.log("update check: off");
+		return;
+	}
+	console.log(
+		"update check: daily, sends tillia.dev this version and nothing else (TILLIA_UPDATE_CHECK=off turns it off)",
+	);
+	const check = () =>
+		void checkForUpdate().catch((e) => console.log(`update check: ${e}`));
+	check();
+	setInterval(check, HOUR);
+}

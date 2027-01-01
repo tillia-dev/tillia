@@ -5,6 +5,7 @@ import {
 	ChevronRight,
 	ExternalLink,
 	FlaskConical,
+	Info,
 	KeyRound,
 	LogOut,
 	Plug,
@@ -13,6 +14,7 @@ import {
 	X,
 } from "lucide-react";
 import { createContext, type ReactNode, useContext, useRef } from "react";
+import { instanceOptions } from "@/api/instance.query";
 import { meOptions } from "@/api/me.query";
 import { sessionOptions } from "@/api/session.query";
 import { initials } from "@/components/app-shell";
@@ -202,7 +204,19 @@ const SECTIONS = [
 	{ to: "/settings/integrations", label: "Integrations", icon: Plug },
 	{ to: "/settings/members", label: "Members", icon: Users, owner: true },
 	{ to: "/settings/experimental", label: "Experimental", icon: FlaskConical },
+	{ to: "/settings/about", label: "About & feedback", icon: Info },
 ] as const;
+
+/** On the About row, when this server isn't the latest release. */
+function UpdateDot() {
+	const { data: instance } = useQuery(instanceOptions);
+	if (!instance?.newVersion) return null;
+	return (
+		<span className="size-2 shrink-0 rounded-full bg-primary">
+			<span className="sr-only">Update available</span>
+		</span>
+	);
+}
 
 const BOX = "block overflow-hidden rounded-xl border bg-card";
 const ROW =
@@ -240,6 +254,7 @@ export function SettingsMenu() {
 								<Link to={to} className={cn(ROW, "py-3.5")}>
 									<Icon className="size-5 text-muted-foreground" />
 									<span className="flex-1">{label}</span>
+									{to === "/settings/about" && <UpdateDot />}
 									<ChevronRight className="size-4 text-muted-foreground" />
 								</Link>
 							</li>
@@ -325,7 +340,8 @@ export function SettingsDialog({
 									className={cn(SIDE_ROW, "data-[status=active]:bg-muted")}
 								>
 									<Icon className="size-4 text-muted-foreground" />
-									{label}
+									<span className="flex-1">{label}</span>
+									{to === "/settings/about" && <UpdateDot />}
 								</Link>
 							),
 						)}

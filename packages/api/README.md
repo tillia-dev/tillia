@@ -40,6 +40,7 @@ the docs: `sites/docs`, starting with `configuration.mdx`.
 | scripts | `POST /api/cron/withings`, `/api/cron/garmin`, `/api/import/whoop` | `Bearer <personal key>`: that member's own integrations |
 | Withings, sending the browser back | `GET /api/withings/callback` | the signed `state` and the session cookie of the same member |
 | this server, calling out for sync alerts | `POST` to the root of `TILLIA_NTFY_URL` | none; the member's topic is in the JSON body |
+| this server, once a day in the image (`src/lib/update-check.ts`) | `GET https://tillia.dev/version.json?v=<version>` | none; nothing but the version is sent |
 
 Each member sees only their own data: every query is scoped to the caller,
 and the API's tests hold two members to it. The Garmin service keeps one

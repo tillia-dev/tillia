@@ -1,6 +1,6 @@
 ---
 title: Operations
-description: Data layout, backups, upgrades, reverse proxies and health checks.
+description: Data layout, backups, upgrades, the update check, reverse proxies and health checks.
 ---
 
 ## Data volume
@@ -12,6 +12,7 @@ Everything Tillia writes is under `/data`, the `tillia-data` volume in `docker-c
 ├── tillia.db          # SQLite: members, readings, integrations, sessions
 ├── tillia.db-wal      # SQLite write-ahead log (when present)
 ├── tillia.db-shm
+├── update-check.json  # the day of the last update check, and its answer
 ├── documents/          # uploaded files, documents/<userId>/<id>.<ext>
 └── garmin/             # Garmin sessions, one per connected account
 ```
@@ -47,6 +48,33 @@ docker compose up -d
 ```
 
 Database migrations run automatically at start, after the configuration is checked. Take a backup first. Read the release notes for anything that needs a new variable.
+
+## Update check
+
+Once a day, the server asks tillia.dev for the latest version. When there's a newer one, **Settings → About & feedback** shows it, with a link to the release notes. Nothing is installed by itself.
+
+This is the whole request:
+
+```http
+GET /version.json?v=0.6.0 HTTP/1.1
+Host: tillia.dev
+User-Agent: tillia
+Accept: */*
+Accept-Encoding: gzip, deflate, br, zstd
+Connection: keep-alive
+```
+
+It is also how the project learns roughly how many servers run Tillia, and on which versions: tillia.dev adds one to that day's total for the version that asked. Those totals are all Tillia stores. There is no ID for your server, and nothing about its members, their data or the features in use.
+
+Like any web request, this one comes from your IP address. Tillia's code never reads, stores or logs it. Cloudflare, which hosts tillia.dev, handles it to deliver the answer, and keeps its own sampled records of requests to the site for about a month, which can include the address. The code is in the repository, on [the server's side](https://github.com/tillia-dev/tillia/blob/main/packages/api/src/lib/update-check.ts) and on [tillia.dev's](https://github.com/tillia-dev/tillia/blob/main/sites/landing/worker/index.ts).
+
+To turn it off, set this in `.env` and run `docker compose up -d`:
+
+```sh
+TILLIA_UPDATE_CHECK=off
+```
+
+Only the image checks: a server run from source doesn't, unless you set `NODE_ENV=production`.
 
 ## Reverse proxy
 
