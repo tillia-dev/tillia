@@ -17,6 +17,7 @@ import { type Context, Hono } from "hono";
 import { origin } from "../config";
 import { db } from "../db";
 import * as schema from "../db/schema";
+import { localeOf, translatorOf } from "../i18n";
 import { page, randomToken, sha256 } from "./page";
 import { clientIp, rateLimit } from "./rate-limit";
 import type { User } from "./session";
@@ -112,7 +113,7 @@ export type AuthorizationRequest = {
 type Checked =
 	| { ok: true; request: AuthorizationRequest }
 	/** Can't go back to the client: the redirect URI isn't one it registered. */
-	| { ok: false; fatal: string }
+	| { ok: false; fatal: "auth.unknownApp" | "auth.unknownAddress" }
 	| { ok: false; redirect: string };
 
 function backTo(
@@ -137,8 +138,7 @@ export async function checkAuthorization(q: URLSearchParams): Promise<Checked> {
 				.where(eq(schema.oauthClients.id, clientId))
 				.limit(1)
 		: [];
-	if (!client)
-		return { ok: false, fatal: "This app isn't registered with tillia." };
+	if (!client) return { ok: false, fatal: "auth.unknownApp" };
 	const asked = q.get("redirect_uri");
 	const redirectUri =
 		asked ??
@@ -147,7 +147,7 @@ export async function checkAuthorization(q: URLSearchParams): Promise<Checked> {
 	if (!redirectUri || !client.redirectUris.includes(redirectUri))
 		return {
 			ok: false,
-			fatal: "This app asked to send you to an address it didn't register.",
+			fatal: "auth.unknownAddress",
 		};
 	const state = q.get("state") ?? undefined;
 	const refuse = (error: string, description: string) => ({
@@ -404,7 +404,10 @@ oauthRoutes.get("/oauth/authorize", async (c) => {
 	const checked = await checkAuthorization(query);
 	if (checked.ok) return c.redirect(`/consent?${query}`, 302);
 	if ("redirect" in checked) return c.redirect(checked.redirect, 302);
-	return c.html(page("Tillia", checked.fatal), 400);
+	return c.html(
+		page(localeOf(c), "Tillia", translatorOf(c)(checked.fatal)),
+		400,
+	);
 });
 
 oauthRoutes.post("/oauth/token", async (c) => {

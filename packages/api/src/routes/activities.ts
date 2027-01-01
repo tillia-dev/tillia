@@ -16,6 +16,7 @@ import { describeRoute, validator } from "hono-openapi";
 import { z } from "zod";
 import { db } from "../db";
 import * as schema from "../db/schema";
+import { translatorOf } from "../i18n";
 import { addDays } from "../lib/cycle";
 import { loadFitness } from "../lib/fitness-store";
 import { KIND_BY_TYPE_KEY, kindOf } from "../lib/garmin/constants";
@@ -429,7 +430,7 @@ export default app
 				.limit(1);
 
 			if (!activity) {
-				return c.json({ error: "Activity not found" }, 404);
+				return c.json({ error: translatorOf(c)("activities.notFound") }, 404);
 			}
 
 			// Details are fetched from Garmin on first view and cached from then

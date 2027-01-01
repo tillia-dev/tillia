@@ -10,6 +10,7 @@
  * Informational estimates, not medical advice: the wording never diagnoses.
  * Pure: no database. The loader is in ./flags-store.
  */
+import { type Translator, translator } from "../i18n";
 import { addDays, type CycleSummary } from "./cycle";
 import type { DayFeatures } from "./features";
 
@@ -78,23 +79,27 @@ export function lutealRise(cycle: CycleSummary | null, date: string): number {
 const round = (x: number) => Math.round(x);
 
 /** The signals that fired on one night, in words. */
-function nightSignals(f: DayFeatures, cycle: CycleSummary | null): string[] {
+function nightSignals(
+	f: DayFeatures,
+	cycle: CycleSummary | null,
+	t: Translator,
+): string[] {
 	const out: string[] = [];
 	const rhr = f.resting_heart_rate.delta;
 	if (rhr !== null) {
 		const rise = rhr - lutealRise(cycle, f.date);
 		if (rise >= RHR_RISE_BPM - EPS)
-			out.push(`resting heart rate ${round(rise)} bpm above your usual`);
+			out.push(t("flags.restingHr", { rise: round(rise) }));
 	}
 	const hrv = f.hrv_last_night_avg;
 	if (hrv.delta !== null && hrv.baseline) {
 		const drop = -hrv.delta / hrv.baseline;
 		if (drop >= HRV_DROP - EPS)
-			out.push(`HRV ${round(drop * 100)}% below your usual`);
+			out.push(t("flags.hrv", { drop: round(drop * 100) }));
 	}
 	const resp = f.sleep_respiration_avg.delta;
 	if (resp !== null && resp >= RESPIRATION_RISE_BRPM - EPS)
-		out.push(`breathing rate ${resp.toFixed(1)} breaths/min above your usual`);
+		out.push(t("flags.breathing", { rise: resp }));
 	return out;
 }
 
@@ -102,10 +107,11 @@ function illness(
 	features: DayFeatures[],
 	cycle: CycleSummary | null,
 	today: string,
+	t: Translator,
 ): Flag | null {
 	const hits = features
 		.filter((f) => f.date <= today)
-		.map((f) => ({ date: f.date, signals: nightSignals(f, cycle) }))
+		.map((f) => ({ date: f.date, signals: nightSignals(f, cycle, t) }))
 		.filter((n) => n.signals.length >= SIGNALS_PER_NIGHT);
 	// Runs of consecutive dates; the latest run long enough that still counts.
 	const runs: (typeof hits)[] = [];
@@ -130,6 +136,7 @@ function strain(
 	features: DayFeatures[],
 	loads: LoadDay[],
 	today: string,
+	t: Translator,
 ): Flag | null {
 	const within = (days: number) =>
 		loads
@@ -158,8 +165,11 @@ function strain(
 		kind: "strain",
 		since: (below[0] as DayFeatures).date,
 		signals: [
-			`training load this week ${ratio.toFixed(1)}× your 4-week average`,
-			`HRV below your usual on ${below.length} of the last ${nights.length} nights`,
+			t("flags.load", { ratio }),
+			t("flags.hrvNights", {
+				below: below.length,
+				nights: nights.length,
+			}),
 		],
 	};
 }
@@ -174,10 +184,12 @@ export function detectFlags(input: {
 	cycle: CycleSummary | null;
 	loads: LoadDay[];
 	today: string;
+	/** The language the signals are worded in. */
+	t?: Translator;
 }): Flag[] {
-	const { features, cycle, loads, today } = input;
+	const { features, cycle, loads, today, t = translator() } = input;
 	return [
-		illness(features, cycle, today),
-		strain(features, loads, today),
+		illness(features, cycle, today, t),
+		strain(features, loads, today, t),
 	].filter((f): f is Flag => f !== null);
 }

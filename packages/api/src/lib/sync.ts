@@ -16,7 +16,7 @@ export type SyncResult = {
 	failure?: SyncFailure | undefined;
 };
 
-export const WHOOP_NOT_SYNCED = "WHOOP is imported from an export, not synced";
+const WHOOP_NOT_SYNCED = "WHOOP is imported from an export, not synced";
 
 /** A thrown error: a bug or the database, not the vendor. */
 export function unexpected(error: unknown): SyncFailure {

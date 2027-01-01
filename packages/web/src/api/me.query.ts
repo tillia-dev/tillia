@@ -4,6 +4,7 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
+import { followMember, type Locale } from "@/i18n";
 import { client } from "@/lib/hono";
 
 type Me = InferResponseType<typeof client.api.me.$get, 200>;
@@ -14,7 +15,10 @@ export const meOptions = queryOptions({
 	queryFn: async () => {
 		const res = await client.api.me.$get();
 		if (!res.ok) throw new Error(`/api/me: ${res.status}`);
-		return res.json();
+		const me = await res.json();
+		// Here, so nothing of a profile shows before its language does.
+		await followMember(me.locale);
+		return me;
 	},
 	staleTime: 60 * 1000,
 	// Polled so a session that ended elsewhere (signed out, expired) shows
@@ -23,7 +27,7 @@ export const meOptions = queryOptions({
 });
 
 /**
- * Sets name, sex and/or birth date (null clears sex or birth date), or marks
+ * Sets name, sex, birth date (null clears those two) and/or language, or marks
  * onboarding finished; the profile refetches.
  */
 export function useUpdateMe() {
@@ -33,6 +37,7 @@ export function useUpdateMe() {
 			name?: string;
 			sex?: "male" | "female" | null;
 			birthDate?: string | null;
+			locale?: Locale;
 			onboarded?: true;
 		}) => {
 			const res = await client.api.me.$patch({ json: body });

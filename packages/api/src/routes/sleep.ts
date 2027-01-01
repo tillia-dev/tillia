@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { describeRoute } from "hono-openapi";
 import { db } from "../db";
 import * as schema from "../db/schema";
+import { translatorOf } from "../i18n";
 
 const app = new Hono();
 
@@ -40,7 +41,7 @@ export default app
 				.orderBy(desc(nights.date))
 				.limit(1);
 			if (!night)
-				return c.json({ error: "No sleep recorded for that night" }, 404);
+				return c.json({ error: translatorOf(c)("sleep.noNight") }, 404);
 
 			const [previous] = await db
 				.select({ date: nights.date })

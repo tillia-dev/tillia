@@ -144,7 +144,7 @@ afterAll(async () => {
 beforeEach(async () => {
 	await db.delete(schema.integrations);
 	await db.delete(schema.observations);
-	await db.update(schema.users).set({ ntfyTopic: null });
+	await db.update(schema.users).set({ ntfyTopic: null, locale: null });
 	withingsAnswer = {};
 	garminFails = {};
 	asked = [];
@@ -158,6 +158,7 @@ const request = async (
 	path: string,
 	method = "GET",
 	body?: unknown,
+	headers?: Record<string, string>,
 ) =>
 	app.request(new URL(path, ORIGIN), {
 		method,
@@ -165,6 +166,7 @@ const request = async (
 			Authorization: `Bearer ${await idp.accessToken(user, ORIGIN)}`,
 			Origin: ORIGIN,
 			"Content-Type": "application/json",
+			...headers,
 		},
 		...(body !== undefined && { body: JSON.stringify(body) }),
 	});
@@ -397,6 +399,51 @@ describe("alerts", () => {
 		expect(ntfy.messages).toHaveLength(2);
 		expect(logged.join("\n")).not.toContain("ada-topic");
 		expect(logged.join("\n")).not.toContain("zz-upstream");
+	});
+
+	// Sent with no browser there to say a language, and two people on one
+	// Tillia needn't share one.
+	test("each member is told in their own language", async () => {
+		const french = { "Accept-Language": "fr-FR,fr;q=0.9" };
+		const hers = await subscribed(ada);
+		const graces = await connect(grace, "garmin");
+		// Grace never chose: the language she set her topic in is kept.
+		await request(
+			grace,
+			"/api/notifications/ntfy",
+			"PUT",
+			{ topic: "grace-topic" },
+			french,
+		);
+		for (const row of [hers, graces]) {
+			await status.recordSync(row, down, at(0));
+			await status.recordSync(row, down, at(24));
+		}
+		expect(ntfy.messages.map((m) => [m.topic, m.title])).toEqual([
+			["ada-topic", "Garmin sync is failing"],
+			["grace-topic", "La synchronisation de Garmin échoue"],
+		]);
+
+		// A choice outlives the browser it is read in next.
+		await request(ada, "/api/me", "PATCH", { locale: "fr" });
+		await request(ada, "/api/notifications/ntfy", "PUT", { topic: "ada-2" });
+		await status.recordSync(hers, undefined, at(25));
+		expect(ntfy.messages.at(-1)).toMatchObject({
+			topic: "ada-2",
+			title: "Garmin se synchronise à nouveau",
+		});
+		const locale = async (user: typeof ada) =>
+			(
+				(await (await request(user, "/api/me")).json()) as {
+					locale: string | null;
+				}
+			).locale;
+		expect(await locale(ada)).toBe("fr");
+		expect(
+			(await request(ada, "/api/me", "PATCH", { locale: "xx" })).status,
+		).toBe(400);
+		await request(grace, "/api/me", "PATCH", { locale: "en" });
+		expect(await locale(ada)).toBe("fr");
 	});
 
 	test("two syncs ending at once send one message", async () => {

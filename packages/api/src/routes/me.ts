@@ -5,6 +5,7 @@ import { describeRoute, validator } from "hono-openapi";
 import { z } from "zod";
 import { db } from "../db";
 import * as schema from "../db/schema";
+import { type Locale, locales } from "../i18n/locales";
 import { hashApiKey } from "../lib/api-key";
 import { requireUser } from "../lib/auth";
 import { featureFlagKeys } from "../lib/feature-flags";
@@ -27,6 +28,7 @@ export default app
 					name: schema.users.name,
 					sex: schema.users.sex,
 					birthDate: schema.users.birthDate,
+					locale: schema.users.locale,
 					onboardedAt: schema.users.onboardedAt,
 					createdAt: schema.users.createdAt,
 				})
@@ -41,7 +43,7 @@ export default app
 			});
 		},
 	)
-	// Name, sex and birth date, each optional: null clears sex or birth date.
+	// Name, sex, birth date and language, each optional: null clears sex or birth date.
 	// `onboarded: true` marks first-run onboarding finished (or skipped).
 	.patch(
 		"/",
@@ -51,6 +53,7 @@ export default app
 				name?: unknown;
 				sex?: unknown;
 				birthDate?: unknown;
+				locale?: unknown;
 				onboarded?: unknown;
 			} | null;
 			if (!body) return c.json({ error: "Expected a JSON body" }, 400);
@@ -58,6 +61,7 @@ export default app
 				name?: string;
 				sex?: "male" | "female" | null;
 				birthDate?: string | null;
+				locale?: Locale;
 				onboardedAt?: Date;
 			} = {};
 			if ("name" in body) {
@@ -65,6 +69,12 @@ export default app
 				if (!name || name.length > 120)
 					return c.json({ error: "name is 1 to 120 characters" }, 400);
 				set.name = name;
+			}
+			if ("locale" in body) {
+				const locale = locales.find((l) => l === body.locale);
+				if (!locale)
+					return c.json({ error: `locale is ${locales.join(" or ")}` }, 400);
+				set.locale = locale;
 			}
 			if ("onboarded" in body) {
 				if (body.onboarded !== true)

@@ -2,6 +2,7 @@ import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { ntfyUrl, origin } from "../config";
 import { db } from "../db";
 import * as schema from "../db/schema";
+import { StoredMessage, type Translator, translator } from "../i18n";
 import { decrypt } from "../utils/crypto";
 import { HttpError } from "../utils/fetcher";
 import { sendNtfy } from "./ntfy";
@@ -31,21 +32,17 @@ const NAMES = {
 } as const satisfies Record<Integration["vendor"], string>;
 
 /** What the member reads about a failure: fixed text, nothing from upstream. */
-export function syncErrorMessage(
+export const syncErrorMessage = (
 	vendor: Integration["vendor"],
 	code: SyncErrorCode,
-) {
-	const name = NAMES[vendor];
-	return {
-		sign_in: `${name} no longer accepts the saved sign-in. Reconnect it to resume syncing.`,
-		rate_limited: `${name} is limiting requests. Tillia tries again at the next sync.`,
-		unavailable: `${name} couldn't be reached or answered with an error. Tillia tries again at the next sync.`,
-		incomplete: `Some of ${name}'s data couldn't be fetched. Tillia tries again at the next sync.`,
-		not_set_up: `${name} isn't set up on this Tillia any more. Ask whoever runs it.`,
-		unexpected:
-			"The sync hit a problem in Tillia. Whoever runs it can find the details in the server log.",
-	}[code];
-}
+	t: Translator = translator(),
+) => t(`sync.${code}`, { name: NAMES[vendor] });
+
+/** The same, for a failed import to keep. */
+export const storedSyncError = (
+	vendor: Integration["vendor"],
+	code: SyncErrorCode,
+) => new StoredMessage(`sync.${code}`, { name: NAMES[vendor] });
 
 /** A failed upstream request, read by its HTTP status. */
 export function failureFrom(error: unknown): SyncFailure {
@@ -67,6 +64,7 @@ export function syncState(
 		Integration,
 		"vendor" | "lastSyncAttemptAt" | "syncFailingSince" | "syncError"
 	>,
+	t: Translator,
 ) {
 	if (row.vendor === "whoop") return null;
 	const { vendor, syncError: code } = row;
@@ -80,7 +78,7 @@ export function syncState(
 		lastAttemptAt: row.lastSyncAttemptAt,
 		failingSince: row.syncFailingSince,
 		error: code
-			? { kind: KINDS[code], message: syncErrorMessage(vendor, code) }
+			? { kind: KINDS[code], message: syncErrorMessage(vendor, code, t) }
 			: null,
 	};
 }
@@ -155,14 +153,16 @@ export async function recordSync(
 	}
 }
 
-/** The member's topic, when there is also a server to reach it through. */
-async function topicOf(userId: string) {
+/** The member's topic and language, when there is also a server to reach it through. */
+async function recipientOf(userId: string) {
 	if (!ntfyUrl) return null;
 	const [user] = await db
-		.select({ topic: schema.users.ntfyTopic })
+		.select({ topic: schema.users.ntfyTopic, locale: schema.users.locale })
 		.from(schema.users)
 		.where(eq(schema.users.id, userId));
-	return user?.topic ? decrypt(user.topic) : null;
+	return user?.topic
+		? { topic: decrypt(user.topic), t: translator(user.locale) }
+		: null;
 }
 
 async function send(
@@ -176,7 +176,8 @@ async function send(
 		message,
 		click: `${origin}/settings/integrations/${vendor}`,
 	});
-	if (sent.isErr()) console.error(`sync: alert for ${userId}: ${sent.error}`);
+	if (sent.isErr())
+		console.error(`sync: alert for ${userId}: ${sent.error.in(translator())}`);
 	return sent.isOk();
 }
 
@@ -187,8 +188,9 @@ async function alertFailing(
 	now: Date,
 ) {
 	if (row.alertedAt || !alertDue(row.failingSince, now)) return;
-	const topic = await topicOf(integration.userId);
-	if (!topic) return;
+	const recipient = await recipientOf(integration.userId);
+	if (!recipient) return;
+	const { topic, t: say } = recipient;
 
 	const t = schema.integrations;
 	// Claimed before sending, so two syncs ending together send one message.
@@ -210,9 +212,9 @@ async function alertFailing(
 		integration,
 		topic,
 		KINDS[code] === "reconnect"
-			? `${name} needs reconnecting`
-			: `${name} sync is failing`,
-		syncErrorMessage(integration.vendor, code),
+			? say("sync.needsReconnecting", { name })
+			: say("sync.failing", { name }),
+		syncErrorMessage(integration.vendor, code, say),
 	);
 	// Not told: the next run tries again.
 	if (!sent)
@@ -230,14 +232,15 @@ async function alertRecovered(integration: Synced, alertedAt: Date) {
 		.where(and(eq(t.id, integration.id), isNotNull(t.syncAlertedAt)))
 		.returning({ id: t.id });
 	if (!claimed) return;
-	const topic = await topicOf(integration.userId);
-	if (!topic) return;
+	const recipient = await recipientOf(integration.userId);
+	if (!recipient) return;
+	const { topic, t: say } = recipient;
 
 	const sent = await send(
 		integration,
 		topic,
-		`${NAMES[integration.vendor]} is syncing again`,
-		"New data is coming in again.",
+		say("sync.recovered", { name: NAMES[integration.vendor] }),
+		say("sync.recoveredMessage"),
 	);
 	// Not told: the next successful run tries again.
 	if (!sent)

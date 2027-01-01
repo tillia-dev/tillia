@@ -4,6 +4,7 @@ import { describeRoute, validator } from "hono-openapi";
 import { z } from "zod";
 import { db } from "../db";
 import * as schema from "../db/schema";
+import { translatorOf } from "../i18n";
 import { GarminClient } from "../lib/garmin/sdk";
 import { garminAvailable } from "../lib/garmin/service";
 import { enqueueCatchUp, enqueueImport } from "../lib/jobs";
@@ -15,12 +16,11 @@ const SIGN_IN_FAILURES = {
 	// Not a 401: the web app takes any 401 from /api as its own session gone.
 	refused: {
 		status: 422,
-		error: "Garmin refused the sign-in: check the email and password",
+		error: "integrations.garminRefused",
 	},
 	unavailable: {
 		status: 502,
-		error:
-			"Garmin couldn't be reached or is limiting sign-ins. Try again later.",
+		error: "integrations.garminDown",
 	},
 } as const;
 
@@ -62,7 +62,10 @@ export default app
 		),
 		async (c) => {
 			if (!garminAvailable())
-				return c.json({ error: "Garmin is not available on this server" }, 503);
+				return c.json(
+					{ error: translatorOf(c)("integrations.garminUnavailable") },
+					503,
+				);
 			const userId = c.var.user.id;
 			const data = c.req.valid("json");
 
@@ -93,7 +96,7 @@ export default app
 				);
 				if (outcome !== "ok") {
 					const { error, status } = SIGN_IN_FAILURES[outcome];
-					return c.json({ error }, status);
+					return c.json({ error: translatorOf(c)(error) }, status);
 				}
 				const [updated] = await db
 					.update(schema.integrations)
@@ -108,7 +111,10 @@ export default app
 				// Removed while Garmin was answering: the new session goes too.
 				if (!updated) {
 					await purgeLeftovers(integration);
-					return c.json({ error: "Could not save the integration" }, 500);
+					return c.json(
+						{ error: translatorOf(c)("integrations.notSaved") },
+						500,
+					);
 				}
 				await enqueueCatchUp(updated, data.startDate);
 				return c.json({ message: "Garmin reconnected" }, 200);
@@ -121,7 +127,7 @@ export default app
 				.values({ vendor: "garmin", ...credentials, userId })
 				.returning();
 			if (!created)
-				return c.json({ error: "Could not save the integration" }, 500);
+				return c.json({ error: translatorOf(c)("integrations.notSaved") }, 500);
 
 			const outcome = await client.signIn(
 				created.id,
@@ -132,7 +138,7 @@ export default app
 				// Only what is under this id: a refused sign-in takes no data.
 				await purgeLeftovers(created);
 				const { error, status } = SIGN_IN_FAILURES[outcome];
-				return c.json({ error }, status);
+				return c.json({ error: translatorOf(c)(error) }, status);
 			}
 
 			// The history import runs in the background (lib/jobs.ts): it can

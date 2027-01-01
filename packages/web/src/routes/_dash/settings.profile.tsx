@@ -12,6 +12,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LANGUAGES, LOCALES, t, useLocale } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_dash/settings/profile")({
@@ -131,6 +132,34 @@ function NameField({ name }: { name: string }) {
 	);
 }
 
+/** What the app is in. Until it's chosen, the browser's language. */
+function LanguageMenu() {
+	const update = useUpdateMe();
+	const active = useLocale();
+	return (
+		<DropdownMenu>
+			<DropdownMenuTrigger
+				aria-label={t("account.language")}
+				className="inline-flex h-8 w-full max-w-44 items-center justify-between gap-2 rounded-full border bg-card px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+			>
+				{LANGUAGES[active].name}
+				<ChevronDown aria-hidden className="size-4 text-muted-foreground" />
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="start" className="min-w-44">
+				{LOCALES.map((locale) => (
+					<DropdownMenuItem
+						key={locale}
+						lang={LANGUAGES[locale].tag}
+						onClick={() => update.mutate({ locale })}
+					>
+						{LANGUAGES[locale].name}
+					</DropdownMenuItem>
+				))}
+			</DropdownMenuContent>
+		</DropdownMenu>
+	);
+}
+
 function RouteComponent() {
 	const { data: me } = useQuery(meOptions);
 
@@ -159,6 +188,9 @@ function RouteComponent() {
 					) : (
 						"N/A"
 					)}
+				</Row>
+				<Row label={t("account.language")}>
+					{me ? <LanguageMenu /> : <Skeleton className="h-8 w-44" />}
 				</Row>
 			</Group>
 

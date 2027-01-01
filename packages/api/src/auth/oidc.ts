@@ -18,6 +18,7 @@ import * as client from "openid-client";
 import { type AuthMode, encryptionKey, origin } from "../config";
 import { db } from "../db";
 import * as schema from "../db/schema";
+import { localeOf, translatorOf } from "../i18n";
 import { hashApiKey } from "../lib/api-key";
 import { generateApiKey } from "../utils/id";
 import { nameFromEmail } from "./name";
@@ -83,6 +84,7 @@ export function oidc(mode: Oidc) {
 
 	/** GET /auth/login: off to the provider, back at /auth/callback. */
 	async function login(c: Context) {
+		const t = translatorOf(c);
 		const returnTo = safeReturnTo(c.req.query("returnTo"), origin);
 		let config: client.Configuration;
 		try {
@@ -90,10 +92,15 @@ export function oidc(mode: Oidc) {
 		} catch (err) {
 			console.error(String(err));
 			return c.html(
-				page("Tillia", `${mode.name} can't be reached. Try again soon.`, {
-					label: "Try again",
-					href: `/auth/login?returnTo=${encodeURIComponent(returnTo)}`,
-				}),
+				page(
+					localeOf(c),
+					"Tillia",
+					t("auth.providerDown", { name: mode.name }),
+					{
+						label: t("auth.tryAgain"),
+						href: `/auth/login?returnTo=${encodeURIComponent(returnTo)}`,
+					},
+				),
 				503,
 			);
 		}
@@ -120,27 +127,28 @@ export function oidc(mode: Oidc) {
 
 	/** GET /auth/callback: the provider's answer becomes a tillia session. */
 	async function callback(c: Context) {
+		const t = translatorOf(c);
 		const raw = await getSignedCookie(c, loginKey, loginCookie);
 		deleteCookie(c, loginCookie, cookieBase);
 		const login = raw ? parseLogin(raw) : undefined;
 		const fail = (status: 400 | 502 | 503, message: string) =>
 			c.html(
-				page("Tillia", message, {
-					label: "Try again",
+				page(localeOf(c), "Tillia", message, {
+					label: t("auth.tryAgain"),
 					href: `/auth/login?returnTo=${encodeURIComponent(login?.returnTo ?? "/")}`,
 				}),
 				status,
 			);
-		if (!login) return fail(400, "This sign-in expired. Start again.");
+		if (!login) return fail(400, t("auth.expired"));
 		const error = c.req.query("error");
-		if (error) return fail(400, `${mode.name} didn't sign you in (${error}).`);
+		if (error) return fail(400, t("auth.refused", { name: mode.name, error }));
 
 		let config: client.Configuration;
 		try {
 			config = await provider();
 		} catch (err) {
 			console.error(String(err));
-			return fail(503, `${mode.name} can't be reached. Try again soon.`);
+			return fail(503, t("auth.providerDown", { name: mode.name }));
 		}
 		let claims: client.IDToken;
 		let accessToken: string;
@@ -164,10 +172,7 @@ export function oidc(mode: Oidc) {
 			accessToken = tokens.access_token;
 		} catch (err) {
 			console.error("OIDC callback:", err);
-			return fail(
-				502,
-				`${mode.name}'s answer couldn't be verified. Start again.`,
-			);
+			return fail(502, t("auth.unverified", { name: mode.name }));
 		}
 		let { email, name } = claims as { email?: unknown; name?: unknown };
 		if (typeof email !== "string") {
