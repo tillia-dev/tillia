@@ -9,17 +9,15 @@ import { join } from "node:path";
 import { z } from "zod";
 import pkg from "../../../../package.json";
 import { dataDir, updateCheck } from "../config";
-import { fetcher } from "../utils/fetcher";
 
 /** The release this server runs: release-please bumps the root package.json. */
 export const version = pkg.version;
 
-const VERSION_URL = "https://tillia.dev/version.json";
+const VERSION_URL = "https://tillia.dev/api/version";
 const HOUR = 60 * 60 * 1000;
 
 // Strict, as it ends up in a link in the web app.
 const latestVersion = z.string().regex(/^\d+\.\d+\.\d+$/);
-const answer = z.object({ latest: latestVersion });
 const saved = z.object({ day: z.string(), latest: latestVersion.nullable() });
 
 let latest: string | null = null;
@@ -53,17 +51,21 @@ export async function checkForUpdate({
 	if (last?.day === day) return;
 	await Bun.write(file, JSON.stringify({ day, latest }));
 
-	const { data, error } = await fetcher(`${url}?v=${version}`, answer, {
-		// Bun's own would add its version.
-		headers: { "User-Agent": "tillia" },
-		redirect: "error",
-		signal: AbortSignal.timeout(10_000),
-	});
-	if (error) {
+	try {
+		const res = await fetch(`${url}?v=${version}`, {
+			// Bun's own would add its version.
+			headers: { "User-Agent": "tillia" },
+			redirect: "error",
+			signal: AbortSignal.timeout(10_000),
+		});
+		if (!res.ok) throw new Error(`tillia.dev answered ${res.status}`);
+		const body = latestVersion.safeParse(await res.text());
+		if (!body.success) throw new Error("tillia.dev didn't send a version");
+		latest = body.data;
+	} catch (error) {
 		console.log(`update check: no answer, trying again tomorrow (${error})`);
 		return;
 	}
-	latest = data.latest;
 	await Bun.write(file, JSON.stringify({ day, latest }));
 	if (newVersion())
 		console.log(`update check: ${latest} is out, this is ${version}`);

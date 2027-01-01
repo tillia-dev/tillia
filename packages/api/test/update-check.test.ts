@@ -52,12 +52,12 @@ beforeAll(async () => {
 			return respond();
 		},
 	});
-	url = new URL("/version.json", server.url).href;
+	url = new URL("/api/version", server.url).href;
 });
 
 beforeEach(async () => {
 	asked = [];
-	respond = () => Response.json({ latest: "999.0.0" });
+	respond = () => new Response("999.0.0");
 	file = join(dir, `${crypto.randomUUID()}.json`);
 });
 
@@ -108,7 +108,7 @@ test("a failure waits for the next day, and keeps what was known", async () => {
 
 test("only a newer release is offered", async () => {
 	for (const latest of [pkg.version, "0.0.1"]) {
-		respond = () => Response.json({ latest });
+		respond = () => new Response(latest);
 		await check.checkForUpdate({
 			file: `${file}-${latest}`,
 			url,
@@ -135,7 +135,7 @@ for (const [setting, asks] of [
 				`const asked = [];
 				globalThis.fetch = async (url) => {
 					asked.push(String(url));
-					return Response.json({ latest: "0.0.1" });
+					return new Response("0.0.1");
 				};
 				console.log = () => {};
 				const { startUpdateCheck } = await import(${JSON.stringify(join(import.meta.dir, "../src/lib/update-check.ts"))});
@@ -155,15 +155,20 @@ for (const [setting, asks] of [
 			},
 		);
 		expect(JSON.parse(await new Response(child.stdout).text())).toEqual(
-			asks ? [`https://tillia.dev/version.json?v=${pkg.version}`] : [],
+			asks ? [`https://tillia.dev/api/version?v=${pkg.version}`] : [],
 		);
 	});
 }
 
 // The web app links to the release by this string.
 test("an answer that isn't a version is ignored", async () => {
-	for (const latest of ["999.0.0/../../evil", "v999.0.0", "", 999]) {
-		respond = () => Response.json({ latest });
+	for (const latest of [
+		"999.0.0/../../evil",
+		"v999.0.0",
+		"",
+		"<!doctype html>",
+	]) {
+		respond = () => new Response(latest);
 		await check.checkForUpdate({
 			file: `${file}-${asked.length}`,
 			url,

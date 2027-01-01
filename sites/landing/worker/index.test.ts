@@ -56,10 +56,10 @@ const kept = () => db.query("SELECT * FROM update_checks").all();
 
 test("servers on one version share one row: a total, nothing about any of them", async () => {
 	for (const ip of ["203.0.113.1", "203.0.113.2"])
-		await ask("/version.json?v=0.6.0", {
+		await ask("/api/version?v=0.6.0", {
 			headers: { "CF-Connecting-IP": ip, "User-Agent": "tillia" },
 		});
-	await ask("/version.json?v=0.5.1");
+	await ask("/api/version?v=0.5.1");
 	expect(kept()).toEqual([
 		{ day: today, version: "0.6.0", checks: 2 },
 		{ day: today, version: "0.5.1", checks: 1 },
@@ -68,29 +68,35 @@ test("servers on one version share one row: a total, nothing about any of them",
 
 test("nothing but a version can be stored", async () => {
 	for (const path of [
-		"/version.json",
-		"/version.json?v=",
-		"/version.json?v=ada@example.com",
-		"/version.json?v=0.6.0-from-my-house",
-		"/version.json?v=1234.0.0",
+		"/api/version",
+		"/api/version?v=",
+		"/api/version?v=ada@example.com",
+		"/api/version?v=0.6.0-from-my-house",
+		"/api/version?v=1234.0.0",
 	])
 		expect((await ask(path)).status).toBe(200);
-	await ask("/version.json?v=0.6.0", { method: "HEAD" });
+	await ask("/api/version?v=0.6.0", { method: "HEAD" });
 	expect(kept()).toEqual([]);
 });
 
 test("a server gets its answer even when it can't be counted", async () => {
 	db.run("DROP TABLE update_checks");
-	const res = await ask("/version.json?v=0.6.0");
-	expect(await res.json()).toEqual({ latest: "0.7.0" });
+	const res = await ask("/api/version?v=0.6.0");
+	// The bare version: a server compares the whole body with Bun.semver.
+	expect(await res.text()).toBe("0.7.0");
 	// A cached answer would leave the next server uncounted.
 	expect(res.headers.get("Cache-Control")).toBe("no-store");
 });
 
-test("GitHub being down is an error, never a wrong version", async () => {
-	github = () => new Response("rate limited", { status: 429 });
-	expect((await ask("/version.json?v=0.6.0")).status).toBe(502);
-	expect(kept()).toHaveLength(1);
+test("GitHub being down or changed is an error, never a wrong version", async () => {
+	for (const answer of [
+		() => new Response("rate limited", { status: 429 }),
+		() => Response.json({}),
+	]) {
+		github = answer;
+		expect((await ask("/api/version?v=0.6.0")).status).toBe(502);
+	}
+	expect(kept()).toEqual([{ day: today, version: "0.6.0", checks: 2 }]);
 });
 
 test("the Worker keeps no request logs, which would hold IP addresses", async () => {

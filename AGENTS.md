@@ -108,7 +108,7 @@ doesn't do.
   account. After pushing: `cd sites/landing && bun run build && npx wrangler
   deploy`, then check the live page. Its links come from `sites/landing/.env`
   (gitignored: `VITE_DOCS_URL`, `VITE_GITHUB_URL`).
-- **Update check counts**: every server asks `tillia.dev/version.json` once a
+- **Update check counts**: every server asks `tillia.dev/api/version` once a
   day, and the landing Worker keeps totals in the D1 database `tillia-stats`
   (`sites/landing/migrations`; `npx wrangler d1 migrations apply STATS
   --remote` after adding one). Read them with `npx wrangler d1 execute STATS

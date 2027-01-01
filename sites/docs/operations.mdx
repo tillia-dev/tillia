@@ -51,12 +51,14 @@ Database migrations run automatically at start, after the configuration is check
 
 ## Update check
 
-Once a day, the server asks tillia.dev for the latest version. When there's a newer one, **Settings → About & feedback** shows it, with a link to the release notes. Nothing is installed by itself.
+Once a day, the server asks tillia.dev for the latest version. When there's a newer one, Tillia says so when you open it, with links to the release notes and the [upgrade steps](#upgrades). **Ignore for 7 days** hides that in the browser you're using; **Settings → About & feedback** keeps showing the new version. Nothing is installed by itself.
 
-This is the whole request:
+With local accounts only the owner gets the message. With OpenID Connect every member does, as Tillia doesn't know who runs the server.
+
+This is the whole request, and the answer is the latest version as text, such as `0.7.0`:
 
 ```http
-GET /version.json?v=0.6.0 HTTP/1.1
+GET /api/version?v=0.6.0 HTTP/1.1
 Host: tillia.dev
 User-Agent: tillia
 Accept: */*

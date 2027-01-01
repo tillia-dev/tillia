@@ -5,7 +5,7 @@
 // https://mintlify.com/docs/deploy/cloudflare. Everything else is the static
 // build in ./dist. The old docs.tillia.dev host redirects here, path kept.
 //
-// /version.json is the update check every Tillia server makes once a day
+// /api/version is the update check every Tillia server makes once a day
 // (packages/api/src/lib/update-check.ts). It answers with the latest release,
 // and adds one to that day's total for the version that asked. What this
 // Worker keeps is promised in sites/docs/operations.mdx: no address, no
@@ -54,13 +54,13 @@ async function latestVersion() {
 		const res = await fetch(RELEASES, init as RequestInit);
 		if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
 		const releases = (await res.json()) as Record<string, string>;
-		return Response.json(
-			{ latest: releases["."] },
-			{ headers: { "Cache-Control": "no-store" } },
-		);
+		const latest = releases["."];
+		if (!latest) throw new Error("no version in release-please's manifest");
+		// The bare version, as in 0.6.0: what Bun.semver takes.
+		return new Response(latest, { headers: { "Cache-Control": "no-store" } });
 	} catch (error) {
 		console.error("latest version unknown:", error);
-		return Response.json({ error: "Latest version unknown" }, { status: 502 });
+		return new Response("Latest version unknown", { status: 502 });
 	}
 }
 
@@ -84,7 +84,7 @@ export default {
 			return fetch(proxied);
 		}
 
-		if (url.pathname === "/version.json") {
+		if (url.pathname === "/api/version") {
 			// Only what a Tillia server sends counts, so the table can't be made to
 			// hold anything but a version.
 			const version = url.searchParams.get("v") ?? "";

@@ -138,6 +138,6 @@ Each needs a line or two in `.env`, then `docker compose up -d`.
 
 - **Data**: everything is in the `tillia-data` volume (`/data`: the database, uploaded documents, Garmin sessions). Back up that volume and `.env`.
 - **Update**: `docker compose pull && docker compose up -d`. Migrations run at start; back up the volume first.
-- **Update check**: once a day the server asks tillia.dev for the latest version, sending only its own version number; Settings → About & feedback shows a newer one. `TILLIA_UPDATE_CHECK=off` stops it. https://tillia.dev/docs/operations.md
+- **Update check**: once a day the server asks tillia.dev for the latest version, sending only its own version number. Tillia shows the owner a message when there is a newer one (every member with OpenID Connect), and Settings → About & feedback lists it. `TILLIA_UPDATE_CHECK=off` stops it. https://tillia.dev/docs/operations.md
 - **Logs**: `docker compose logs -f tillia`.
 - More: https://tillia.dev/docs/operations.md and https://tillia.dev/docs/configuration.md (every variable).
