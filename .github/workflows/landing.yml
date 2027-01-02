@@ -1,18 +1,19 @@
 # The landing page and its Worker (sites/landing), deployed by hand from main.
 # Pull requests and pushes that change them run the Worker's tests, which hold
-# it to what the docs promise about the update check: totals, and nothing about
-# who asked.
+# it to what the docs promise about the update check and the usage report.
 name: Landing
 
 on:
   pull_request:
     paths:
       - sites/landing/**
+      - sites/docs/operations.mdx
       - .github/workflows/landing.yml
   push:
     branches: [main]
     paths:
       - sites/landing/**
+      - sites/docs/operations.mdx
       - .github/workflows/landing.yml
 
 permissions:

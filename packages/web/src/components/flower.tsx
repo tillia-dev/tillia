@@ -7,7 +7,7 @@ export function Flower({
 	filled = petals,
 	className,
 }: {
-	petals?: 5 | 8;
+	petals?: 5 | 6 | 8;
 	filled?: number;
 	className?: string;
 }) {
@@ -17,7 +17,7 @@ export function Flower({
 				<ellipse
 					key={i}
 					cy={-17}
-					rx={petals === 8 ? 7.5 : 9.5}
+					rx={{ 5: 9.5, 6: 8.5, 8: 7.5 }[petals]}
 					ry={13}
 					transform={`rotate(${(i * 360) / petals})`}
 					fill="currentColor"

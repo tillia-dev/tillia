@@ -136,6 +136,8 @@ export default {
 	about: {
 		checkNote:
 			"Una vez al día, este servidor envía a tillia.dev su número de versión para preguntar cuál es la última. Esas consultas se cuentan; no contienen nada sobre ti.",
+		checkNoteUncounted:
+			"Una vez al día, este servidor pregunta a tillia.dev cuál es la última versión. No dice cuál usa, así que no se cuenta.",
 		thisServer: "Este servidor",
 		updates: "Actualizaciones",
 		available: "{version} está disponible",
@@ -147,6 +149,13 @@ export default {
 			"Los dos enlaces abren GitHub, donde necesitas una cuenta y cualquiera puede leer lo que escribes. No incluyas datos de salud y comprueba que tus capturas de pantalla y registros no los contengan.",
 		reportBug: "Informar de un error",
 		suggestIdea: "Proponer una idea",
+		usage: "Informe de uso",
+		usageSwitch: "Enviar un informe de uso diario",
+		usageAbout:
+			"La versión y el tipo de procesador de este servidor, cuántos miembros tiene aproximadamente, qué funciones se usan y qué integraciones están conectadas, con un identificador aleatorio. Nunca datos de salud, nombres ni direcciones.",
+		usageNote: "Al desactivarlo se borra lo que se ha enviado.",
+		usageDoNotTrack: "Excluido por TILLIA_DO_NOT_TRACK en este servidor.",
+		usageToday: "El informe de hoy",
 	},
 	update: {
 		title: "Tillia {version} está disponible",

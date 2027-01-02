@@ -179,6 +179,7 @@ export default {
 			sex: "What's your sex?",
 			body: "Your weight and height",
 			integrations: "Which integrations do you want to use?",
+			usage: "Will you help improve Tillia?",
 		},
 		name: "Name",
 		nameMissing: "Tell us what to call you",
@@ -207,6 +208,14 @@ export default {
 		alreadyListed: "{name} is already listed above",
 		noopListed: "WHOOP takes NOOP exports and is already listed above",
 		removeRequest: "Remove",
+		usageAbout:
+			"With your yes, this server sends tillia.dev a daily report: its version and CPU type, roughly how many members it has, which features are in use and which integrations are connected, under a random ID. Never health data, names or addresses.",
+		usageDocs: "Exactly what it sends",
+		usageYes: "Yes, send the report",
+		usageNo: "No, don't send it",
+		usageHint:
+			"You can change this in Settings, under About & feedback. A no there also deletes what was sent.",
+		usageMissing: "Pick one",
 		connectName: "Connect {name}",
 		connecting: "Connecting…",
 		garminAbout:

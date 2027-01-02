@@ -1,14 +1,15 @@
 /**
  * Once a day, asks tillia.dev for the latest version, so Settings can say when
  * there's a newer one. The request carries this version and nothing else, and
- * tillia.dev counts it (sites/landing/worker/index.ts): that count is all the
- * project knows about how many people run Tillia. On by default, so what it
- * sends never grows without saying so in sites/docs/operations.mdx.
+ * tillia.dev counts it (sites/landing/worker/index.ts), unless
+ * TILLIA_DO_NOT_TRACK leaves the version out. On by default, so what it sends
+ * never grows: anything more goes in the report an owner agrees to
+ * (usage-report.ts).
  */
 import { join } from "node:path";
 import { z } from "zod";
 import pkg from "../../../../package.json";
-import { dataDir, updateCheck } from "../config";
+import { dataDir, doNotTrack, updateCheck } from "../config";
 
 /** The release this server runs: release-please bumps the root package.json. */
 export const version = pkg.version;
@@ -52,7 +53,8 @@ export async function checkForUpdate({
 	await Bun.write(file, JSON.stringify({ day, latest }));
 
 	try {
-		const res = await fetch(`${url}?v=${version}`, {
+		// tillia.dev counts the versions it is told, so without one it's only asked.
+		const res = await fetch(doNotTrack ? url : `${url}?v=${version}`, {
 			// Bun's own would add its version.
 			headers: { "User-Agent": "tillia" },
 			redirect: "error",
@@ -78,7 +80,7 @@ export function startUpdateCheck() {
 		return;
 	}
 	console.log(
-		"update check: daily, sends tillia.dev this version and nothing else (TILLIA_UPDATE_CHECK=off turns it off)",
+		`update check: daily, sends tillia.dev ${doNotTrack ? "nothing about this server" : "this version and nothing else"} (TILLIA_UPDATE_CHECK=off turns it off)`,
 	);
 	const check = () =>
 		void checkForUpdate().catch((e) => console.log(`update check: ${e}`));

@@ -335,6 +335,78 @@
 				]
 			}
 		},
+		"/api/instance/usage-report": {
+			"get": {
+				"operationId": "getApiInstanceUsageReport",
+				"tags": [
+					"Instance"
+				],
+				"summary": "The daily usage report, and whether the owner allows it",
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					}
+				},
+				"security": [
+					{
+						"session": []
+					}
+				]
+			},
+			"put": {
+				"operationId": "putApiInstanceUsageReport",
+				"tags": [
+					"Instance"
+				],
+				"summary": "Allow the usage report, or stop it and delete what was sent",
+				"responses": {
+					"200": {
+						"description": "Saved"
+					},
+					"400": {
+						"description": "Not true or false"
+					},
+					"401": {
+						"description": "No credential, or not a valid one"
+					},
+					"403": {
+						"description": "Not allowed (Origin, or not the owner)"
+					},
+					"409": {
+						"description": "TILLIA_DO_NOT_TRACK is set"
+					}
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"on": {
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"on"
+								]
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/members": {
 			"get": {
 				"operationId": "getApiMembers",

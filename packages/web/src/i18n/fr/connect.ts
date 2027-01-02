@@ -180,6 +180,7 @@ export default {
 			sex: "Quel est ton sexe ?",
 			body: "Ton poids et ta taille",
 			integrations: "Quelles intégrations veux-tu utiliser ?",
+			usage: "Veux-tu aider à améliorer Tillia ?",
 		},
 		name: "Nom",
 		nameMissing: "Dis-nous comment t'appeler",
@@ -211,6 +212,14 @@ export default {
 		alreadyListed: "{name} est déjà dans la liste ci-dessus",
 		noopListed:
 			"WHOOP accepte les exports NOOP et est déjà dans la liste ci-dessus",
+		usageAbout:
+			"Si tu acceptes, ce serveur envoie chaque jour un rapport à tillia.dev : sa version et son type de processeur, le nombre approximatif de membres, les fonctionnalités utilisées et les intégrations connectées, sous un identifiant aléatoire. Jamais de données de santé, de noms ni d'adresses.",
+		usageDocs: "Ce qui est envoyé, en détail",
+		usageYes: "Oui, envoyer le rapport",
+		usageNo: "Non, ne pas l'envoyer",
+		usageHint:
+			"Tu peux changer d'avis dans les Réglages, sous À propos et retours. Un refus y efface aussi ce qui a été envoyé.",
+		usageMissing: "Choisis une réponse",
 		removeRequest: "Retirer",
 		connectName: "Connecter {name}",
 		connecting: "Connexion…",

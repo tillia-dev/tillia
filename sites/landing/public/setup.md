@@ -103,7 +103,8 @@ Tell them:
 - the address (`ORIGIN`), and how to sign in: the owner's email and password for local accounts (give the password once, privately), or "Continue with" their provider for OIDC;
 - to keep `ENCRYPTION_KEY` somewhere safe (it's in `.env`);
 - that once a day Tillia sends tillia.dev its version number, to say when there's an update, and that `TILLIA_UPDATE_CHECK=off` in `.env` stops it;
-- that after signing in, Tillia walks them through first-run setup: name, profile and which integrations to connect.
+- that after signing in, Tillia walks them through first-run setup: name, profile and which integrations to connect;
+- that with local accounts, setup ends by asking the owner whether Tillia may send tillia.dev a daily usage report. Nothing is sent without a yes. The answer is theirs: don't give it for them. `TILLIA_DO_NOT_TRACK=1` in `.env` skips the question.
 
 ## 6. Public address: reverse proxy with TLS
 
@@ -139,5 +140,6 @@ Each needs a line or two in `.env`, then `docker compose up -d`.
 - **Data**: everything is in the `tillia-data` volume (`/data`: the database, uploaded documents, Garmin sessions). Back up that volume and `.env`.
 - **Update**: `docker compose pull && docker compose up -d`. Migrations run at start; back up the volume first.
 - **Update check**: once a day the server asks tillia.dev for the latest version, sending only its own version number. Tillia shows the owner a message when there is a newer one (every member with OpenID Connect), and Settings → About & feedback lists it. `TILLIA_UPDATE_CHECK=off` stops it. https://tillia.dev/docs/operations.md
+- **Usage report**: off unless the owner says yes in first-run setup or in Settings → About & feedback. Once a day it sends the version, CPU type, number of members as a range, four features in use (yes or no) and the connected integrations, under a random ID. No health data, names or addresses. Turning it off deletes what was sent. `TILLIA_DO_NOT_TRACK=1` rules it out and keeps the update check from being counted.
 - **Logs**: `docker compose logs -f tillia`.
 - More: https://tillia.dev/docs/operations.md and https://tillia.dev/docs/configuration.md (every variable).

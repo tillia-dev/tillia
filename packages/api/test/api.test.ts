@@ -2064,6 +2064,7 @@ describe("what this install has set up (/api/instance)", () => {
 			documentAi: false,
 			version: pkg.version,
 			updateCheck: false,
+			doNotTrack: false,
 			newVersion: null,
 		});
 		for (const value of [
@@ -2089,6 +2090,7 @@ describe("what this install has set up (/api/instance)", () => {
 				documentAi: true,
 				version: pkg.version,
 				updateCheck: false,
+				doNotTrack: false,
 				newVersion: null,
 			});
 		} finally {
