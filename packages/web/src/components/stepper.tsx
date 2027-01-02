@@ -35,7 +35,13 @@ export function Stepper({
 			>
 				<ChevronLeft className="size-4" strokeWidth={2.5} />
 			</button>
-			<span className="text-sm font-medium whitespace-nowrap tabular-nums">
+			<span
+				className={cn(
+					"text-sm font-medium tabular-nums",
+					// Two dates with their years are wider than a phone in Spanish.
+					wide ? "text-center text-balance" : "whitespace-nowrap",
+				)}
+			>
 				{label}
 			</span>
 			<button

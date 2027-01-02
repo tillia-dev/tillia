@@ -4,8 +4,8 @@
  * members know it.
  */
 import { afterAll, describe, expect, test } from "bun:test";
-import { breakableFrench, mismatches } from "../../../api/test/catalogue";
-import { browserLocale, LANGUAGES, setLocale, t } from ".";
+import { breakable, mismatches } from "../../../api/test/catalogue";
+import { browserLocale, LANGUAGES, LOCALES, setLocale, t } from ".";
 import en from "./en";
 import {
 	formatDate,
@@ -14,7 +14,6 @@ import {
 	formatShort,
 	roundsToZero,
 } from "./format";
-import fr from "./fr";
 
 const SEPTEMBER = new Date(2026, 8, 7, 7, 5);
 
@@ -38,15 +37,19 @@ describe("British English", () => {
 	});
 });
 
+describe.each(LOCALES.filter((l) => l !== "en"))("%s", (language) => {
+	test("takes the same values as the English, and parses", async () => {
+		const { default: messages } = await LANGUAGES[language].load();
+		expect(mismatches(en, messages)).toEqual([]);
+	});
+
+	test("never breaks a line before its punctuation", async () => {
+		const { default: messages } = await LANGUAGES[language].load();
+		expect(breakable(messages)).toEqual([]);
+	});
+});
+
 describe("French", () => {
-	test("every catalogue takes the same values as the English", () => {
-		expect(mismatches(en, fr)).toEqual([]);
-	});
-
-	test("never breaks a line before its punctuation", () => {
-		expect(breakableFrench(fr)).toEqual([]);
-	});
-
 	test("the same calls answer in French once it's active", async () => {
 		const weekday = () => formatDate(SEPTEMBER, "weekdayDayMonth");
 		expect(weekday()).toBe("Mon 7 Sep");
@@ -87,5 +90,6 @@ test("each language is listed under its own name", () => {
 	expect(Object.values(LANGUAGES).map((l) => l.name)).toEqual([
 		"English",
 		"Français",
+		"Español",
 	]);
 });
