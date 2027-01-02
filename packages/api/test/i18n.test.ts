@@ -13,10 +13,12 @@ import {
 	translator,
 	translatorOf,
 } from "../src/i18n";
+import de from "../src/i18n/de";
 import en from "../src/i18n/en";
 import es from "../src/i18n/es";
 import fr from "../src/i18n/fr";
 import type { Locale } from "../src/i18n/locales";
+import deMarkers from "../src/i18n/markers.de";
 import esMarkers from "../src/i18n/markers.es";
 import frMarkers from "../src/i18n/markers.fr";
 import ptMarkers from "../src/i18n/markers.pt";
@@ -60,6 +62,7 @@ const translations = {
 	fr: { server: fr, named: frMarkers },
 	es: { server: es, named: esMarkers },
 	pt: { server: pt, named: ptMarkers },
+	de: { server: de, named: deMarkers },
 } satisfies Record<Exclude<Locale, "en">, unknown>;
 
 describe.each(Object.entries(translations))("%s", (_, { server, named }) => {
