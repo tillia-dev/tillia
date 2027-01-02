@@ -150,7 +150,7 @@ export default {
 		title: "Tillia {version} is available",
 		running: "This server runs {version}.",
 		whatsNew: "See what's new",
-		ignore: "Ignore for 7 days",
+		later: "Remind me later",
 		howTo: "How to update",
 	},
 	members: {

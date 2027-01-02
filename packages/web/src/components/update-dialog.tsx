@@ -74,7 +74,7 @@ export function UpdateDialog({ path }: { path: string }) {
 				</DialogHeader>
 				<DialogFooter>
 					<DialogClose render={<Button variant="outline" />}>
-						{t("account.update.ignore")}
+						{t("account.update.later")}
 					</DialogClose>
 					<Button
 						nativeButton={false}
