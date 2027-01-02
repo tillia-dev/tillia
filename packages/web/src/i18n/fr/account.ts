@@ -96,6 +96,7 @@ export default {
 		integrations: "Intégrations",
 		members: "Membres",
 		experimental: "Expérimental",
+		about: "À propos et retours",
 		backToSettings: "Retour aux Réglages",
 		backToIntegrations: "Retour aux Intégrations",
 		docs: "Doc",
@@ -131,6 +132,28 @@ export default {
 		newDesign: "Nouveau design",
 		newDesignAbout:
 			"Tous les graphiques sur une même frise. Fais-en glisser un pour parcourir ton historique, pince pour zoomer.",
+	},
+	about: {
+		checkNote:
+			"Une fois par jour, ce serveur envoie son numéro de version à tillia.dev pour connaître la dernière. Ces requêtes sont comptées ; elles ne contiennent rien sur toi.",
+		thisServer: "Ce serveur",
+		updates: "Mises à jour",
+		available: "{version} est disponible",
+		updateAvailable: "Mise à jour disponible",
+		checkedDaily: "Vérifiées chaque jour",
+		checkOff: "Vérification désactivée",
+		feedback: "Retours",
+		feedbackNote:
+			"Les deux liens ouvrent GitHub, où il te faut un compte et où tout le monde peut lire ce que tu écris. N'y mets pas de données de santé, et vérifie que tes captures d'écran et tes journaux n'en contiennent pas.",
+		reportBug: "Signaler un bug",
+		suggestIdea: "Proposer une idée",
+	},
+	update: {
+		title: "Tillia {version} est disponible",
+		running: "Ce serveur utilise la version {version}.",
+		whatsNew: "Voir les nouveautés",
+		later: "Me le rappeler plus tard",
+		howTo: "Comment mettre à jour",
 	},
 	members: {
 		description:

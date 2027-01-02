@@ -18,6 +18,7 @@ export type DocsPage =
 	| "features/documents"
 	| "features/mcp"
 	| "notifications"
+	| "operations"
 	| "sync";
 
 export function docsUrl(page: DocsPage) {

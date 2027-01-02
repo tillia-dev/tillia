@@ -16,6 +16,7 @@ From the repo root, in the background (it keeps running):
 ```bash
 bun run dev:fakes > packages/e2e/.dev.log 2>&1        # run_in_background
 bun run dev:fakes -- --reset                         # throw the database away first
+bun run dev:fakes -- --update                        # as if a newer release were out
 ```
 
 Wait for the banner, which names the email; the password is only in

@@ -33,6 +33,11 @@ scheduler, and the Python service it uses for Garmin.
 - **Self-hosted**: amd64 and arm64 images, configured entirely by environment
   variables.
 
+Once a day, a server asks tillia.dev for the latest version, sending its own
+version number and nothing else. Those requests are counted, per version;
+`TILLIA_UPDATE_CHECK=off` stops them
+([what is sent and kept](https://tillia.dev/docs/operations#update-check)).
+
 Nothing Tillia shows is medical advice.
 
 ## Quickstart
@@ -100,7 +105,7 @@ cp .env.example packages/api/.env.local   # then set ORIGIN=http://localhost:400
                                           # ENCRYPTION_KEY, TILLIA_ADMIN_*,
                                           # DB_FILE_NAME=data/tillia.db
 bun run dev        # API on :3010, web app on http://localhost:4000
-bun run test       # api + web tests
+bun run test       # api, web + landing tests
 bun run typecheck
 bun run check      # Biome (lint + format)
 ```

@@ -11,6 +11,15 @@
     "binding": "ASSETS",
     "run_worker_first": true
   },
+  // The update check's daily totals (migrations/).
+  // Needs its database_id before a deploy: `npx wrangler d1 create tillia-stats`.
+  "d1_databases": [{ "binding": "STATS", "database_name": "tillia-stats" }],
+  // Errors only. An invocation log would keep every caller's IP address, which
+  // the docs say Tillia doesn't (sites/docs/operations.mdx).
+  "observability": {
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": false }
+  },
   "routes": [
     { "pattern": "tillia.dev", "custom_domain": true },
     { "pattern": "docs.tillia.dev", "custom_domain": true }

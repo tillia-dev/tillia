@@ -94,6 +94,7 @@ export default {
 		integrations: "Integrations",
 		members: "Members",
 		experimental: "Experimental",
+		about: "About & feedback",
 		backToSettings: "Back to Settings",
 		backToIntegrations: "Back to Integrations",
 		docs: "Docs",
@@ -127,6 +128,30 @@ export default {
 		newDesign: "New design",
 		newDesignAbout:
 			"Every chart on one timeline. Drag any of them to move through your history, pinch to zoom.",
+	},
+	/** Settings, About & feedback. */
+	about: {
+		checkNote:
+			"Once a day, this server sends tillia.dev its version number to ask for the latest. Those requests are counted; nothing in them is about you.",
+		thisServer: "This server",
+		updates: "Updates",
+		available: "{version} is available",
+		updateAvailable: "Update available",
+		checkedDaily: "Checked daily",
+		checkOff: "Check is off",
+		feedback: "Feedback",
+		feedbackNote:
+			"Both open GitHub, where you need an account and anyone can read what you write. Leave out health data, and check screenshots and logs for it.",
+		reportBug: "Report a bug",
+		suggestIdea: "Suggest an idea",
+	},
+	/** The message that a newer release is out. */
+	update: {
+		title: "Tillia {version} is available",
+		running: "This server runs {version}.",
+		whatsNew: "See what's new",
+		later: "Remind me later",
+		howTo: "How to update",
 	},
 	members: {
 		description:

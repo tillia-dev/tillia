@@ -29,6 +29,7 @@ import { Route as DashExerciseActivityIdRouteImport } from './routes/_dash/exerc
 import { Route as DashMetricMetricRouteImport } from './routes/_dash/metric.$metric'
 import { Route as DashRecordsDocumentIdRouteImport } from './routes/_dash/records_.$documentId'
 import { Route as DashSettingsIndexRouteImport } from './routes/_dash/settings.index'
+import { Route as DashSettingsAboutRouteImport } from './routes/_dash/settings.about'
 import { Route as DashSettingsAccessRouteImport } from './routes/_dash/settings.access'
 import { Route as DashSettingsExperimentalRouteImport } from './routes/_dash/settings.experimental'
 import { Route as DashSettingsMembersRouteImport } from './routes/_dash/settings.members'
@@ -136,6 +137,11 @@ const DashSettingsIndexRoute = DashSettingsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DashSettingsRoute,
 } as any)
+const DashSettingsAboutRoute = DashSettingsAboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => DashSettingsRoute,
+} as any)
 const DashSettingsAccessRoute = DashSettingsAccessRouteImport.update({
   id: '/access',
   path: '/access',
@@ -194,6 +200,7 @@ export interface FileRoutesByFullPath {
   '/exercise/$activityId': typeof DashExerciseActivityIdRoute
   '/metric/$metric': typeof DashMetricMetricRoute
   '/records/$documentId': typeof DashRecordsDocumentIdRoute
+  '/settings/about': typeof DashSettingsAboutRoute
   '/settings/access': typeof DashSettingsAccessRoute
   '/settings/experimental': typeof DashSettingsExperimentalRoute
   '/settings/members': typeof DashSettingsMembersRoute
@@ -221,6 +228,7 @@ export interface FileRoutesByTo {
   '/exercise/$activityId': typeof DashExerciseActivityIdRoute
   '/metric/$metric': typeof DashMetricMetricRoute
   '/records/$documentId': typeof DashRecordsDocumentIdRoute
+  '/settings/about': typeof DashSettingsAboutRoute
   '/settings/access': typeof DashSettingsAccessRoute
   '/settings/experimental': typeof DashSettingsExperimentalRoute
   '/settings/members': typeof DashSettingsMembersRoute
@@ -251,6 +259,7 @@ export interface FileRoutesById {
   '/_dash/exercise_/$activityId': typeof DashExerciseActivityIdRoute
   '/_dash/metric/$metric': typeof DashMetricMetricRoute
   '/_dash/records_/$documentId': typeof DashRecordsDocumentIdRoute
+  '/_dash/settings/about': typeof DashSettingsAboutRoute
   '/_dash/settings/access': typeof DashSettingsAccessRoute
   '/_dash/settings/experimental': typeof DashSettingsExperimentalRoute
   '/_dash/settings/members': typeof DashSettingsMembersRoute
@@ -281,6 +290,7 @@ export interface FileRouteTypes {
     | '/exercise/$activityId'
     | '/metric/$metric'
     | '/records/$documentId'
+    | '/settings/about'
     | '/settings/access'
     | '/settings/experimental'
     | '/settings/members'
@@ -308,6 +318,7 @@ export interface FileRouteTypes {
     | '/exercise/$activityId'
     | '/metric/$metric'
     | '/records/$documentId'
+    | '/settings/about'
     | '/settings/access'
     | '/settings/experimental'
     | '/settings/members'
@@ -337,6 +348,7 @@ export interface FileRouteTypes {
     | '/_dash/exercise_/$activityId'
     | '/_dash/metric/$metric'
     | '/_dash/records_/$documentId'
+    | '/_dash/settings/about'
     | '/_dash/settings/access'
     | '/_dash/settings/experimental'
     | '/_dash/settings/members'
@@ -500,6 +512,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashSettingsIndexRouteImport
       parentRoute: typeof DashSettingsRoute
     }
+    '/_dash/settings/about': {
+      id: '/_dash/settings/about'
+      path: '/about'
+      fullPath: '/settings/about'
+      preLoaderRoute: typeof DashSettingsAboutRouteImport
+      parentRoute: typeof DashSettingsRoute
+    }
     '/_dash/settings/access': {
       id: '/_dash/settings/access'
       path: '/access'
@@ -553,6 +572,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface DashSettingsRouteChildren {
+  DashSettingsAboutRoute: typeof DashSettingsAboutRoute
   DashSettingsAccessRoute: typeof DashSettingsAccessRoute
   DashSettingsExperimentalRoute: typeof DashSettingsExperimentalRoute
   DashSettingsMembersRoute: typeof DashSettingsMembersRoute
@@ -563,6 +583,7 @@ interface DashSettingsRouteChildren {
 }
 
 const DashSettingsRouteChildren: DashSettingsRouteChildren = {
+  DashSettingsAboutRoute: DashSettingsAboutRoute,
   DashSettingsAccessRoute: DashSettingsAccessRoute,
   DashSettingsExperimentalRoute: DashSettingsExperimentalRoute,
   DashSettingsMembersRoute: DashSettingsMembersRoute,

@@ -1,5 +1,5 @@
 # Every pull request and every push to main that touches the product (not
-# sites/, which docs.yml builds): lint, typecheck and test the Bun packages,
+# sites/, which docs.yml and landing.yml check): lint, typecheck and test the Bun packages,
 # check the Python garmin service, and build the image (not pushed) so a broken
 # Dockerfile shows up before a release does.
 name: CI
@@ -42,7 +42,7 @@ jobs:
         run: bunx biome ci --error-on-warnings .
       - name: Typecheck (api, web)
         run: bun run typecheck
-      - name: Test (api, web)
+      - name: Test (api, web, landing)
         run: bun run test
 
   python:

@@ -102,6 +102,7 @@ Tell them:
 
 - the address (`ORIGIN`), and how to sign in: the owner's email and password for local accounts (give the password once, privately), or "Continue with" their provider for OIDC;
 - to keep `ENCRYPTION_KEY` somewhere safe (it's in `.env`);
+- that once a day Tillia sends tillia.dev its version number, to say when there's an update, and that `TILLIA_UPDATE_CHECK=off` in `.env` stops it;
 - that after signing in, Tillia walks them through first-run setup: name, profile and which integrations to connect.
 
 ## 6. Public address: reverse proxy with TLS
@@ -137,5 +138,6 @@ Each needs a line or two in `.env`, then `docker compose up -d`.
 
 - **Data**: everything is in the `tillia-data` volume (`/data`: the database, uploaded documents, Garmin sessions). Back up that volume and `.env`.
 - **Update**: `docker compose pull && docker compose up -d`. Migrations run at start; back up the volume first.
+- **Update check**: once a day the server asks tillia.dev for the latest version, sending only its own version number. Tillia shows the owner a message when there is a newer one (every member with OpenID Connect), and Settings → About & feedback lists it. `TILLIA_UPDATE_CHECK=off` stops it. https://tillia.dev/docs/operations.md
 - **Logs**: `docker compose logs -f tillia`.
 - More: https://tillia.dev/docs/operations.md and https://tillia.dev/docs/configuration.md (every variable).

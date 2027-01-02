@@ -53,7 +53,7 @@ All of these run in CI and must pass:
 ```sh
 bun run check       # Biome: lint + format (bunx biome check --write . to fix)
 bun run typecheck   # tsc, api + web
-bun run test        # bun test, api + web
+bun run test        # bun test, api, web + landing
 cd packages/garmin && ruff check . && python -m py_compile main.py
 cd sites/docs && npx mint validate && npx mint broken-links
 ```

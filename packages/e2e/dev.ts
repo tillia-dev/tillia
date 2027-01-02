@@ -4,6 +4,7 @@
  *
  *   bun packages/e2e/dev.ts           # start; seeds the owner's data on first run
  *   bun packages/e2e/dev.ts --reset   # throw the database away first
+ *   bun packages/e2e/dev.ts --update  # as if a newer release were out
  *
  * Everything lives in packages/e2e/.dev (gitignored): the database, the
  * owner's password and the encryption key (kept, so the database stays
@@ -19,6 +20,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { appendFile, chmod, mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import pkg from "../../package.json";
 import { startNtfyFake } from "./ntfy-fake";
 import { startWithingsFake } from "./withings-fake";
 
@@ -67,6 +69,33 @@ const ntfy = startNtfyFake(
 		void appendFile(join(DIR, "ntfy.log"), `${JSON.stringify(message)}\n`),
 );
 
+// A development server never checks for updates, so this answers for it: a
+// server one release behind, with links that lead somewhere.
+const behind =
+	process.argv.includes("--update") &&
+	Bun.serve({
+		port: 0,
+		hostname: "127.0.0.1",
+		idleTimeout: 0,
+		async fetch(req) {
+			const { pathname, search } = new URL(req.url);
+			const res = await fetch(`${API}${pathname}${search}`, {
+				method: req.method,
+				headers: req.headers,
+				body: req.body,
+				redirect: "manual",
+				decompress: false,
+			});
+			if (pathname !== "/api/instance" || !res.ok) return res;
+			return Response.json({
+				...((await res.json()) as object),
+				version: "0.5.1",
+				updateCheck: true,
+				newVersion: pkg.version,
+			});
+		},
+	});
+
 const dev = Bun.spawn(["bun", "run", "dev"], {
 	cwd: ROOT,
 	env: {
@@ -81,6 +110,7 @@ const dev = Bun.spawn(["bun", "run", "dev"], {
 		WITHINGS_CLIENT_SECRET: "fake-secret",
 		WITHINGS_API_URL: withings.url,
 		TILLIA_NTFY_URL: ntfy.url,
+		...(behind && { TILLIA_API_URL: behind.url.origin }),
 	},
 	stdout: "inherit",
 	stderr: "inherit",
@@ -89,6 +119,7 @@ const stop = () => {
 	dev.kill();
 	withings.server.stop(true);
 	ntfy.server.stop(true);
+	if (behind) behind.stop(true);
 };
 process.on("SIGINT", stop);
 process.on("SIGTERM", stop);
@@ -114,6 +145,7 @@ tillia dev with fakes
 await dev.exited;
 withings.server.stop(true);
 ntfy.server.stop(true);
+if (behind) behind.stop(true);
 
 /** The owner connects both fakes; each connection queues its history import. */
 async function seed() {

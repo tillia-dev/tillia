@@ -5,13 +5,14 @@ body:
   - type: markdown
     attributes:
       value: |
+        This issue is public: anyone can read it, and deleting text later doesn't remove it from the history.
         Security issues: please don't open an issue, see SECURITY.md.
-        Remove personal health data, tokens and email addresses from anything you paste.
+        Remove health data, tokens and email addresses from anything you paste.
   - type: input
     id: version
     attributes:
       label: Version
-      description: The image tag or release (the account menu shows the commit).
+      description: The image tag or release (Settings → About & feedback shows it).
       placeholder: v0.3.1
     validations:
       required: true

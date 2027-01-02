@@ -31,6 +31,7 @@ import { rememberPage } from "@/components/settings";
 import { SignIn } from "@/components/sign-in";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { UpdateDialog } from "@/components/update-dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { t } from "@/i18n";
 import { signOut } from "@/lib/auth";
@@ -133,7 +134,12 @@ function RouteComponent() {
 	// Turned on in Settings, Experimental: its own shell and pages. beforeLoad
 	// has the profile by now, so the other design never shows first.
 	if (me?.featureFlags.includes("new-design"))
-		return <NewDesign path={pathname} unavailable={unavailable} />;
+		return (
+			<>
+				<NewDesign path={pathname} unavailable={unavailable} />
+				<UpdateDialog path={pathname} />
+			</>
+		);
 
 	// The shell and the page render at once, before the session is known: the
 	// avatar waits in a same-size skeleton and each page shows its own.
@@ -164,6 +170,7 @@ function RouteComponent() {
 			) : (
 				<Outlet />
 			)}
+			<UpdateDialog path={pathname} />
 		</AppShell>
 	);
 }

@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import pkg from "../../../package.json";
 import { fakeIdp } from "./fake-idp.ts";
 import {
 	authorizeQuery,
@@ -2044,7 +2045,7 @@ describe("what this install has set up (/api/instance)", () => {
 		expect((await request("/api/instance")).status).toBe(401);
 	});
 
-	test("each feature follows its configuration, as booleans only", async () => {
+	test("each feature follows its configuration, never showing its values", async () => {
 		const docs = await import("../src/lib/documents.ts");
 		const get = async () => {
 			const res = await request("/api/instance", {
@@ -2061,6 +2062,9 @@ describe("what this install has set up (/api/instance)", () => {
 			garmin: true,
 			whoop: true,
 			documentAi: false,
+			version: pkg.version,
+			updateCheck: false,
+			newVersion: null,
 		});
 		for (const value of [
 			"withings-client",
@@ -2083,6 +2087,9 @@ describe("what this install has set up (/api/instance)", () => {
 				garmin: false,
 				whoop: true,
 				documentAi: true,
+				version: pkg.version,
+				updateCheck: false,
+				newVersion: null,
 			});
 		} finally {
 			Bun.env.WITHINGS_CLIENT_SECRET = secret;
