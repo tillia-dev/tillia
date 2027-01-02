@@ -11,6 +11,7 @@ import de from "./de";
 import en from "./en";
 import es from "./es";
 import fr from "./fr";
+import it from "./it";
 import { DEFAULT_LOCALE, type Locale, locales } from "./locales";
 import pt from "./pt";
 
@@ -30,6 +31,7 @@ const translators = {
 	es: make("es", es),
 	pt: make("pt-PT", pt),
 	de: make("de", de),
+	it: make("it", it),
 } satisfies Record<Locale, unknown>;
 
 export type Translator = (typeof translators)["en"];
