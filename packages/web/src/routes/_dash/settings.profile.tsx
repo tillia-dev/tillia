@@ -149,7 +149,8 @@ function LanguageMenu() {
 	const update = useUpdateMe();
 	const active = useLocale();
 	return (
-		<div className="w-full max-w-44 space-y-1">
+		// No space-y: an open menu adds hidden siblings, and the button would move.
+		<div className="w-full max-w-44">
 			<DropdownMenu>
 				<DropdownMenuTrigger
 					aria-label={t("account.language")}
@@ -171,7 +172,7 @@ function LanguageMenu() {
 				</DropdownMenuContent>
 			</DropdownMenu>
 			{update.isError && (
-				<p role="alert" className="text-xs text-destructive">
+				<p role="alert" className="mt-1 text-xs text-destructive">
 					{t("account.couldntSave")}
 				</p>
 			)}
