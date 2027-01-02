@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.0](https://github.com/tillia-dev/tillia/compare/v0.6.0...v0.7.0) (2027-01-02)
+
+
+### Features
+
+* Add a daily update check and feedback links ([#26](https://github.com/tillia-dev/tillia/issues/26)) ([2291ae7](https://github.com/tillia-dev/tillia/commit/2291ae7b0e961047ee5fabc0c361e78cc5378f2f))
+* **i18n:** British English and French ([#27](https://github.com/tillia-dev/tillia/issues/27)) ([7220280](https://github.com/tillia-dev/tillia/commit/7220280e4fb3e4a5ed2c47a08a505739d28fb875))
+* **i18n:** European Portuguese ([#31](https://github.com/tillia-dev/tillia/issues/31)) ([2914dea](https://github.com/tillia-dev/tillia/commit/2914deaac1ca07833025eca5e631cbdd50a64105))
+* **i18n:** German ([#32](https://github.com/tillia-dev/tillia/issues/32)) ([b9dfd93](https://github.com/tillia-dev/tillia/commit/b9dfd93bf4992cc80bb4ad6fb6a8b3db394cfecc))
+* **i18n:** Italian ([#33](https://github.com/tillia-dev/tillia/issues/33)) ([81148dc](https://github.com/tillia-dev/tillia/commit/81148dc6a72b566fe588ebef0093ec57240452de))
+* **i18n:** Spanish ([#30](https://github.com/tillia-dev/tillia/issues/30)) ([a591c6c](https://github.com/tillia-dev/tillia/commit/a591c6c48dac4a1f6e90cd22d4bc30e560f4b523))
+
 ## [0.6.0](https://github.com/tillia-dev/tillia/compare/v0.5.1...v0.6.0) (2026-12-23)
 
 
