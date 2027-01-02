@@ -8,6 +8,7 @@ import type { Context } from "hono";
 import { accepts } from "hono/accepts";
 import { createTranslator } from "use-intl/core";
 import en from "./en";
+import es from "./es";
 import fr from "./fr";
 import { DEFAULT_LOCALE, type Locale, locales } from "./locales";
 
@@ -24,6 +25,7 @@ const make = (locale: string, messages: Messages) =>
 const translators = {
 	en: make("en-GB", en),
 	fr: make("fr", fr),
+	es: make("es", es),
 } satisfies Record<Locale, unknown>;
 
 export type Translator = (typeof translators)["en"];

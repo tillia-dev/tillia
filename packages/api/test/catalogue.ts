@@ -49,10 +49,11 @@ export function mismatches(english: Catalogue, translated: Catalogue) {
 }
 
 /**
- * French puts a no-break space before : ; ! ? » and % and after «. With an
- * ordinary one, a line can start with the punctuation alone.
+ * French puts a no-break space before : ; ! ? » and % and after «, Spanish
+ * before %, and others none at all. With an ordinary one, a line can start
+ * with the punctuation alone.
  */
-export const breakableFrench = (catalogue: Catalogue) =>
+export const breakable = (catalogue: Catalogue) =>
 	flatten(catalogue)
 		.filter(([, text]) => / [:;!?»%]|« /.test(text))
 		.map(([key]) => key);

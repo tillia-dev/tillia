@@ -40,6 +40,7 @@ export const LANGUAGES: Record<Locale, Language> = {
 		load: () => Promise.resolve({ default: en, calendar: enGB }),
 	},
 	fr: { name: "Français", tag: "fr", load: () => import("./fr") },
+	es: { name: "Español", tag: "es", load: () => import("./es") },
 };
 
 export const LOCALES = Object.keys(LANGUAGES) as Locale[];
