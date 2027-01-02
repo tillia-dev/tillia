@@ -20,6 +20,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { t } from "@/i18n";
+import { formatNumber } from "@/i18n/format";
 
 const flows = ["none", "spotting", "light", "medium", "heavy"] as const;
 const mucusKinds = ["dry", "sticky", "creamy", "watery", "eggwhite"] as const;
@@ -34,12 +36,12 @@ export function AddCycleDay() {
 		<Drawer open={open} onOpenChange={setOpen}>
 			<DrawerTrigger render={<Button />}>
 				<Plus />
-				Add
+				{t("metrics.log.add")}
 			</DrawerTrigger>
 			{/* Taller than a drawer's default: the whole day fits a small phone. */}
 			<DrawerContent className="data-[swipe-axis=y]:[--drawer-content-max-height:calc(100dvh-2.5rem)]">
 				<DrawerHeader className="mx-auto w-full max-w-lg px-4 pt-6 pb-2 text-left group-data-[swipe-axis=y]/drawer-popup:text-left">
-					<DrawerTitle>Log a day</DrawerTitle>
+					<DrawerTitle>{t("metrics.log.title")}</DrawerTitle>
 				</DrawerHeader>
 				<div className="mx-auto w-full max-w-lg overflow-y-auto px-4 pt-2 pb-8">
 					{/* Mounted only while open: every opening starts from today. */}
@@ -65,7 +67,7 @@ export function LogDay({ onDone }: { onDone: () => void }) {
 			onDone={onDone}
 			datePicker={
 				<DatePicker
-					aria-label="Date"
+					aria-label={t("metrics.log.date")}
 					// 44px and 16px text: a thumb's target, and no zoom on iOS.
 					className="h-11 w-full text-base"
 					value={date}
@@ -90,10 +92,12 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 function Choice<T extends string>({
 	options,
+	label,
 	value,
 	onChange,
 }: {
 	options: readonly T[];
+	label: (option: T) => string;
 	value: T | null;
 	onChange: (v: T | null) => void;
 }) {
@@ -112,9 +116,7 @@ function Choice<T extends string>({
 					value={o}
 					className="h-9 min-w-0 flex-1 rounded-full px-1 text-[13px] text-muted-foreground hover:bg-transparent aria-pressed:bg-card dark:aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:shadow-sm"
 				>
-					{o === "eggwhite"
-						? "Egg white"
-						: o.charAt(0).toUpperCase() + o.slice(1)}
+					{label(o)}
 				</ToggleGroupItem>
 			))}
 		</ToggleGroup>
@@ -145,7 +147,11 @@ function DayForm({
 	const temperatureC = temperature === "" ? null : Number(temperature);
 	const invalid =
 		temperatureC !== null &&
-		(Number.isNaN(temperatureC) || temperatureC < 34 || temperatureC > 42);
+		(!/^\d+\.?\d{0,2}$/.test(temperature) ||
+			temperatureC < 34 ||
+			temperatureC > 42);
+	// Kept with a point; shown with the language's own mark, either one typed.
+	const mark = formatNumber(0.5, 1).slice(1, 2);
 
 	return (
 		// Tight enough to fit a small phone's sheet without scrolling.
@@ -170,40 +176,54 @@ function DayForm({
 			{/* The date and the temperature on one row: the sheet's height is
 			    the scarce thing. */}
 			<div className="grid grid-cols-2 gap-3">
-				<Field label="Date">{datePicker}</Field>
-				<Field label="Temperature">
+				<Field label={t("metrics.log.date")}>{datePicker}</Field>
+				<Field label={t("metrics.log.temperature")}>
 					<div className="flex w-full items-center">
 						<Input
-							type="number"
-							step={0.01}
-							min={34}
-							max={42}
 							inputMode="decimal"
-							placeholder="36.50"
+							autoComplete="off"
+							placeholder={formatNumber(36.5, 2)}
 							className="h-11 min-w-0 flex-1 text-base"
-							value={temperature}
+							value={temperature.replace(".", mark)}
 							aria-invalid={invalid}
-							onChange={(e) => setTemperature(e.target.value)}
+							onChange={(e) =>
+								setTemperature(e.target.value.trim().replace(",", "."))
+							}
 						/>
-						<span className="ml-2 text-sm text-muted-foreground">°C</span>
+						<span className="ml-2 text-sm text-muted-foreground">{"°C"}</span>
 					</div>
 				</Field>
 			</div>
-			<Field label="Flow">
-				<Choice options={flows} value={flow} onChange={setFlow} />
+			<Field label={t("metrics.log.flow")}>
+				<Choice
+					options={flows}
+					label={(o) => t(`metrics.log.flows.${o}`)}
+					value={flow}
+					onChange={setFlow}
+				/>
 			</Field>
-			<Field label="Mucus">
-				<Choice options={mucusKinds} value={mucus} onChange={setMucus} />
+			<Field label={t("metrics.log.mucus")}>
+				<Choice
+					options={mucusKinds}
+					label={(o) => t(`metrics.log.mucusKinds.${o}`)}
+					value={mucus}
+					onChange={setMucus}
+				/>
 			</Field>
-			<Field label="LH test">
-				<Choice options={lhResults} value={lhTest} onChange={setLhTest} />
+			<Field label={t("metrics.log.lhTest")}>
+				<Choice
+					options={lhResults}
+					label={(o) => t(`metrics.log.lhResults.${o}`)}
+					value={lhTest}
+					onChange={setLhTest}
+				/>
 			</Field>
-			<Field label="Notes">
+			<Field label={t("metrics.log.notes")}>
 				<Textarea
-					aria-label="Notes"
+					aria-label={t("metrics.log.notes")}
 					// One line until written in, then as tall as what's written.
 					className="min-h-11 w-full text-base field-sizing-content"
-					placeholder="Anything that might throw the numbers: ill, alcohol, travel, a late night"
+					placeholder={t("metrics.log.notesHint")}
 					value={notes}
 					maxLength={1000}
 					onChange={(e) => setNotes(e.target.value)}
@@ -217,8 +237,8 @@ function DayForm({
 				{(log.isError || remove.isError || entry) && (
 					<span className="text-center text-sm text-muted-foreground">
 						{log.isError || remove.isError
-							? "Couldn't save; try again."
-							: "Already logged; saving replaces it."}
+							? t("metrics.log.failed")
+							: t("metrics.log.replaces")}
 					</span>
 				)}
 				<Button
@@ -226,7 +246,7 @@ function DayForm({
 					disabled={invalid || log.isPending}
 					className="h-12 w-full text-base"
 				>
-					Save
+					{t("common.save")}
 				</Button>
 				{entry && (
 					<Button
@@ -236,7 +256,7 @@ function DayForm({
 						className="h-11 w-full text-base text-destructive hover:text-destructive"
 						onClick={() => remove.mutate(date, { onSuccess: onDone })}
 					>
-						Delete this day
+						{t("metrics.log.delete")}
 					</Button>
 				)}
 			</div>

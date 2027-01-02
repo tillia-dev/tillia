@@ -29,7 +29,8 @@
 		"react-leaflet": "catalog:",
 		"recharts": "catalog:",
 		"shadcn": "catalog:",
-		"tw-animate-css": "catalog:"
+		"tw-animate-css": "catalog:",
+		"use-intl": "catalog:"
 	},
 	"devDependencies": {
 		"@tailwindcss/vite": "catalog:",

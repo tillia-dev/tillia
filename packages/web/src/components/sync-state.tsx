@@ -3,11 +3,13 @@
  * list, a source's page and the alert on Home. A failure is always
  * said with words and an icon, never by colour alone.
  */
-import { format, isThisYear, isToday } from "date-fns";
+import { isThisYear, isToday } from "date-fns";
 import { CircleAlert, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import type { UseIntegrationsReturn } from "@/api/integrations.query";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { t } from "@/i18n";
+import { formatDate } from "@/i18n/format";
 
 type Integration = UseIntegrationsReturn[number];
 
@@ -31,20 +33,25 @@ export const SYNC_TONE = {
 
 export const syncTitle = (name: string, kind: Kind) =>
 	kind === "reconnect"
-		? `${name} needs reconnecting`
-		: `${name} sync is failing`;
+		? t("connect.sync.nameNeedsReconnecting", { name })
+		: t("connect.sync.nameFailing", { name });
 
 /** The time too when it was today: a date alone hides an hourly sync. */
 export function formatWhen(date: Date | string) {
 	const d = new Date(date);
-	return isToday(d) ? `today, ${format(d, "HH:mm")}` : format(d, "d MMM yyyy");
+	return isToday(d)
+		? t("connect.sync.today", { time: formatDate(d, "time") })
+		: formatDate(d, "dayMonthYear");
 }
 
 /** "20 Dec": short, for a sentence; the year only when it isn't this one. */
 export function formatSince(date: Date | string) {
 	const d = new Date(date);
-	if (isToday(d)) return `${format(d, "HH:mm")} today`;
-	return format(d, isThisYear(d) ? "d MMM" : "d MMM yyyy");
+	if (isToday(d))
+		return t("connect.sync.sinceToday", { time: formatDate(d, "time") });
+	return t("connect.sync.sinceDate", {
+		date: formatDate(d, isThisYear(d) ? "dayMonth" : "dayMonthYear"),
+	});
 }
 
 /** The second line of a source's row in the list. */
@@ -55,11 +62,11 @@ export function SyncSummary({ integration }: { integration: Integration }) {
 		return (
 			<p className="truncate text-xs text-muted-foreground">
 				{lastSyncedAt
-					? `Last synced ${formatWhen(lastSyncedAt)}`
+					? t("connect.sync.lastSynced", { when: formatWhen(lastSyncedAt) })
 					: // Just connected: its history import can be ahead of the first sync.
 						lastDataAt
-						? `Last new data ${formatWhen(lastDataAt)}`
-						: "Not synced yet"}
+						? t("connect.sync.lastNewData", { when: formatWhen(lastDataAt) })
+						: t("connect.sync.notYet")}
 			</p>
 		);
 	const { icon: Icon, className } = SYNC_TONE[failing.error.kind];
@@ -68,9 +75,10 @@ export function SyncSummary({ integration }: { integration: Integration }) {
 			<Icon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
 			<span>
 				{failing.error.kind === "reconnect"
-					? "Needs reconnecting"
-					: "Sync failing"}
-				{lastSyncedAt && ` · last synced ${formatWhen(lastSyncedAt)}`}
+					? t("connect.sync.needsReconnecting")
+					: t("connect.sync.failing")}
+				{lastSyncedAt &&
+					` · ${t("connect.sync.thenLastSynced", { when: formatWhen(lastSyncedAt) })}`}
 			</span>
 		</p>
 	);
@@ -91,8 +99,10 @@ export function SyncFailureAlert({
 	const { error, failingSince, lastAttemptAt } = failing;
 	const { icon: Icon, className } = SYNC_TONE[error.kind];
 	const when = [
-		failingSince && `Failing since ${formatWhen(failingSince)}`,
-		lastAttemptAt && `last tried ${formatWhen(lastAttemptAt)}`,
+		failingSince &&
+			t("connect.sync.failingSince", { when: formatWhen(failingSince) }),
+		lastAttemptAt &&
+			t("connect.sync.thenLastTried", { when: formatWhen(lastAttemptAt) }),
 	]
 		.filter(Boolean)
 		.join(" · ");

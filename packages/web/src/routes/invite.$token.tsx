@@ -5,6 +5,7 @@ import { SignInScreen } from "@/components/app-shell";
 import { BrandMark } from "@/components/brand-mark";
 import { Field, FormError } from "@/components/sign-in";
 import { Button } from "@/components/ui/button";
+import { t } from "@/i18n";
 import { acceptInvite, getInvite } from "@/lib/auth";
 import { APP_NAME } from "@/lib/brand";
 
@@ -30,7 +31,7 @@ function Invite() {
 		const form = new FormData(e.currentTarget);
 		const password = String(form.get("password"));
 		if (password !== String(form.get("confirm"))) {
-			setError("The passwords don't match");
+			setError(t("account.invite.mismatch"));
 			return;
 		}
 		setPending(true);
@@ -40,9 +41,7 @@ function Invite() {
 			// Afresh: nothing a previous member left in memory comes along.
 			location.replace("/home");
 		} catch (err) {
-			setError(
-				err instanceof Error ? err.message : "Couldn't accept the invite",
-			);
+			setError(err instanceof Error ? err.message : t("account.invite.failed"));
 			setPending(false);
 		}
 	};
@@ -51,19 +50,26 @@ function Invite() {
 		<SignInScreen
 			app={APP_NAME}
 			icon={BrandMark}
-			title={`Join ${APP_NAME}`}
+			title={t("account.invite.title", { app: APP_NAME })}
 			description={
-				invite.data ? `Set up the account for ${invite.data.email}.` : undefined
+				invite.data
+					? t("account.invite.description", { email: invite.data.email })
+					: undefined
 			}
 		>
 			{invite.isError ? (
 				<FormError>{invite.error.message}</FormError>
 			) : invite.data ? (
 				<form onSubmit={submit} className="flex flex-col gap-4">
-					<Field id="name" label="Your name" autoComplete="name" required />
+					<Field
+						id="name"
+						label={t("account.invite.name")}
+						autoComplete="name"
+						required
+					/>
 					<Field
 						id="password"
-						label="Password"
+						label={t("account.password")}
 						type="password"
 						autoComplete="new-password"
 						minLength={MIN_PASSWORD}
@@ -71,18 +77,18 @@ function Invite() {
 					/>
 					<Field
 						id="confirm"
-						label="Password, again"
+						label={t("account.invite.passwordAgain")}
 						type="password"
 						autoComplete="new-password"
 						minLength={MIN_PASSWORD}
 						required
 					/>
 					<p className="text-xs text-muted-foreground">
-						At least {MIN_PASSWORD} characters.
+						{t("account.invite.minimum", { n: MIN_PASSWORD })}
 					</p>
 					<FormError>{error}</FormError>
 					<Button type="submit" className="w-full" size="lg" disabled={pending}>
-						{pending ? "Joining…" : "Join"}
+						{pending ? t("account.invite.pending") : t("account.invite.submit")}
 					</Button>
 				</form>
 			) : null}

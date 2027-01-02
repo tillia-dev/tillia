@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 /**
@@ -146,7 +147,7 @@ export function AppShell({
 					<SidebarContent>
 						<SidebarGroup className="px-0 group-data-[collapsible=icon]:px-2">
 							<SidebarGroupContent>
-								<SidebarMenu aria-label="Main">
+								<SidebarMenu aria-label={t("account.nav.main")}>
 									{nav.map((item) => (
 										<SidebarMenuItem key={item.href}>
 											<SidebarMenuButton
@@ -257,7 +258,7 @@ export function AppShell({
 			</div>
 
 			<nav
-				aria-label="Main"
+				aria-label={t("account.nav.main")}
 				className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
 			>
 				<ul className="flex">
@@ -314,12 +315,14 @@ function AccountMenuItems({
 			{menu}
 			{menu ? <DropdownMenuSeparator /> : null}
 			<DropdownMenuItem onClick={onSignOut}>
-				<LogOut /> Sign out
+				<LogOut /> {t("account.signOut")}
 			</DropdownMenuItem>
 			<DropdownMenuSeparator />
 			<DropdownMenuGroup>
 				<DropdownMenuLabel>
-					<div className="text-xs text-muted-foreground">Version</div>
+					<div className="text-xs text-muted-foreground">
+						{t("account.version")}
+					</div>
 					<div className="font-mono text-xs text-foreground">
 						{version.slice(0, 7)}
 					</div>
@@ -403,9 +406,7 @@ export function SignInScreen({
 				</picture>
 				<div className="absolute inset-0 bg-linear-to-b from-sky from-10% to-transparent to-50%" />
 				<p className="title absolute inset-x-0 top-12 text-center text-[clamp(40px,4.4vw,68px)] leading-[1.02] text-cloud">
-					Your health,
-					<br />
-					on home ground.
+					{t.rich("account.front.tagline", { br: () => <br /> })}
 				</p>
 			</div>
 			<div className="flex flex-col px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))] sm:px-12 lg:pt-10">
@@ -423,12 +424,12 @@ export function SignInScreen({
 					<div className="mt-8 flex flex-col gap-4">{children}</div>
 				</main>
 				<p className="text-[13px] text-balance text-muted-foreground">
-					{app} is open source. Nothing it shows is medical advice.
+					{t("account.front.about", { app })}
 					<br />
-					Version{" "}
-					<span className="font-mono">
-						{(import.meta.env.VITE_GIT_SHA || "dev").slice(0, 7)}
-					</span>
+					{t.rich("account.versionLine", {
+						version: (import.meta.env.VITE_GIT_SHA || "dev").slice(0, 7),
+						mono: (chunks) => <span className="font-mono">{chunks}</span>,
+					})}
 				</p>
 			</div>
 		</div>

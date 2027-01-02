@@ -9,6 +9,8 @@
  * nothing, so a point that can't be trusted is never plotted silently: a
  * person maps or accepts it in review.
  */
+import type { Locale } from "../i18n/locales";
+import fr from "../i18n/markers.fr";
 
 /** Turns a value in some unit into the marker's canonical unit. */
 type Convert = (value: number) => number;
@@ -557,7 +559,7 @@ export const markers: Marker[] = [
 	// Blood count
 	{
 		key: "hemoglobin",
-		name: "Hemoglobin",
+		name: "Haemoglobin",
 		about:
 			"The protein in red blood cells that carries oxygen; low means anaemia.",
 		unit: "g/dL",
@@ -571,7 +573,7 @@ export const markers: Marker[] = [
 	},
 	{
 		key: "hematocrit",
-		name: "Hematocrit",
+		name: "Haematocrit",
 		about: "The share of your blood made up of red cells.",
 		unit: "%",
 		aliases: ["hematocrite", "hematocrit", "haematocrit", "hct", "ht"],
@@ -1024,12 +1026,21 @@ const byKey = new Map(markers.map((m) => [m.key, m]));
 
 export const getMarker = (key: string) => byKey.get(key);
 
+const translated: Record<Locale, typeof fr> = { en: {}, fr };
+
+/** What a catalogue marker is called, and what it is, in a language. */
+export const markerText = (marker: Marker, locale: Locale) =>
+	translated[locale][marker.key] ?? marker;
+
 /** What the API lists: every marker a result can be mapped to. */
-export const markerCatalogue = markers.map(({ key, name, unit }) => ({
-	key,
-	name,
-	unit,
-}));
+export const catalogueIn = (locale: Locale) =>
+	markers.map((m) => ({
+		key: m.key,
+		name: markerText(m, locale).name,
+		unit: m.unit,
+	}));
+
+export const markerCatalogue = catalogueIn("en");
 
 /** The catalogue as the reader's prompt lists it: `key — Name (unit)`. */
 export const catalogueLines = () =>

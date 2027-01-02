@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useMemo, useRef } from "react";
 import { type MarkerHistory, markerOptions } from "@/api/labs.query";
+import { t } from "@/i18n";
+import { formatDate } from "@/i18n/format";
 import {
 	type Flag,
 	flagInfo,
@@ -17,7 +19,7 @@ import { Entry, usePage } from "./page";
 import { useActs, useFitness } from "./series";
 import { SignalLane } from "./signals";
 import { Figure, Group, Lane, Strip } from "./strip";
-import { dateLong, dayMonthShort, dayOf, yearOf } from "./time";
+import { DAY, dateLong, dayMonthShort, dayOf, yearOf } from "./time";
 
 type Point = MarkerHistory["points"][number] & {
 	day: number;
@@ -44,7 +46,7 @@ export function MarkerPage({ markerKey }: { markerKey: string }) {
 
 	if (isError)
 		return (
-			<Entry title="Couldn't load this marker">
+			<Entry title={t("lanes.marker.loadError")}>
 				<p>{error.message}</p>
 			</Entry>
 		);
@@ -53,10 +55,12 @@ export function MarkerPage({ markerKey }: { markerKey: string }) {
 			<Entry
 				over={
 					<Link to="/records" search={{ tab: "blood" }} className="b-link">
-						Blood tests
+						{t("lanes.blood.title")}
 					</Link>
 				}
-				title={data?.name ?? (isPending ? "\u00a0" : "Marker")}
+				title={
+					data?.name ?? (isPending ? "\u00a0" : t("lanes.marker.fallbackName"))
+				}
 			>
 				<p>
 					{data?.about}{" "}
@@ -65,23 +69,21 @@ export function MarkerPage({ markerKey }: { markerKey: string }) {
 					)}
 				</p>
 			</Entry>
-			<Strip averaged={false} label={data?.name ?? "Marker"}>
+			<Strip
+				averaged={false}
+				label={data?.name ?? t("lanes.marker.fallbackName")}
+			>
 				{points.length > 0 ? (
 					<Hero points={points} unit={data?.unit ?? ""} />
 				) : (
-					!isPending && (
-						<p className="b-empty">
-							No accepted values yet. Check a lab report in Documents and they
-							appear here.
-						</p>
-					)
+					!isPending && <p className="b-empty">{t("lanes.marker.empty")}</p>
 				)}
-				<Group>Over the same months</Group>
+				<Group>{t("lanes.marker.sameMonths")}</Group>
 				<MarksLane h={38} tall={56} />
 				<TrainLane h={58} tall={76} acts={acts} fitness={fitness} />
 				<SignalLane
 					type="resting_heart_rate"
-					name="Resting heart rate"
+					name={t("lanes.restingHeartRate")}
 					h={56}
 					tall={70}
 				/>
@@ -92,7 +94,7 @@ export function MarkerPage({ markerKey }: { markerKey: string }) {
 			)}
 			{data && data.excluded.length > 0 && (
 				<section className="b-list-page">
-					<h2>In another unit, so not drawn</h2>
+					<h2>{t("lanes.marker.otherUnit")}</h2>
 					<ul className="b-plain">
 						{data.excluded.map((p, i) => (
 							<li key={`${p.documentId}-${i}`}>
@@ -103,7 +105,8 @@ export function MarkerPage({ markerKey }: { markerKey: string }) {
 								>
 									{dateLong(dayOf(p.collectedAt))}
 								</Link>{" "}
-								{formatValue(p.value, p.unit)} {p.unit ?? "(no unit)"}
+								{formatValue(p.value, p.unit)}{" "}
+								{p.unit ?? t("lanes.marker.noUnit")}
 							</li>
 						))}
 					</ul>
@@ -119,14 +122,15 @@ function Story({ points, unit }: { points: Point[]; unit: string }) {
 	const { now } = standing(points, day);
 	const first = points[0];
 	if (!now || !first) return null;
-	if (now === first) return <>First tested on {dateLong(now.day)}.</>;
-	return (
-		<>
-			From {formatValue(first.value, unit)} in{" "}
-			{dayMonthShort(first.day).slice(-3)} {yearOf(first.day)} to{" "}
-			{formatValue(now.value, unit)} {unit} on {dateLong(now.day)}.
-		</>
-	);
+	if (now === first)
+		return t("lanes.marker.firstTested", { date: dateLong(now.day) });
+	return t("lanes.marker.story", {
+		first: formatValue(first.value, unit),
+		month: formatDate(first.day * DAY, "monthYear", { utc: true }),
+		latest: formatValue(now.value, unit),
+		unit,
+		date: dateLong(now.day),
+	});
 }
 
 function Hero({ points, unit }: { points: Point[]; unit: string }) {
@@ -137,6 +141,7 @@ function Hero({ points, unit }: { points: Point[]; unit: string }) {
 		? formatDelta(now.value, before?.value ?? null, unit)
 		: null;
 	const info = now ? flagInfo(now.flag, now.refLow, now.refHigh) : null;
+	const verdict = info?.label ?? t("lanes.marker.noLabRange");
 	return (
 		<Lane
 			name={<span>{unit}</span>}
@@ -173,7 +178,9 @@ function Hero({ points, unit }: { points: Point[]; unit: string }) {
 					const open = refHigh !== null && refHigh > b.hi;
 					write(
 						g,
-						`Lab's range ${formatRange(refLow, refHigh, unit)}${open ? ", goes on above" : ""}`,
+						t(open ? "lanes.marker.labRangeOpen" : "lanes.marker.labRange", {
+							range: formatRange(refLow, refHigh, unit),
+						}),
 						v.W < 500 ? 16 : 40,
 						Math.min(z - 12, Math.max(a + 12, z - 12)),
 						{ color: c.grass, weight: 600, size: 12, halo: null },
@@ -224,8 +231,13 @@ function Hero({ points, unit }: { points: Point[]; unit: string }) {
 					}
 					note={
 						now
-							? `${info?.label ?? "No lab range"}${delta ? `, ${delta.text} on the one before` : ""}`
-							: "Not tested by this day"
+							? delta
+								? t("lanes.marker.verdictChangeBefore", {
+										verdict,
+										change: delta.text,
+									})
+								: verdict
+							: t("lanes.marker.notTested")
 					}
 				/>
 			}
@@ -238,16 +250,16 @@ function Readings({ points, unit }: { points: Point[]; unit: string }) {
 	const on = standing(points, day).now;
 	return (
 		<section className="b-list-page">
-			<h2>Each test</h2>
+			<h2>{t("lanes.marker.eachTest")}</h2>
 			<div className="b-scroll">
 				<table className="b-table">
 					<thead>
 						<tr>
-							<th>Date</th>
-							<th>Value</th>
-							<th>Lab's range</th>
-							<th className="b-not-phone">As printed</th>
-							<th>Report</th>
+							<th>{t("lanes.marker.date")}</th>
+							<th>{t("lanes.marker.value")}</th>
+							<th>{t("lanes.marker.range")}</th>
+							<th className="b-not-phone">{t("lanes.marker.asPrinted")}</th>
+							<th>{t("lanes.marker.report")}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -272,7 +284,7 @@ function Readings({ points, unit }: { points: Point[]; unit: string }) {
 								</td>
 								<td>
 									{flagInfo(p.flag, p.refLow, p.refHigh)?.label ??
-										"None printed"}{" "}
+										t("lanes.marker.nonePrinted")}{" "}
 									<span className="b-quiet">
 										{formatRange(p.refLow, p.refHigh, unit)}
 									</span>
@@ -288,7 +300,7 @@ function Readings({ points, unit }: { points: Point[]; unit: string }) {
 										params={{ documentId: p.documentId }}
 										className="b-link"
 									>
-										Open
+										{t("lanes.marker.open")}
 									</Link>
 								</td>
 							</tr>

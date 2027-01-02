@@ -8,6 +8,8 @@ import {
   type Locale,
 } from "react-day-picker"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { calendar, t } from "@/i18n"
+import { formatDate } from "@/i18n/format"
 
 function Calendar({
   className,
@@ -15,8 +17,9 @@ function Calendar({
   showOutsideDays = true,
   captionLayout = "label",
   buttonVariant = "ghost",
-  locale,
+  locale = calendar(),
   formatters,
+  labels,
   components,
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
@@ -36,9 +39,22 @@ function Calendar({
       captionLayout={captionLayout}
       locale={locale}
       formatters={{
-        formatMonthDropdown: (date) =>
-          date.toLocaleString(locale?.code, { month: "short" }),
+        formatMonthDropdown: (date) => formatDate(date, "month"),
         ...formatters,
+      }}
+      labels={{
+        labelDayButton: (date, { today, selected }) =>
+          t("account.ui.day", {
+            date: formatDate(date, "full"),
+            today: String(!!today),
+            selected: String(!!selected),
+          }),
+        labelMonthDropdown: () => t("account.ui.chooseMonth"),
+        labelYearDropdown: () => t("account.ui.chooseYear"),
+        labelNav: () => t("account.ui.calendarNav"),
+        labelNext: () => t("account.ui.nextMonth"),
+        labelPrevious: () => t("account.ui.previousMonth"),
+        ...labels,
       }}
       classNames={{
         root: cn("w-fit", defaultClassNames.root),

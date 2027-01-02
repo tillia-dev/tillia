@@ -10,6 +10,8 @@ import { DatePicker } from "@/components/ui/date-time-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { t } from "@/i18n";
+import { formatNumber } from "@/i18n/format";
 import { cn } from "@/lib/utils";
 
 /**
@@ -61,7 +63,7 @@ function Frame({
 					error ? "text-destructive" : "text-muted-foreground",
 				)}
 			>
-				{error ?? (pending ? "Checking…" : hint)}
+				{error ?? (pending ? t("account.ui.checking") : hint)}
 			</p>
 		</div>
 	);
@@ -157,7 +159,8 @@ function RowTextField({
 /**
  * A decimal number kept as the text typed: only digits and one decimal point
  * get in (a comma counts as one), up to `decimals` places, so letters never
- * reach the value. Parse it where it's saved.
+ * reach the value. The value's point shows as the language writes it. Parse
+ * it where it's saved.
  */
 function NumberField({
 	label,
@@ -173,6 +176,7 @@ function NumberField({
 	const field = useFieldContext<string>();
 	const value = useSelector(field.store, (s) => s.value);
 	const control = useControlProps();
+	const mark = formatNumber(0.5, 1).slice(1, 2);
 	const clean = (raw: string) => {
 		const [whole = "", ...rest] = raw
 			.replace(",", ".")
@@ -187,7 +191,7 @@ function NumberField({
 					{...control}
 					inputMode="decimal"
 					autoComplete="off"
-					value={value}
+					value={value.replace(".", mark)}
 					onChange={(e) => field.handleChange(clean(e.target.value))}
 					className="pr-14"
 				/>

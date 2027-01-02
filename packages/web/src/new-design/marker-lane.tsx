@@ -1,5 +1,6 @@
 /** One blood marker as beads on the axis, against the lab's own range. */
 import type { Marker } from "@/api/labs.query";
+import { t } from "@/i18n";
 import {
 	type Flag,
 	flagInfo,
@@ -73,6 +74,12 @@ export function MarkerLane({
 				: null;
 	const delta =
 		now && before ? formatDelta(now.value, before.value, m.unit) : null;
+	const verdict = info
+		? t("lanes.marker.verdictRange", {
+				verdict: info.label,
+				range: formatRange(m.refLow, m.refHigh, m.unit),
+			})
+		: t("lanes.marker.noLabRange");
 	return (
 		<Lane
 			name={m.name}
@@ -88,16 +95,14 @@ export function MarkerLane({
 					unit={now ? (m.unit ?? "") : undefined}
 					side={side}
 					note={
-						now ? (
-							<>
-								{info
-									? `${info.label} ${formatRange(m.refLow, m.refHigh, m.unit)}`
-									: "No lab range"}
-								{delta && delta.direction !== "same" ? `, ${delta.text}` : ""}
-							</>
-						) : (
-							"Not tested by this day"
-						)
+						now
+							? delta && delta.direction !== "same"
+								? t("lanes.marker.verdictChange", {
+										verdict,
+										change: delta.text,
+									})
+								: verdict
+							: t("lanes.marker.notTested")
 					}
 				/>
 			}

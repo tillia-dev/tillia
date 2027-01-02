@@ -3,6 +3,7 @@ import { ChevronRight, TriangleAlert } from "lucide-react";
 import { useIntegrations } from "@/api/integrations.query";
 import { vendorName } from "@/components/integrations";
 import { failingSync, formatSince, syncTitle } from "@/components/sync-state";
+import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 /**
@@ -22,7 +23,7 @@ export function SyncNotice({ className }: { className?: string }) {
 	return (
 		<div role="status" className={cn("flex flex-col gap-3", className)}>
 			{failing.map(({ vendor, sync: { error, failingSince } }) => {
-				const since = failingSince && formatSince(failingSince);
+				const since = failingSince ? formatSince(failingSince) : "";
 				return (
 					<Link
 						key={vendor}
@@ -39,8 +40,8 @@ export function SyncNotice({ className }: { className?: string }) {
 							</span>
 							<span className="text-xs text-muted-foreground">
 								{error.kind === "reconnect"
-									? `No new data since ${since}`
-									: `Since ${since}. Tillia keeps trying.`}
+									? t("connect.sync.noDataSince", { since })
+									: t("connect.sync.keepsTrying", { since })}
 							</span>
 						</span>
 						<ChevronRight

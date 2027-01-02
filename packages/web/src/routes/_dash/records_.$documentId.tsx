@@ -50,6 +50,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { t } from "@/i18n";
 import { KIND_LABELS, KINDS } from "@/lib/documents";
 import { isLowConfidence } from "@/lib/labs";
 
@@ -81,7 +82,7 @@ function RouteComponent() {
 			<div className="flex flex-col gap-4">
 				<BackButton />
 				<p className="text-muted-foreground">
-					{error?.message ?? "Document not found."}
+					{error?.message ?? t("records.document.notFound")}
 				</p>
 			</div>
 		);
@@ -111,8 +112,7 @@ function RouteComponent() {
 					{doc.text && <ExtractedText text={doc.text} />}
 					<div className="flex flex-wrap items-center justify-between gap-2">
 						<p className="text-xs text-muted-foreground">
-							Read automatically — check against the original. Not medical
-							advice.
+							{t("records.document.disclaimer")}
 						</p>
 						{(doc.status === "done" || doc.status === "needs-review") && (
 							<ReadAgain id={doc.id} />
@@ -137,11 +137,13 @@ function StatusBanner({ doc }: { doc: DocumentDetail }) {
 				<Spinner className="mt-0.5 size-4 shrink-0 motion-reduce:animate-none" />
 				<div className="flex flex-col gap-1">
 					<span className="font-medium">
-						{doc.status === "reading" ? "Reading…" : "Waiting to be read"}
+						{doc.status === "reading"
+							? t("records.document.reading")
+							: t("records.document.waiting")}
 					</span>
 					<span className="text-muted-foreground">
 						{/* `error` here is a hint (no reader set up, say), not a failure. */}
-						{doc.error ?? "This page updates by itself when it's done."}
+						{doc.error ?? t("records.document.updatesItself")}
 					</span>
 				</div>
 			</>
@@ -151,7 +153,9 @@ function StatusBanner({ doc }: { doc: DocumentDetail }) {
 			<>
 				<TriangleAlert className="mt-0.5 size-4 shrink-0 text-warn" />
 				<div className="flex flex-1 flex-col gap-1">
-					<span className="font-medium">Couldn't read this document</span>
+					<span className="font-medium">
+						{t("records.document.couldntRead")}
+					</span>
 					{doc.error && (
 						<span className="text-muted-foreground">{doc.error}</span>
 					)}
@@ -163,7 +167,7 @@ function StatusBanner({ doc }: { doc: DocumentDetail }) {
 					onClick={() => retry.mutate(doc.id)}
 				>
 					<RotateCw />
-					Retry
+					{t("records.retry")}
 				</Button>
 			</>
 		);
@@ -216,18 +220,18 @@ function Original({ doc }: { doc: DocumentDetail }) {
 					pdf ? (
 						<iframe
 							src={pdf}
-							title={`Original: ${doc.title}`}
+							title={t("records.document.original", { title: doc.title })}
 							className="h-[60dvh] w-full lg:h-[calc(100dvh-10rem)]"
 						/>
 					) : (
 						<div className="grid h-[60dvh] w-full place-items-center text-sm text-muted-foreground lg:h-[calc(100dvh-10rem)]">
-							Loading the original…
+							{t("records.document.loadingOriginal")}
 						</div>
 					)
 				) : (
 					<img
 						src={src}
-						alt={`Original: ${doc.title}`}
+						alt={t("records.document.original", { title: doc.title })}
 						className="h-[60dvh] w-full object-contain lg:h-[calc(100dvh-10rem)]"
 					/>
 				)}
@@ -239,7 +243,7 @@ function Original({ doc }: { doc: DocumentDetail }) {
 				className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
 			>
 				<ExternalLink aria-hidden className="size-4" />
-				Open in new tab
+				{t("records.document.openInNewTab")}
 				<span className="sr-only">({doc.filename})</span>
 			</a>
 		</div>
@@ -276,7 +280,7 @@ function DetailsForm({ doc }: { doc: DocumentDetail }) {
 
 	return (
 		<Card className="gap-4 rounded-3xl px-5">
-			<Field label="Title" htmlFor={id("title")}>
+			<Field label={t("records.document.title")} htmlFor={id("title")}>
 				<Input
 					id={id("title")}
 					value={title}
@@ -289,7 +293,7 @@ function DetailsForm({ doc }: { doc: DocumentDetail }) {
 				/>
 			</Field>
 			<div className="grid gap-4 sm:grid-cols-2">
-				<Field label="Kind" htmlFor={id("kind")}>
+				<Field label={t("records.document.kind")} htmlFor={id("kind")}>
 					<NativeSelect
 						id={id("kind")}
 						value={doc.kind}
@@ -304,7 +308,7 @@ function DetailsForm({ doc }: { doc: DocumentDetail }) {
 						))}
 					</NativeSelect>
 				</Field>
-				<Field label="Date" htmlFor={id("date")}>
+				<Field label={t("records.document.date")} htmlFor={id("date")}>
 					<Input
 						id={id("date")}
 						type="date"
@@ -318,7 +322,7 @@ function DetailsForm({ doc }: { doc: DocumentDetail }) {
 				</Field>
 			</div>
 			{doc.kind === "lab" && (
-				<Field label="Lab" htmlFor={id("lab")}>
+				<Field label={t("records.document.lab")} htmlFor={id("lab")}>
 					<Input
 						id={id("lab")}
 						value={labName}
@@ -330,7 +334,7 @@ function DetailsForm({ doc }: { doc: DocumentDetail }) {
 					/>
 				</Field>
 			)}
-			<Field label="Notes" htmlFor={id("notes")}>
+			<Field label={t("records.document.notes")} htmlFor={id("notes")}>
 				<Textarea
 					id={id("notes")}
 					value={notes}
@@ -343,11 +347,11 @@ function DetailsForm({ doc }: { doc: DocumentDetail }) {
 			</Field>
 			<p aria-live="polite" className="min-h-4 text-xs text-muted-foreground">
 				{update.isPending
-					? "Saving…"
+					? t("records.saving")
 					: update.isError
-						? `Couldn't save: ${update.error.message}`
+						? t("records.couldntSave", { message: update.error.message })
 						: update.isSuccess
-							? "Saved"
+							? t("records.saved")
 							: ""}
 			</p>
 		</Card>
@@ -355,9 +359,24 @@ function DetailsForm({ doc }: { doc: DocumentDetail }) {
 }
 
 const groups = [
-	{ status: "pending", title: "To review" },
-	{ status: "accepted", title: "Accepted" },
-	{ status: "rejected", title: "Rejected" },
+	{
+		status: "pending",
+		get title() {
+			return t("records.results.toReview");
+		},
+	},
+	{
+		status: "accepted",
+		get title() {
+			return t("records.results.accepted");
+		},
+	},
+	{
+		status: "rejected",
+		get title() {
+			return t("records.results.rejected");
+		},
+	},
 ] as const;
 
 function Results({ doc }: { doc: DocumentDetail }) {
@@ -372,32 +391,36 @@ function Results({ doc }: { doc: DocumentDetail }) {
 	if (doc.results.length === 0)
 		return doc.status === "done" || doc.status === "needs-review" ? (
 			<p className="text-sm text-muted-foreground">
-				No blood-test values were found in this document.
+				{t("records.results.none")}
 			</p>
 		) : null;
 
 	return (
 		<section className="flex flex-col gap-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<h3 className="title-section">Results</h3>
+				<h3 className="title-section">{t("records.results.title")}</h3>
 				{pending > 0 && (
 					<Button
 						disabled={ready === 0 || acceptAll.isPending}
 						onClick={() => acceptAll.mutate()}
 					>
 						<Check />
-						Accept all{ready < pending ? ` ready (${ready})` : ""}
+						{ready < pending
+							? t("records.results.acceptAllReady", { n: ready })
+							: t("records.results.acceptAll")}
 					</Button>
 				)}
 			</div>
 			{pending > ready && (
 				<p className="-mt-2 text-xs text-muted-foreground">
-					A value needs a marker and a date before it can be accepted.
+					{t("records.results.needsBoth")}
 				</p>
 			)}
 			{acceptAll.isError && (
 				<p className="text-sm text-muted-foreground">
-					Couldn't accept: {acceptAll.error.message}
+					{t("records.results.couldntAccept", {
+						message: acceptAll.error.message,
+					})}
 				</p>
 			)}
 			{groups.map(({ status, title }) => {
@@ -482,12 +505,12 @@ function ResultRow({
 			{isLowConfidence(result.confidence) && (
 				<p className="-mt-1 flex items-center gap-1.5 text-xs text-warn-ink">
 					<TriangleAlert aria-hidden className="size-3.5 shrink-0" />
-					Low confidence — check against the scan
+					{t("records.results.lowConfidence")}
 				</p>
 			)}
 			<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
 				<div className="col-span-2 sm:col-span-3">
-					<Field label="Marker" htmlFor={id("marker")}>
+					<Field label={t("records.results.marker")} htmlFor={id("marker")}>
 						<NativeSelect
 							id={id("marker")}
 							value={result.markerKey ?? ""}
@@ -495,7 +518,7 @@ function ResultRow({
 								save({ resultId: result.id, markerKey: e.target.value || null })
 							}
 						>
-							<option value="">Not mapped</option>
+							<option value="">{t("records.results.notMapped")}</option>
 							{catalogue
 								.filter((m) => !m.custom)
 								.map((m) => (
@@ -504,7 +527,7 @@ function ResultRow({
 									</option>
 								))}
 							{ownMarkers.length > 0 && (
-								<optgroup label="Your markers">
+								<optgroup label={t("records.results.yourMarkers")}>
 									{ownMarkers.map((m) => (
 										<option key={m.key} value={m.key}>
 											{m.name} ({m.unit})
@@ -516,12 +539,16 @@ function ResultRow({
 					</Field>
 					{suggested && (
 						<p className="mt-1.5 text-xs text-muted-foreground">
-							Not in our list of markers. Suggested by the reader:{" "}
-							<span className="font-medium text-foreground">{suggested}</span>.
+							{t.rich("records.results.suggested", {
+								name: suggested,
+								b: (chunks) => (
+									<span className="font-medium text-foreground">{chunks}</span>
+								),
+							})}
 						</p>
 					)}
 				</div>
-				<Field label="Value" htmlFor={id("value")}>
+				<Field label={t("records.results.value")} htmlFor={id("value")}>
 					<Input
 						id={id("value")}
 						inputMode="decimal"
@@ -535,7 +562,7 @@ function ResultRow({
 						}}
 					/>
 				</Field>
-				<Field label="Unit" htmlFor={id("unit")}>
+				<Field label={t("records.results.unit")} htmlFor={id("unit")}>
 					<Input
 						id={id("unit")}
 						value={unit}
@@ -546,7 +573,7 @@ function ResultRow({
 						}}
 					/>
 				</Field>
-				<Field label="Collected" htmlFor={id("date")}>
+				<Field label={t("records.results.collected")} htmlFor={id("date")}>
 					<Input
 						id={id("date")}
 						type="date"
@@ -558,7 +585,7 @@ function ResultRow({
 						}}
 					/>
 				</Field>
-				<Field label="Range low" htmlFor={id("low")}>
+				<Field label={t("records.results.rangeLow")} htmlFor={id("low")}>
 					<Input
 						id={id("low")}
 						inputMode="decimal"
@@ -573,7 +600,7 @@ function ResultRow({
 						}}
 					/>
 				</Field>
-				<Field label="Range high" htmlFor={id("high")}>
+				<Field label={t("records.results.rangeHigh")} htmlFor={id("high")}>
 					<Input
 						id={id("high")}
 						inputMode="decimal"
@@ -598,7 +625,7 @@ function ResultRow({
 					}}
 				>
 					<div className="min-w-0 flex-1 basis-48">
-						<Field label="Track under the name" htmlFor={id("name")}>
+						<Field label={t("records.results.trackName")} htmlFor={id("name")}>
 							<Input
 								id={id("name")}
 								value={name}
@@ -614,7 +641,7 @@ function ResultRow({
 						size="sm"
 						disabled={!name.trim() || update.isPending}
 					>
-						Track
+						{t("records.results.track")}
 					</Button>
 					<Button
 						type="button"
@@ -625,7 +652,7 @@ function ResultRow({
 							setName(suggested);
 						}}
 					>
-						Cancel
+						{t("common.cancel")}
 					</Button>
 				</form>
 			)}
@@ -638,10 +665,10 @@ function ResultRow({
 							onClick={() => track(suggested)}
 						>
 							<LineChart />
-							Track as {suggested}
+							{t("records.results.trackAs", { name: suggested })}
 						</Button>
 						<Button size="sm" variant="ghost" onClick={() => setNaming(true)}>
-							Use another name
+							{t("records.results.otherName")}
 						</Button>
 					</>
 				)}
@@ -652,7 +679,7 @@ function ResultRow({
 						onClick={() => save({ resultId: result.id, status: "accepted" })}
 					>
 						<Check />
-						Accept
+						{t("records.results.accept")}
 					</Button>
 				)}
 				<Button
@@ -662,19 +689,21 @@ function ResultRow({
 					onClick={() => remove.mutate(result.id)}
 				>
 					<X />
-					Reject
+					{t("records.results.reject")}
 				</Button>
 				<span aria-live="polite" className="text-xs text-muted-foreground">
 					{update.isError
-						? `Couldn't save: ${update.error.message}`
+						? t("records.couldntSave", { message: update.error.message })
 						: remove.isError
-							? `Couldn't remove: ${remove.error.message}`
+							? t("records.results.couldntRemove", {
+									message: remove.error.message,
+								})
 							: update.isPending
-								? "Saving…"
+								? t("records.saving")
 								: suggested
 									? ""
 									: !canAccept && result.status === "pending"
-										? "Needs a marker and a date"
+										? t("records.results.needs")
 										: ""}
 				</span>
 			</div>
@@ -690,7 +719,7 @@ function ExtractedText({ text }: { text: string }) {
 				<CollapsibleTrigger
 					render={
 						<Button variant="ghost" className="group -ml-3">
-							Extracted text
+							{t("records.document.extractedText")}
 							<ChevronDown className="transition-transform group-data-[panel-open]:rotate-180 motion-reduce:transition-none" />
 						</Button>
 					}
@@ -706,7 +735,9 @@ function ExtractedText({ text }: { text: string }) {
 					}
 				>
 					<Copy />
-					<span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+					<span aria-live="polite">
+						{copied ? t("records.document.copied") : t("records.document.copy")}
+					</span>
 				</Button>
 			</div>
 			<CollapsibleContent>
@@ -726,7 +757,7 @@ function ReadAgain({ id }: { id: string }) {
 		<>
 			<Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
 				<RotateCw />
-				Read again
+				{t("records.document.readAgain")}
 			</Button>
 			<AlertDialog
 				open={open}
@@ -737,26 +768,29 @@ function ReadAgain({ id }: { id: string }) {
 			>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>Read this document again?</AlertDialogTitle>
+						<AlertDialogTitle>
+							{t("records.document.readAgainTitle")}
+						</AlertDialogTitle>
 						<AlertDialogDescription>
-							The model reads the document again. Results you have reviewed stay
-							as they are.
+							{t("records.document.readAgainBody")}
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					{retry.isError && (
 						<p className="text-sm text-muted-foreground">
-							Couldn't start: {retry.error.message}
+							{t("records.document.couldntStart", {
+								message: retry.error.message,
+							})}
 						</p>
 					)}
 					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
+						<AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
 						<AlertDialogAction
 							disabled={retry.isPending}
 							onClick={() =>
 								retry.mutate(id, { onSuccess: () => setOpen(false) })
 							}
 						>
-							Read again
+							{t("records.document.readAgain")}
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>
@@ -777,24 +811,27 @@ function DeleteDocument({ id, title }: { id: string; title: string }) {
 				onClick={() => setOpen(true)}
 			>
 				<Trash2 />
-				Delete
+				{t("records.document.delete")}
 			</Button>
 			<AlertDialog open={open} onOpenChange={setOpen}>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>Delete this document?</AlertDialogTitle>
+						<AlertDialogTitle>
+							{t("records.document.deleteTitle")}
+						</AlertDialogTitle>
 						<AlertDialogDescription>
-							“{title}” and every value read from it go for good, including
-							accepted blood-test results.
+							{t("records.document.deleteBody", { title })}
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					{remove.isError && (
 						<p className="text-sm text-muted-foreground">
-							Couldn't delete: {remove.error.message}
+							{t("records.document.couldntDelete", {
+								message: remove.error.message,
+							})}
 						</p>
 					)}
 					<AlertDialogFooter>
-						<AlertDialogCancel>Keep it</AlertDialogCancel>
+						<AlertDialogCancel>{t("records.document.keep")}</AlertDialogCancel>
 						<AlertDialogAction
 							variant="destructive"
 							disabled={remove.isPending}
@@ -804,7 +841,7 @@ function DeleteDocument({ id, title }: { id: string; title: string }) {
 								})
 							}
 						>
-							Delete
+							{t("records.document.delete")}
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

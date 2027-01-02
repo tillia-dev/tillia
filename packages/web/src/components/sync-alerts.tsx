@@ -11,6 +11,7 @@ import { useAppForm } from "@/components/form";
 import { NotSetUp } from "@/components/not-set-up";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { t } from "@/i18n";
 
 // The server's rule for a topic (routes/notifications.ts).
 const TOPIC = /^[-_A-Za-z0-9]{1,64}$/;
@@ -28,11 +29,10 @@ export function SyncAlerts() {
 				data-slot="settings-label"
 				className="px-1 text-sm text-muted-foreground"
 			>
-				Sync alerts
+				{t("connect.alerts.title")}
 			</h2>
 			<p className="px-1 text-sm text-muted-foreground">
-				One message through ntfy when a sync keeps failing (after 24 hours) and
-				one when it works again. They never contain health data.
+				{t("connect.alerts.about")}
 			</p>
 			{data ? (
 				data.server ? (
@@ -40,17 +40,17 @@ export function SyncAlerts() {
 				) : (
 					<NotSetUp
 						icon={Bell}
-						title="Sync alerts aren't set up here"
-						action="Set up notifications"
+						title={t("connect.alerts.notSetUpTitle")}
+						action={t("connect.alerts.notSetUpAction")}
 						page="notifications"
 						className="bg-card"
 					>
-						Ask whoever runs this Tillia to set up a notification server.
+						{t("connect.alerts.notSetUpAbout")}
 					</NotSetUp>
 				)
 			) : isError ? (
 				<p className="px-1 text-sm text-muted-foreground">
-					Couldn't load the alert settings. Try again in a moment.
+					{t("connect.alerts.loadFailed")}
 				</p>
 			) : (
 				<Skeleton className="h-24 rounded-xl" />
@@ -72,7 +72,7 @@ function Topic({ server, topicSet }: { server: string; topicSet: boolean }) {
 					? undefined
 					: {
 							fields: {
-								topic: "Use 1 to 64 letters, digits, - or _",
+								topic: t("connect.alerts.topicRule"),
 							},
 						},
 		},
@@ -96,19 +96,23 @@ function Topic({ server, topicSet }: { server: string; topicSet: boolean }) {
 			className="space-y-3 rounded-xl bg-card p-4 text-sm ring-1 ring-foreground/10"
 		>
 			<p>
-				Subscribe in the ntfy app on this server:{" "}
-				<span className="font-medium break-all">{server}</span>
+				{t.rich("connect.alerts.subscribe", {
+					server,
+					b: (chunks) => (
+						<span className="font-medium break-all">{chunks}</span>
+					),
+				})}
 			</p>
 			{topicSet && !changing ? (
 				<>
-					<p className="font-medium">Topic saved</p>
+					<p className="font-medium">{t("connect.alerts.topicSaved")}</p>
 					<div className="flex flex-wrap gap-2">
 						<Button
 							size="sm"
 							disabled={test.isPending}
 							onClick={() => test.mutate()}
 						>
-							Send test notification
+							{t("connect.alerts.sendTest")}
 						</Button>
 						<Button
 							size="sm"
@@ -120,7 +124,7 @@ function Topic({ server, topicSet }: { server: string; topicSet: boolean }) {
 								setChanging(true);
 							}}
 						>
-							Change topic
+							{t("connect.alerts.changeTopic")}
 						</Button>
 						<Button
 							data-slot="settings-quiet"
@@ -133,10 +137,10 @@ function Topic({ server, topicSet }: { server: string; topicSet: boolean }) {
 								remove.mutate();
 							}}
 						>
-							Remove
+							{t("connect.alerts.remove")}
 						</Button>
 					</div>
-					{test.isSuccess && <p role="status">Sent. Check your ntfy app.</p>}
+					{test.isSuccess && <p role="status">{t("connect.alerts.sent")}</p>}
 					{test.error && (
 						<p role="alert" className="text-destructive">
 							{test.error.message}
@@ -154,8 +158,8 @@ function Topic({ server, topicSet }: { server: string; topicSet: boolean }) {
 					<form.AppField name="topic">
 						{(field) => (
 							<field.TextField
-								label="ntfy topic"
-								hint="Anyone who knows the topic can read the messages, so use a long random one. Tillia never shows it again."
+								label={t("connect.alerts.topic")}
+								hint={t("connect.alerts.topicHint")}
 								autoComplete="off"
 								autoCapitalize="none"
 								autoCorrect="off"
@@ -165,8 +169,8 @@ function Topic({ server, topicSet }: { server: string; topicSet: boolean }) {
 					</form.AppField>
 					<div className="mt-2 flex gap-2">
 						<form.AppForm>
-							<form.SubmitButton pendingLabel="Saving...">
-								Save
+							<form.SubmitButton pendingLabel={t("connect.alerts.saving")}>
+								{t("common.save")}
 							</form.SubmitButton>
 						</form.AppForm>
 						{changing && (
@@ -178,7 +182,7 @@ function Topic({ server, topicSet }: { server: string; topicSet: boolean }) {
 									setChanging(false);
 								}}
 							>
-								Cancel
+								{t("common.cancel")}
 							</Button>
 						)}
 					</div>

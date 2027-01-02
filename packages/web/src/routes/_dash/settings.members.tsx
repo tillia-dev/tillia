@@ -3,6 +3,7 @@ import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { sessionOptions } from "@/api/session.query";
 import { MembersCard } from "@/components/members";
 import { SettingsPage } from "@/components/settings";
+import { t } from "@/i18n";
 
 export const Route = createFileRoute("/_dash/settings/members")({
 	component: RouteComponent,
@@ -14,7 +15,7 @@ function RouteComponent() {
 	if (session?.status !== "signed-in") return null;
 	if (!session.user.owner) return <Navigate to="/settings" replace />;
 	return (
-		<SettingsPage title="Members">
+		<SettingsPage title={t("account.settings.members")}>
 			<MembersCard />
 		</SettingsPage>
 	);

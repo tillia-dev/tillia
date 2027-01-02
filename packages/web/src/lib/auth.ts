@@ -1,3 +1,6 @@
+import { t } from "@/i18n";
+import { fetchInLanguage } from "./hono";
+
 /**
  * The browser half of sign-in (the server half is the api package's
  * src/auth): plain functions around /auth. The session lives in an
@@ -16,7 +19,7 @@ export type AuthConfig = { mode: "local" } | { mode: "oidc"; name: string };
 
 /** Who is signed in. Throws on anything but a clear answer (network, 5xx). */
 export async function getSession(): Promise<SessionState> {
-	const res = await fetch("/auth/me", {
+	const res = await fetchInLanguage("/auth/me", {
 		credentials: "same-origin",
 		headers: { Accept: "application/json" },
 	});
@@ -27,7 +30,7 @@ export async function getSession(): Promise<SessionState> {
 }
 
 export async function getAuthConfig(): Promise<AuthConfig> {
-	const res = await fetch("/auth/config");
+	const res = await fetchInLanguage("/auth/config");
 	if (!res.ok) throw new Error(`/auth/config: ${res.status}`);
 	return (await res.json()) as AuthConfig;
 }
@@ -59,7 +62,7 @@ async function failure(res: Response, fallback: string) {
 }
 
 const postJson = (path: string, body: unknown) =>
-	fetch(path, {
+	fetchInLanguage(path, {
 		method: "POST",
 		credentials: "same-origin",
 		headers: { "Content-Type": "application/json" },
@@ -73,15 +76,17 @@ export async function signInWithPassword(email: string, password: string) {
 		const minutes = Math.ceil(
 			Number(res.headers.get("retry-after") ?? 60) / 60,
 		);
-		throw new Error(`Too many attempts. Try again in ${minutes} min.`);
+		throw new Error(t("account.signIn.tooMany", { minutes }));
 	}
-	if (!res.ok) throw await failure(res, "Couldn't sign in");
+	if (!res.ok) throw await failure(res, t("account.signIn.failed"));
 }
 
 /** An invite link, while it can still be used: who it is for. */
 export async function getInvite(token: string) {
-	const res = await fetch(`/auth/invites/${encodeURIComponent(token)}`);
-	if (!res.ok) throw await failure(res, "This invite link can't be used");
+	const res = await fetchInLanguage(
+		`/auth/invites/${encodeURIComponent(token)}`,
+	);
+	if (!res.ok) throw await failure(res, t("account.invite.unusable"));
 	return (await res.json()) as { email: string; expiresAt: string };
 }
 
@@ -95,12 +100,12 @@ export async function acceptInvite(
 		name,
 		password,
 	});
-	if (!res.ok) throw await failure(res, "Couldn't accept the invite");
+	if (!res.ok) throw await failure(res, t("account.invite.failed"));
 }
 
 /** Ends this browser's session. */
 export async function signOut() {
-	const res = await fetch("/auth/logout", {
+	const res = await fetchInLanguage("/auth/logout", {
 		method: "POST",
 		credentials: "same-origin",
 	});

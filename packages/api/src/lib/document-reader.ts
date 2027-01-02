@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { StoredMessage, translator } from "../i18n";
 import { catalogueLines } from "./markers";
 
 /**
@@ -61,7 +62,12 @@ export type DocumentFile = {
 /** The model's reading of a document. Throws on anything but a valid answer. */
 export type Reader = (file: DocumentFile) => Promise<ReadDocument>;
 
-export class ReadError extends Error {}
+/** Why a reading failed: in English for the log, kept as `said` for the member. */
+export class ReadError extends Error {
+	constructor(readonly said: StoredMessage) {
+		super(said.in(translator()));
+	}
+}
 
 const nullable = (type: string, description?: string) => ({
 	type: [type, "null"],
@@ -259,7 +265,7 @@ export function gateway(
 			});
 		} catch (e) {
 			throw new ReadError(
-				`The reading service can't be reached (${(e as Error).name})`,
+				new StoredMessage("reader.unreachable", { reason: (e as Error).name }),
 			);
 		}
 		const body = (await res.json().catch(() => null)) as {
@@ -271,19 +277,21 @@ export function gateway(
 				typeof body?.error === "string" ? body.error : body?.error?.message;
 			throw new ReadError(
 				res.status === 429
-					? "The reading service is busy: try again later"
-					: `The reading service said ${res.status}${why ? `: ${why}` : ""}`,
+					? new StoredMessage("reader.busy")
+					: why
+						? new StoredMessage("reader.statusWhy", { status: res.status, why })
+						: new StoredMessage("reader.status", { status: res.status }),
 			);
 		}
 		let json: unknown;
 		try {
 			json = JSON.parse(body?.choices?.[0]?.message?.content ?? "");
 		} catch {
-			throw new ReadError("The answer wasn't JSON");
+			throw new ReadError(new StoredMessage("reader.notJson"));
 		}
 		const parsed = modelDocument.safeParse(json);
 		if (!parsed.success)
-			throw new ReadError("The answer wasn't a reading of the document");
+			throw new ReadError(new StoredMessage("reader.notReading"));
 		return parsed.data;
 	};
 }

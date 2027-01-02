@@ -18,6 +18,7 @@
 		"openapi": "bun scripts/openapi.ts"
 	},
 	"devDependencies": {
+		"@formatjs/icu-messageformat-parser": "catalog:",
 		"@types/bun": "catalog:",
 		"dotenv": "catalog:",
 		"drizzle-kit": "catalog:"
@@ -34,6 +35,7 @@
 		"nanoid": "catalog:",
 		"neverthrow": "catalog:",
 		"openid-client": "catalog:",
+		"use-intl": "catalog:",
 		"zod": "catalog:"
 	}
 }

@@ -9,6 +9,7 @@ import { Flower } from "@/components/flower";
 import { BloodTestPrompt } from "@/components/home/blood-test-prompt";
 import { useHomeData } from "@/components/home/use-home";
 import { SyncNotice } from "@/components/sync-notice";
+import { tag as language, t } from "@/i18n";
 import { greeting } from "@/lib/greeting";
 import { flagWords } from "@/lib/home";
 import { formatSportDistance } from "@/lib/sports";
@@ -60,13 +61,15 @@ export function HomePage() {
 		!cycles?.cycles.length;
 	if (nothing)
 		return (
-			<Entry title="Nothing on the thread yet" margin={<Margin />}>
+			<Entry title={t("design.home.emptyTitle")} margin={<Margin />}>
 				<Flower className="mb-4 size-14 text-primary" />
 				<p>
-					Connect Garmin or Withings in{" "}
-					<Link to="/settings/integrations">Settings</Link>, or add a lab report
-					under <Link to="/records">Documents</Link>. Each day will appear here
-					as it's measured.
+					{t.rich("design.home.empty", {
+						settings: (words) => (
+							<Link to="/settings/integrations">{words}</Link>
+						),
+						documents: (words) => <Link to="/records">{words}</Link>,
+					})}
 				</p>
 			</Entry>
 		);
@@ -81,18 +84,23 @@ export function HomePage() {
 			>
 				<Sentence acts={acts} />
 			</Entry>
-			<Strip label="Your days" className="b-fill">
+			<Strip label={t("design.home.strip")} className="b-fill">
 				<SleepLane h={70} tall={up(92)} to="/metric/sleep" />
 				<HeartLane h={58} tall={up(74)} />
 				<SignalLane
 					type="hrv_last_night_avg"
-					name="Heart rate variability"
+					name={t("design.names.hrv_last_night_avg")}
 					h={58}
 					tall={up(74)}
 				/>
 				<TrainLane h={62} tall={up(82)} acts={acts} fitness={fitness} />
 				{cycles && <CycleLane h={50} tall={up(58)} view={cycles} to="/cycle" />}
-				<SignalLane type="weight" name="Weight" h={54} tall={up(62)} />
+				<SignalLane
+					type="weight"
+					name={t("design.names.weight")}
+					h={54}
+					tall={up(62)}
+				/>
 				<MarksLane h={38} tall={up(52)} />
 			</Strip>
 		</>
@@ -125,47 +133,39 @@ function useRoom() {
 function Over() {
 	const { day, len, today } = useThread();
 	const { data: me } = useQuery(meOptions);
-	if (len > 1) return <>{len} days</>;
+	if (len > 1) return <>{t("common.days", { n: len })}</>;
 	if (day === today) return <>{greeting(me?.name, new Date().getHours())}</>;
 	return <>{agoWords(day, today)}</>;
 }
 
 /* The day written out. */
 
-const VERBS: Record<Act["kind"], string> = {
-	running: "ran",
-	trail_running: "ran trails for",
-	cycling: "rode",
-	swimming: "swam",
-	strength_training: "lifted for",
-	walking: "walked",
-	other: "trained for",
-};
-
 function did(a: Act): ReactNode {
 	const far = a.km > 0 ? formatSportDistance(a.kind, a.km * 1000) : null;
 	return (
 		<Link to="/exercise/$activityId" params={{ activityId: a.id }}>
-			{VERBS[a.kind]} {far ?? hm(a.hours)}
+			{t(`design.home.did.${a.kind}`, { amount: far ?? hm(a.hours) })}
 		</Link>
 	);
 }
 
+/** "a, b and c", as the language joins them, with each part as it is. */
 const joined = (parts: ReactNode[]) =>
-	parts.map((p, i) => (
-		<Fragment key={i}>
-			{i > 0 && (i === parts.length - 1 ? " and " : ", ")}
-			{p}
-		</Fragment>
-	));
+	new Intl.ListFormat(language())
+		.formatToParts(parts.map((_, i) => String(i)))
+		.map((p, i) => (
+			<Fragment key={i}>
+				{p.type === "element" ? parts[Number(p.value)] : p.value}
+			</Fragment>
+		));
 
-/** Which of these sat outside its usual range, in words. */
-export function unusual(
+/** Which of these sat outside its usual range. */
+export function unusual<K extends string>(
 	day: number,
-	list: [string, Series | null | undefined][],
+	list: [K, Series | null | undefined][],
 ) {
-	const above: string[] = [];
-	const below: string[] = [];
+	const above: K[] = [];
+	const below: K[] = [];
 	for (const [name, s] of list) {
 		const v = s?.at(day);
 		const u = s?.usual(day);
@@ -175,6 +175,17 @@ export function unusual(
 	}
 	return { above, below };
 }
+
+type Signal = "sleep" | "restingHeartRate" | "hrv";
+/** As a sentence opens with them: "Sleep and HRV". */
+const signalWords = (signals: Signal[]) =>
+	new Intl.ListFormat(language()).format(
+		signals.map((s, i) =>
+			i === 0
+				? t(`design.home.signals.${s}`)
+				: t(`design.home.signalsInline.${s}`),
+		),
+	);
 
 function Sentence({ acts }: { acts: Act[] }) {
 	const { day, from, len, today } = useThread();
@@ -199,34 +210,31 @@ function Sentence({ acts }: { acts: Act[] }) {
 		const before = got.sleep_total_hours?.over(from - len, from - 1);
 		const hours = mine.reduce((n, a) => n + a.hours, 0);
 		const earlier = actsIn(acts, from - len, from - 1);
+		const gap = slept && before ? slept.mean - before.mean : 0;
 		return (
 			<p>
-				{slept && (
-					<>
-						You slept{" "}
-						<Link to="/metric/$metric" params={{ metric: "sleep" }}>
-							{hm(slept.mean)} a night
-						</Link>
-						{before &&
-							(Math.abs(slept.mean - before.mean) < 1 / 30
-								? ", the same as in"
-								: `, ${hm(Math.abs(slept.mean - before.mean))} ${slept.mean > before.mean ? "more" : "less"} than in`)}
-						{before && ` the ${len} days before. `}
-					</>
-				)}
-				{mine.length > 0 ? (
-					<>
-						You trained{" "}
-						<Link to="/exercise">
-							{mine.length} {mine.length === 1 ? "time" : "times"}, {hm(hours)}{" "}
-							in all
-						</Link>
-						, against {earlier.length}{" "}
-						{earlier.length === 1 ? "session" : "sessions"} before that.
-					</>
-				) : (
-					acts.length > 0 && "You didn't train."
-				)}
+				{slept &&
+					t.rich("design.home.sleptStretch", {
+						hours: hm(slept.mean),
+						change: !before
+							? "none"
+							: Math.abs(gap) < 1 / 30
+								? "same"
+								: gap > 0
+									? "more"
+									: "less",
+						gap: hm(Math.abs(gap)),
+						n: len,
+						sleep: sleepLink,
+					})}{" "}
+				{mine.length > 0
+					? t.rich("design.home.trainedStretch", {
+							n: mine.length,
+							hours: hm(hours),
+							before: earlier.length,
+							sport: (words) => <Link to="/exercise">{words}</Link>,
+						})
+					: acts.length > 0 && t("design.home.notTrained")}
 			</p>
 		);
 	}
@@ -236,47 +244,45 @@ function Sentence({ acts }: { acts: Act[] }) {
 	const paper = marks.find((m) => m.day === day);
 	const { above, below } = unusual(day, [
 		["sleep", got.sleep_total_hours],
-		["resting heart rate", got.resting_heart_rate],
-		["HRV", got.hrv_last_night_avg],
+		["restingHeartRate", got.resting_heart_rate],
+		["hrv", got.hrv_last_night_avg],
 	]);
 	const known = got.resting_heart_rate?.at(day) !== undefined;
+	const trained = mine.length > 0 ? "yes" : "no";
+	const things = () => joined(mine.map(did));
 	return (
 		<p>
-			{slept !== undefined ? (
-				<>
-					You slept{" "}
-					<Link to="/metric/$metric" params={{ metric: "sleep" }}>
-						{hm(slept)}
-					</Link>
-					{night ? `, ${clock(night.start)} to ${clock(night.end)}` : ""}
-				</>
-			) : (
-				got.sleep_total_hours !== null && "No night recorded"
-			)}
-			{slept === undefined && got.sleep_total_hours === null ? (
-				mine.length > 0 && <>You {joined(mine.map(did))}. </>
-			) : mine.length > 0 ? (
-				<> and {joined(mine.map(did))}. </>
-			) : (
-				". "
-			)}
-			{above.length > 0 && (
-				<>{cap(above.join(" and "))} above your usual range. </>
-			)}
-			{below.length > 0 && (
-				<>{cap(below.join(" and "))} below your usual range. </>
-			)}
-			{known &&
-				above.length + below.length === 0 &&
-				"Sleep and heart within your usual range. "}
-			{phase && (
-				<>
-					<Link to="/cycle">Day {phase.day} of your cycle</Link>
-					{phase.cycle.current && day === today
-						? `, next period expected ${tag(cycles?.next ?? phase.cycle.end)}. `
-						: `, ${phase.name.toLowerCase()}. `}
-				</>
-			)}
+			{slept !== undefined
+				? t.rich("design.home.slept", {
+						hours: hm(slept),
+						clock: night ? "yes" : "no",
+						start: night ? clock(night.start) : "",
+						end: night ? clock(night.end) : "",
+						trained,
+						sleep: sleepLink,
+						did: things,
+					})
+				: got.sleep_total_hours !== null
+					? t.rich("design.home.noNight", { trained, did: things })
+					: mine.length > 0 &&
+						t.rich("design.home.trained", { did: things })}{" "}
+			{above.length > 0 &&
+				t("design.home.above", { signals: signalWords(above) })}{" "}
+			{below.length > 0 &&
+				t("design.home.below", { signals: signalWords(below) })}{" "}
+			{known && above.length + below.length === 0 && t("design.home.within")}{" "}
+			{phase &&
+				(phase.cycle.current && day === today
+					? t.rich("design.home.cycleNext", {
+							n: phase.day,
+							date: tag(cycles?.next ?? phase.cycle.end),
+							cycle: cycleLink,
+						})
+					: t.rich("design.home.cyclePhase", {
+							n: phase.day,
+							phase: t(`lanes.phasesInline.${phase.phase}`),
+							cycle: cycleLink,
+						}))}{" "}
 			{paper && (
 				<Link to="/records/$documentId" params={{ documentId: paper.id }}>
 					{paper.title}
@@ -286,7 +292,12 @@ function Sentence({ acts }: { acts: Act[] }) {
 		</p>
 	);
 }
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const sleepLink = (words: ReactNode) => (
+	<Link to="/metric/$metric" params={{ metric: "sleep" }}>
+		{words}
+	</Link>
+);
+const cycleLink = (words: ReactNode) => <Link to="/cycle">{words}</Link>;
 
 /** Notes in the margin: only what is waiting for you. */
 function Margin() {
@@ -311,7 +322,7 @@ function Margin() {
 					className="b-margin-note"
 				>
 					<strong>
-						{doc.pendingCount} results to check
+						{t("design.home.toCheck", { n: doc.pendingCount })}
 						<ArrowUpRight aria-hidden />
 					</strong>
 					{doc.title}

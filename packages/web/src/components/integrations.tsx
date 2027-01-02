@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { format } from "date-fns";
 import {
 	Check,
 	ChevronRight,
@@ -43,6 +42,8 @@ import { Empty, EmptyDescription } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { t } from "@/i18n";
+import { formatDate } from "@/i18n/format";
 import { docsUrl } from "@/lib/docs";
 import { cn } from "@/lib/utils";
 
@@ -64,17 +65,23 @@ export const availableIntegrations: {
 	{
 		vendor: "withings",
 		name: "Withings",
-		description: "Smart scales, blood pressure monitors, and sleep trackers",
+		get description() {
+			return t("connect.describe.withings");
+		},
 	},
 	{
 		vendor: "garmin",
 		name: "Garmin",
-		description: "GPS fitness trackers and smartwatches",
+		get description() {
+			return t("connect.describe.garmin");
+		},
 	},
 	{
 		vendor: "whoop",
 		name: "WHOOP",
-		description: "Daily metrics and sleep from an export. Also works with NOOP",
+		get description() {
+			return t("connect.describe.whoop");
+		},
 	},
 ];
 
@@ -85,13 +92,13 @@ export const availableIntegrations: {
 function Unofficial() {
 	return (
 		<span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground ring-1 ring-foreground/10">
-			Unofficial
+			{t("connect.unofficial")}
 		</span>
 	);
 }
 
 function GarminConnectSheet({ reconnect = false }: { reconnect?: boolean }) {
-	const action = reconnect ? "Reconnect" : "Connect";
+	const action = reconnect ? t("connect.reconnect") : t("connect.connect");
 	const [open, setOpen] = useState(false);
 	const connect = useConnectGarmin();
 	const form = useAppForm({
@@ -123,25 +130,30 @@ function GarminConnectSheet({ reconnect = false }: { reconnect?: boolean }) {
 			</DialogTrigger>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>{action} Garmin</DialogTitle>
+					<DialogTitle>
+						{reconnect
+							? t("connect.garmin.reconnectTitle")
+							: t("connect.garmin.connectTitle")}
+					</DialogTitle>
 					<DialogDescription>
 						{reconnect
-							? "Sign in again, for example after changing your Garmin password. Use the same Garmin account."
-							: "Enter your Garmin Connect credentials to sync your data."}
+							? t("connect.garmin.reconnectAbout")
+							: t("connect.garmin.connectAbout")}
 					</DialogDescription>
 				</DialogHeader>
 				<p className="text-xs text-muted-foreground">
-					This uses your own Garmin login through the community garminconnect
-					library, not an official Garmin API, so it can break when Garmin
-					changes things.{" "}
-					<a
-						href={docsUrl("integrations/garmin")}
-						target="_blank"
-						rel="noreferrer"
-						className="underline underline-offset-4 hover:text-foreground"
-					>
-						More about this
-					</a>
+					{t.rich("connect.garmin.unofficialAbout", {
+						a: (chunks) => (
+							<a
+								href={docsUrl("integrations/garmin")}
+								target="_blank"
+								rel="noreferrer"
+								className="underline underline-offset-4 hover:text-foreground"
+							>
+								{chunks}
+							</a>
+						),
+					})}
 				</p>
 				<form
 					noValidate
@@ -157,15 +169,15 @@ function GarminConnectSheet({ reconnect = false }: { reconnect?: boolean }) {
 							onBlur: ({ value }) =>
 								/^\S+@\S+\.\S+$/.test(value)
 									? undefined
-									: "Enter your Garmin email",
+									: t("connect.enterGarminEmail"),
 						}}
 					>
 						{(f) => (
 							<f.TextField
-								label="Email"
+								label={t("connect.garmin.email")}
 								type="email"
 								autoComplete="email"
-								placeholder="your@email.com"
+								placeholder={t("connect.garmin.emailExample")}
 							/>
 						)}
 					</form.AppField>
@@ -173,12 +185,12 @@ function GarminConnectSheet({ reconnect = false }: { reconnect?: boolean }) {
 						name="password"
 						validators={{
 							onBlur: ({ value }) =>
-								value ? undefined : "Enter your password",
+								value ? undefined : t("connect.enterPassword"),
 						}}
 					>
 						{(f) => (
 							<f.TextField
-								label="Password"
+								label={t("connect.garmin.password")}
 								type="password"
 								autoComplete="current-password"
 							/>
@@ -186,8 +198,8 @@ function GarminConnectSheet({ reconnect = false }: { reconnect?: boolean }) {
 					</form.AppField>
 					<p className="text-xs text-muted-foreground">
 						{reconnect
-							? "Your data stays, and we import what's missing in the background."
-							: "We import your history newest first, month by month, until we reach a year with nothing in it. It runs in the background."}
+							? t("connect.garmin.keepsData")
+							: t("connect.importsHistory")}
 					</p>
 					{connect.error && (
 						<p role="alert" className="text-sm text-destructive">
@@ -196,7 +208,7 @@ function GarminConnectSheet({ reconnect = false }: { reconnect?: boolean }) {
 					)}
 					<div className="flex justify-end pt-2">
 						<form.AppForm>
-							<form.SubmitButton pendingLabel="Connecting...">
+							<form.SubmitButton pendingLabel={t("connect.connecting")}>
 								{action}
 							</form.SubmitButton>
 						</form.AppForm>
@@ -206,6 +218,33 @@ function GarminConnectSheet({ reconnect = false }: { reconnect?: boolean }) {
 		</Dialog>
 	);
 }
+
+/** A "2026-03-08" from the server, as a date to read. */
+const day = (date: string) =>
+	formatDate(new Date(`${date}T00:00`), "dayMonthYear");
+
+/**
+ * Why rows of an export were left out, by the server's English reason
+ * (lib/whoop/export.ts and routes/import.ts there). One not listed is shown
+ * as it came.
+ */
+const SKIPPED: Record<string, () => string> = {
+	"cycle without a readable date": () => t("connect.whoop.reasons.cycleNoDate"),
+	"another cycle already covers that day": () =>
+		t("connect.whoop.reasons.cycleSameDay"),
+	"cycle without values (not yet scored)": () =>
+		t("connect.whoop.reasons.cycleEmpty"),
+	"nap (only main sleeps are nights)": () => t("connect.whoop.reasons.nap"),
+	"sleep without readable times": () => t("connect.whoop.reasons.sleepNoTimes"),
+	"sleep ending before it starts": () =>
+		t("connect.whoop.reasons.sleepBackwards"),
+	"sleep without stage durations": () =>
+		t("connect.whoop.reasons.sleepNoStages"),
+	"shorter of two sleeps on one day": () =>
+		t("connect.whoop.reasons.sleepShorter"),
+	"night already stored from Garmin": () =>
+		t("connect.whoop.reasons.keptGarmin"),
+};
 
 /**
  * WHOOP has no API to connect: the member uploads the zip WHOOP's app (or
@@ -238,57 +277,61 @@ function WhoopImportSheet({ imported }: { imported: boolean }) {
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogTrigger render={<Button variant="outline" size="sm" />}>
-				{imported ? "Import again" : "Import"}
+				{imported ? t("connect.whoop.importAgain") : t("connect.whoop.import")}
 			</DialogTrigger>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>Import a WHOOP export</DialogTitle>
-					<DialogDescription>
-						Daily metrics (recovery, strain, HRV, resting heart rate, skin
-						temperature) and sleep, from WHOOP's own export or NOOP's.
-					</DialogDescription>
+					<DialogTitle>{t("connect.whoop.title")}</DialogTitle>
+					<DialogDescription>{t("connect.whoop.about")}</DialogDescription>
 				</DialogHeader>
 				<ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+					<li>{t("connect.whoop.fromWhoop")}</li>
+					<li>{t("connect.whoop.fromNoop")}</li>
 					<li>
-						WHOOP app: App Settings, Data Export. WHOOP emails a link to a zip.
-					</li>
-					<li>NOOP: Settings, Backup &amp; restore, Export CSV.</li>
-					<li>
-						Upload the zip as it is. Importing again is safe: days are updated,
-						never doubled. Workouts and the journal aren't imported.{" "}
-						<a
-							href={docsUrl("integrations/whoop")}
-							target="_blank"
-							rel="noreferrer"
-							className="underline underline-offset-4 hover:text-foreground"
-						>
-							More about this
-						</a>
+						{t.rich("connect.whoop.upload", {
+							a: (chunks) => (
+								<a
+									href={docsUrl("integrations/whoop")}
+									target="_blank"
+									rel="noreferrer"
+									className="underline underline-offset-4 hover:text-foreground"
+								>
+									{chunks}
+								</a>
+							),
+						})}
 					</li>
 				</ul>
 				{result ? (
 					<div className="space-y-1 rounded-xl bg-muted/60 p-3 text-sm">
 						<p className="font-medium">
-							{result.days} {result.days === 1 ? "day" : "days"} and{" "}
-							{result.sleeps} {result.sleeps === 1 ? "sleep" : "sleeps"}{" "}
-							imported
+							{t("connect.whoop.imported", {
+								days: result.days,
+								sleeps: result.sleeps,
+							})}
 						</p>
 						{result.from && result.to && (
 							<p className="text-xs text-muted-foreground">
-								{format(new Date(`${result.from}T00:00`), "d MMM yyyy")} to{" "}
-								{format(new Date(`${result.to}T00:00`), "d MMM yyyy")}
-								{result.writer === "noop" && ", from NOOP"}
+								{t(
+									result.writer === "noop"
+										? "connect.whoop.periodNoop"
+										: "connect.whoop.period",
+									{ from: day(result.from), to: day(result.to) },
+								)}
 							</p>
 						)}
 						{result.skipped.map((s) => (
 							<p key={s.reason} className="text-xs text-muted-foreground">
-								Skipped {s.count}: {s.reason}
+								{t("connect.whoop.skipped", {
+									count: s.count,
+									reason: SKIPPED[s.reason]?.() ?? s.reason,
+								})}
 							</p>
 						))}
 					</div>
 				) : (
 					<div className="grid gap-2 py-2">
-						<Label htmlFor="whoop-export">Export (.zip)</Label>
+						<Label htmlFor="whoop-export">{t("connect.whoop.file")}</Label>
 						<Input
 							id="whoop-export"
 							type="file"
@@ -305,14 +348,18 @@ function WhoopImportSheet({ imported }: { imported: boolean }) {
 				)}
 				<div className="flex justify-end">
 					{result ? (
-						<Button onClick={() => onOpenChange(false)}>Done</Button>
+						<Button onClick={() => onOpenChange(false)}>
+							{t("connect.whoop.done")}
+						</Button>
 					) : (
 						<Button
 							onClick={() => file && upload(file)}
 							disabled={isPending || !file}
 						>
 							<Upload />
-							{isPending ? "Importing..." : "Import"}
+							{isPending
+								? t("connect.whoop.importing")
+								: t("connect.whoop.import")}
 						</Button>
 					)}
 				</div>
@@ -325,29 +372,33 @@ type ImportState = NonNullable<UseIntegrationsReturn[number]["import"]>;
 
 /** "March 2026" for a "2026-03" cursor. */
 const monthName = (month: string) =>
-	format(new Date(`${month}-01T00:00`), "MMMM yyyy");
+	formatDate(new Date(`${month}-01T00:00`), "monthYearLong");
 
 /** Where a history import is, in a line; null when none was ever queued. */
 function importStatus(state: ImportState | null) {
 	if (!state) return null;
-	const readings = `${state.imported.toLocaleString("en-GB")} ${
-		state.imported === 1 ? "reading" : "readings"
-	}`;
+	const n = state.imported;
 	switch (state.status) {
 		case "queued":
-			return "Import queued";
+			return t("connect.history.queued");
 		case "running":
 			return state.cursor
-				? `Importing ${monthName(state.cursor)} · ${readings} so far`
-				: `Importing · ${readings} so far`;
+				? t("connect.history.runningMonth", {
+						month: monthName(state.cursor),
+						n,
+					})
+				: t("connect.history.running", { n });
 		case "done":
-			return `History imported · ${readings}${
-				state.finishedAt
-					? ` · finished ${format(new Date(state.finishedAt), "d MMM yyyy")}`
-					: ""
-			}`;
+			return state.finishedAt
+				? t("connect.history.doneOn", {
+						n,
+						date: formatDate(new Date(state.finishedAt), "dayMonthYear"),
+					})
+				: t("connect.history.done", { n });
 		case "failed":
-			return `Import stopped: ${state.error ?? "unknown error"}`;
+			return state.error == null
+				? t("connect.history.stoppedUnknown")
+				: t("connect.history.stopped", { error: state.error });
 	}
 }
 
@@ -391,19 +442,23 @@ function ImportHistory({
 				disabled={active || start.isPending}
 				onClick={() => start.mutate(vendor)}
 			>
-				Import history
+				{t("connect.history.start")}
 			</Button>
 		</div>
 	);
 }
 
-function WithingsConnectButton({ label = "Connect" }: { label?: string }) {
+function WithingsConnectButton({
+	label = t("connect.connect"),
+}: {
+	label?: string;
+}) {
 	const { mutate: connect, isPending } = useConnectWithings({
 		onSuccess: ({ url }) => {
 			window.location.href = url;
 		},
 		onError: (error) => {
-			alert(error.message || "Failed to connect");
+			alert(error.message || t("connect.errors.connect"));
 		},
 	});
 
@@ -414,7 +469,7 @@ function WithingsConnectButton({ label = "Connect" }: { label?: string }) {
 			onClick={() => connect()}
 			disabled={isPending}
 		>
-			{isPending ? "Connecting..." : label}
+			{isPending ? t("connect.connecting") : label}
 		</Button>
 	);
 }
@@ -424,30 +479,32 @@ function WithingsConnectButton({ label = "Connect" }: { label?: string }) {
  * runs it has to, so this asks rather than offering a Connect that fails.
  */
 export const notSetUp = {
-	withings: (
-		<NotSetUp
-			icon={Weight}
-			title="Withings isn't set up here"
-			action="Set up Withings"
-			page="integrations/withings"
-			className="mt-3 bg-card"
-		>
-			It brings in weight, blood pressure and sleep from Withings devices. Ask
-			whoever runs this Tillia to set it up.
-		</NotSetUp>
-	),
-	garmin: (
-		<NotSetUp
-			icon={Watch}
-			title="Garmin isn't set up here"
-			action="Set up Garmin"
-			page="integrations/garmin"
-			className="mt-3 bg-card"
-		>
-			It brings in workouts, sleep and heart data from a Garmin watch. Ask
-			whoever runs this Tillia to turn it on.
-		</NotSetUp>
-	),
+	get withings() {
+		return (
+			<NotSetUp
+				icon={Weight}
+				title={t("connect.notSetUp.withingsTitle")}
+				action={t("connect.notSetUp.withingsAction")}
+				page="integrations/withings"
+				className="mt-3 bg-card"
+			>
+				{t("connect.notSetUp.withingsAbout")}
+			</NotSetUp>
+		);
+	},
+	get garmin() {
+		return (
+			<NotSetUp
+				icon={Watch}
+				title={t("connect.notSetUp.garminTitle")}
+				action={t("connect.notSetUp.garminAction")}
+				page="integrations/garmin"
+				className="mt-3 bg-card"
+			>
+				{t("connect.notSetUp.garminAbout")}
+			</NotSetUp>
+		);
+	},
 } as const satisfies Partial<Record<Vendor, ReactNode>>;
 
 /**
@@ -520,11 +577,6 @@ export function AvailableIntegration({
 	);
 }
 
-// "16 Jul 2026" rather than a locale-dependent 7/16/2026, which reads as
-// 7th of the 16th month to half the world; short, so it fits a phone.
-const formatDate = (date: Date | string | null) =>
-	date ? format(new Date(date), "d MMM yyyy") : "N/A";
-
 export const vendorName = (vendor: string) =>
 	availableIntegrations.find((a) => a.vendor === vendor)?.name ?? vendor;
 
@@ -541,7 +593,7 @@ export function Integrations() {
 		<div className="space-y-8">
 			{/* As tall as every vendor connected, whatever the state, so the
 			    group below never moves. */}
-			<Group label="Connected">
+			<Group label={t("connect.list.connected")}>
 				{isLoading ? (
 					availableIntegrations.map(({ vendor }) => (
 						<div key={vendor} className="px-4 py-3">
@@ -568,7 +620,7 @@ export function Integrations() {
 					))
 				) : (
 					<Empty className="h-24 p-0">
-						<EmptyDescription>No integrations connected</EmptyDescription>
+						<EmptyDescription>{t("connect.list.empty")}</EmptyDescription>
 					</Empty>
 				)}
 			</Group>
@@ -578,7 +630,7 @@ export function Integrations() {
 					data-slot="settings-label"
 					className="px-1 text-sm text-muted-foreground"
 				>
-					Add a source
+					{t("connect.list.add")}
 				</h2>
 				<div className="space-y-2">
 					{/* WHOOP stays: an export is imported again at will. */}
@@ -627,7 +679,7 @@ export function IntegrationDetail({ vendor }: { vendor: string }) {
 			/>
 		) : (
 			<p className="text-sm text-muted-foreground">
-				Tillia has no source called {vendor}.
+				{t("connect.detail.unknown", { vendor })}
 			</p>
 		);
 
@@ -636,7 +688,7 @@ export function IntegrationDetail({ vendor }: { vendor: string }) {
 		integration.vendor === "garmin" && instance?.garmin ? (
 			<GarminConnectSheet reconnect />
 		) : integration.vendor === "withings" && instance?.withings ? (
-			<WithingsConnectButton label="Reconnect" />
+			<WithingsConnectButton label={t("connect.reconnect")} />
 		) : null;
 	// Then the button is in the alert, where it's asked for, and only there.
 	const needsReconnect = integration.sync?.error?.kind === "reconnect";
@@ -647,25 +699,29 @@ export function IntegrationDetail({ vendor }: { vendor: string }) {
 				integration={integration}
 				action={needsReconnect && reconnect}
 			/>
-			<Group label="Status">
-				<Row label="Connected">{formatDate(integration.createdAt)}</Row>
-				<Row label="Last synced">
+			<Group label={t("connect.detail.status")}>
+				<Row label={t("connect.detail.connected")}>
+					{integration.createdAt
+						? formatDate(new Date(integration.createdAt), "dayMonthYear")
+						: t("common.notAvailable")}
+				</Row>
+				<Row label={t("connect.detail.lastSynced")}>
 					{integration.lastSyncedAt
 						? formatWhen(integration.lastSyncedAt)
-						: "Not synced yet"}
+						: t("connect.sync.notYet")}
 				</Row>
-				<Row label="Last new data">
+				<Row label={t("connect.detail.lastNewData")}>
 					{integration.lastDataAt
 						? formatWhen(integration.lastDataAt)
-						: "None yet"}
+						: t("connect.detail.noneYet")}
 				</Row>
 			</Group>
 
 			{(integration.vendor === "garmin" ||
 				integration.vendor === "withings") && (
 				<Group
-					label="History"
-					note="Newest first, month by month, until a year with nothing in it."
+					label={t("connect.history.label")}
+					note={t("connect.history.note")}
 				>
 					<ImportHistory
 						vendor={integration.vendor}
@@ -675,18 +731,20 @@ export function IntegrationDetail({ vendor }: { vendor: string }) {
 			)}
 
 			{integration.vendor === "whoop" && (
-				<Group label="Export">
+				<Group label={t("connect.detail.export")}>
 					<div className="flex min-h-12 items-center justify-between gap-3 px-4 py-2">
-						<span className="text-sm">Upload a newer export</span>
+						<span className="text-sm">{t("connect.detail.newerExport")}</span>
 						<WhoopImportSheet imported />
 					</div>
 				</Group>
 			)}
 
 			{reconnect && !needsReconnect && (
-				<Group note={`Signs in again and keeps everything ${name} brought in.`}>
+				<Group note={t("connect.detail.reconnectNote", { name })}>
 					<div className="flex min-h-12 items-center justify-between gap-3 px-4 py-2">
-						<span className="text-sm">Reconnect {name}</span>
+						<span className="text-sm">
+							{t("connect.detail.reconnect", { name })}
+						</span>
 						{reconnect}
 					</div>
 				</Group>
@@ -696,20 +754,20 @@ export function IntegrationDetail({ vendor }: { vendor: string }) {
 				note={
 					remove.error
 						? remove.error.message
-						: `Deletes everything ${name} brought in.`
+						: t("connect.detail.removeNote", { name })
 				}
 			>
 				<button
 					type="button"
 					disabled={remove.isPending}
 					onClick={() => {
-						if (confirm(`Remove ${name}? This deletes all its data.`))
+						if (confirm(t("connect.detail.removeConfirm", { name })))
 							remove.mutate(integration.id);
 					}}
 					className="flex min-h-12 w-full items-center gap-3 px-4 text-left text-sm text-destructive outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-muted disabled:opacity-50"
 				>
 					<Trash2 className="size-4" />
-					Remove {name}
+					{t("connect.detail.remove", { name })}
 				</button>
 			</Group>
 		</>

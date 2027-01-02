@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { describeRoute, validator } from "hono-openapi";
 import { z } from "zod";
+import { localeOf, translatorOf } from "../i18n";
 import {
 	catalogue,
 	labsSummary,
@@ -20,20 +21,26 @@ export default app
 	.get(
 		"/catalogue",
 		describeRoute({ tags: ["Labs"], summary: "The marker catalogue" }),
-		(c) => c.json(catalogue(c.var.user.id)),
+		(c) => c.json(catalogue(c.var.user.id, localeOf(c))),
 	)
 	.get(
 		"/markers",
 		describeRoute({ tags: ["Labs"], summary: "List blood markers" }),
-		(c) => c.json(listMarkers(c.var.user.id)),
+		(c) => c.json(listMarkers(c.var.user.id, localeOf(c))),
 	)
 	.get(
 		"/markers/:key",
 		describeRoute({ tags: ["Labs"], summary: "One marker over time" }),
 		validator("param", z.object({ key: z.string() })),
 		(c) => {
-			const series = markerSeries(c.var.user.id, c.req.valid("param").key);
-			return series ? c.json(series) : c.json({ error: "Not found" }, 404);
+			const series = markerSeries(
+				c.var.user.id,
+				c.req.valid("param").key,
+				localeOf(c),
+			);
+			return series
+				? c.json(series)
+				: c.json({ error: translatorOf(c)("errors.notFound") }, 404);
 		},
 	)
 	.get(

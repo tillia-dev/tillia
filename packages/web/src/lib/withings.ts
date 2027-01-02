@@ -1,27 +1,19 @@
-const notAllowed =
-	"Withings didn't give Tillia access, so nothing was saved. Start again and allow access.";
+import { t } from "@/i18n";
+
+const notAllowed = () => t("account.withings.notAllowed");
 
 /** What went wrong connecting Withings, by the code the server sends back. */
 const callbackErrors = new Map([
-	["invalid_state", "This link has expired. Start the connection again."],
-	[
-		"wrong_member",
-		"This browser isn't signed in to Tillia as the member who started the connection, so nothing was saved. Sign in as that member and start again.",
-	],
-	[
-		"other_account",
-		"That's a different Withings account from the one connected, so nothing changed. To switch accounts, remove Withings first.",
-	],
-	[
-		"internal_error",
-		"Tillia couldn't finish the connection. Please try again.",
-	],
+	["invalid_state", () => t("account.withings.expired")],
+	["wrong_member", () => t("account.withings.wrongMember")],
+	["other_account", () => t("account.withings.otherAccount")],
+	["internal_error", () => t("account.withings.internalError")],
 	["access_denied", notAllowed],
 	["invalid_request", notAllowed],
 ]);
 
 export const withingsErrorMessage = (code: string | undefined) =>
-	callbackErrors.get(code ?? "") ?? "Something went wrong. Please try again.";
+	callbackErrors.get(code ?? "")?.() ?? t("account.withings.unknownError");
 
 /**
  * How the connection ended, from the callback page's address. The router

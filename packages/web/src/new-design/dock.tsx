@@ -10,6 +10,7 @@ import {
 	useEffect,
 	useRef,
 } from "react";
+import { t } from "@/i18n";
 import { calendar } from "./calendar";
 import { type Ctx, flower, ink } from "./draw";
 import { MIN_SPAN, thread, useSettled, useThread, type View } from "./engine";
@@ -162,7 +163,7 @@ function Wheel() {
 			type="button"
 			role="slider"
 			className="b-wheel"
-			aria-label={len > 1 ? "End of the stretch" : "Day"}
+			aria-label={t(len > 1 ? "lanes.dock.endOfStretch" : "lanes.strip.day")}
 			aria-valuemin={thread.first}
 			aria-valuemax={thread.today}
 			aria-valuenow={day}
@@ -279,14 +280,16 @@ function Leaf() {
 				role="slider"
 				className="b-leaf"
 				data-open={len > 1 || undefined}
-				aria-label="Start of the stretch"
+				aria-label={t("lanes.dock.startOfStretch")}
 				aria-valuemin={thread.first}
 				aria-valuemax={day}
 				aria-valuenow={from}
 				aria-valuetext={
-					len > 1 ? `${full(from)}, ${len} days` : "One day, no stretch picked"
+					len > 1
+						? t("lanes.dock.stretchFrom", { date: full(from), n: len })
+						: t("lanes.dock.noStretch")
 				}
-				title="Pull to pick a stretch of days"
+				title={t("lanes.dock.pull")}
 				onPointerDown={press}
 				onKeyDown={key}
 			>
@@ -311,7 +314,7 @@ function Zoom() {
 				const max = Math.log(thread.maxSpan / MIN_SPAN);
 				const p = Math.log(v.span / MIN_SPAN) / max;
 				if (thumb.current) thumb.current.style.left = `${p * 100}%`;
-				const s = `${spanWords(v.span)} in view`;
+				const s = t("lanes.dock.inView", { span: spanWords(v.span) });
 				if (words.current && words.current.textContent !== s)
 					words.current.textContent = s;
 			}),
@@ -352,12 +355,12 @@ function Zoom() {
 	const span = thread.span;
 	const place = (days: number) => Math.log(days / MIN_SPAN) / max;
 	const marks = [
-		{ span: 3, label: "Days" },
-		{ span: 28, label: "Weeks" },
-		{ span: 190, label: "Months" },
+		{ span: 3, label: t("lanes.dock.days") },
+		{ span: 28, label: t("lanes.dock.weeks") },
+		{ span: 190, label: t("lanes.dock.months") },
 		// A short history ends before, or on top of, the longer marks.
 	].filter((m) => place(m.span) < 0.8);
-	marks.push({ span: thread.maxSpan, label: "All" });
+	marks.push({ span: thread.maxSpan, label: t("lanes.dock.all") });
 	return (
 		<div className="b-zoom">
 			<span ref={words} className="b-zoom-words" aria-hidden />
@@ -365,11 +368,11 @@ function Zoom() {
 				className="b-zoom-hit"
 				role="slider"
 				tabIndex={0}
-				aria-label="Time in view"
+				aria-label={t("lanes.dock.timeInView")}
 				aria-valuemin={Math.round(MIN_SPAN)}
 				aria-valuemax={Math.round(thread.maxSpan)}
 				aria-valuenow={Math.round(span)}
-				aria-valuetext={`${spanWords(span)} in view`}
+				aria-valuetext={t("lanes.dock.inView", { span: spanWords(span) })}
 				data-day={settled.day}
 				onPointerDown={press}
 				onKeyDown={key}

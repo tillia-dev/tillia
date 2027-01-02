@@ -29,6 +29,7 @@ import { Empty, EmptyDescription } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { t } from "@/i18n";
 import {
 	type DocumentFilter,
 	dateLabel,
@@ -65,7 +66,7 @@ function RouteComponent() {
 						<DocumentsTab openPicker={openPicker} />
 					) : (
 						<>
-							<h1 className="title-page">Blood tests</h1>
+							<h1 className="title-page">{t("records.blood.title")}</h1>
 							<BloodTab onReview={() => go("documents")} />
 						</>
 					)}
@@ -106,7 +107,7 @@ function DocumentsTab({ openPicker }: { openPicker: () => void }) {
 			{/* Title left; search, Filters and Add document right. On a phone the
 			    search and Filters take their own line under the title. */}
 			<div className="flex flex-wrap items-center gap-x-2 gap-y-3">
-				<h1 className="mr-auto title-page">Documents</h1>
+				<h1 className="mr-auto title-page">{t("records.list.title")}</h1>
 				<div className="order-last flex w-full items-center gap-2 sm:order-none sm:w-auto">
 					<div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
 						<Search
@@ -115,8 +116,8 @@ function DocumentsTab({ openPicker }: { openPicker: () => void }) {
 						/>
 						<Input
 							type="search"
-							aria-label="Search documents"
-							placeholder="Search documents"
+							aria-label={t("records.list.search")}
+							placeholder={t("records.list.search")}
 							className="pl-9"
 							value={text}
 							onChange={(e) => setText(e.target.value)}
@@ -126,7 +127,7 @@ function DocumentsTab({ openPicker }: { openPicker: () => void }) {
 				</div>
 				<Button onClick={openPicker}>
 					<Plus />
-					Add document
+					{t("records.list.add")}
 				</Button>
 			</div>
 			<FilterChips filters={filters} onChange={setFilters} />
@@ -147,14 +148,12 @@ function DocumentsTab({ openPicker }: { openPicker: () => void }) {
 				</Card>
 			) : isError ? (
 				<p className="text-sm text-muted-foreground">
-					Couldn't load documents: {error.message}
+					{t("records.list.couldntLoad", { message: error.message })}
 				</p>
 			) : setupOnly ? null : data.length === 0 ? (
 				<Empty className="rounded-3xl border p-8">
 					<EmptyDescription>
-						{filtered
-							? "No documents match."
-							: "Documents keeps your lab reports, prescriptions and letters, reads them for you, and turns blood tests into values you can follow over time. Add your first one with Add document, top right."}
+						{filtered ? t("records.list.noMatch") : t("records.list.empty")}
 					</EmptyDescription>
 				</Empty>
 			) : (
@@ -181,7 +180,7 @@ function DocumentRow({ doc }: { doc: DocumentSummary }) {
 				<span className="truncate font-medium">{doc.title}</span>
 				<span className="text-xs text-muted-foreground tabular-nums">
 					{KIND_LABELS[doc.kind]} ·{" "}
-					{doc.documentDate ? dateLabel(doc.documentDate) : "No date"}
+					{doc.documentDate ? dateLabel(doc.documentDate) : t("records.noDate")}
 				</span>
 			</Link>
 			<DocumentStatus doc={doc} />
@@ -196,7 +195,9 @@ function DocumentStatus({ doc }: { doc: DocumentSummary }) {
 	// Nothing will read it: no spinner promising otherwise.
 	if (doc.status === "uploaded" && instance?.documentAi === false)
 		return (
-			<span className="shrink-0 text-xs text-muted-foreground">Not read</span>
+			<span className="shrink-0 text-xs text-muted-foreground">
+				{t("records.list.notRead")}
+			</span>
 		);
 	if (doc.status === "uploaded" || doc.status === "reading")
 		return (
@@ -205,14 +206,14 @@ function DocumentStatus({ doc }: { doc: DocumentSummary }) {
 				className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
 			>
 				<Spinner className="size-3.5 motion-reduce:animate-none" />
-				Reading…
+				{t("records.list.reading")}
 			</span>
 		);
 	if (doc.status === "failed")
 		return (
 			<span className="flex max-w-[45%] shrink-0 items-center gap-2 text-xs text-muted-foreground">
 				<span className="hidden truncate sm:inline" title={doc.error ?? ""}>
-					{doc.error ?? "Couldn't read it"}
+					{doc.error ?? t("records.list.couldntRead")}
 				</span>
 				<Button
 					variant="outline"
@@ -221,14 +222,14 @@ function DocumentStatus({ doc }: { doc: DocumentSummary }) {
 					onClick={() => retry.mutate(doc.id)}
 				>
 					<RotateCw />
-					Retry
+					{t("records.retry")}
 				</Button>
 			</span>
 		);
 	if (doc.status === "needs-review" && doc.pendingCount > 0)
 		return (
 			<span className="shrink-0 rounded-full bg-warn-tint px-2 py-0.5 text-xs font-medium text-warn-ink tabular-nums">
-				{doc.pendingCount} to review
+				{t("records.list.toReview", { n: doc.pendingCount })}
 			</span>
 		);
 	return (
@@ -246,8 +247,7 @@ function BloodTab({ onReview }: { onReview: () => void }) {
 	const review = summary && summary.needsReview > 0 && (
 		<Button variant="outline" size="sm" className="w-fit" onClick={onReview}>
 			<TriangleAlert className="text-warn" />
-			{summary.needsReview}{" "}
-			{summary.needsReview === 1 ? "document" : "documents"} to review
+			{t("records.blood.toReview", { n: summary.needsReview })}
 		</Button>
 	);
 
@@ -262,7 +262,7 @@ function BloodTab({ onReview }: { onReview: () => void }) {
 	if (isError)
 		return (
 			<p className="text-sm text-muted-foreground">
-				Couldn't load blood tests: {error.message}
+				{t("records.blood.couldntLoad", { message: error.message })}
 			</p>
 		);
 	if (data.length === 0)
@@ -270,9 +270,7 @@ function BloodTab({ onReview }: { onReview: () => void }) {
 			<div className="flex flex-col gap-4">
 				{review}
 				<Empty className="rounded-3xl border p-8">
-					<EmptyDescription>
-						Add a lab report in Documents — values appear here once reviewed.
-					</EmptyDescription>
+					<EmptyDescription>{t("records.blood.empty")}</EmptyDescription>
 				</Empty>
 			</div>
 		);
@@ -282,18 +280,18 @@ function BloodTab({ onReview }: { onReview: () => void }) {
 		flagInfo(m.latest.flag, m.refLow, m.refHigh)?.direction ?? null;
 	const groups = [
 		{
-			title: "Outside the lab's range",
+			title: t("records.blood.outside"),
 			markers: data.filter((m) => {
 				const v = verdict(m);
 				return v === "low" || v === "high";
 			}),
 		},
 		{
-			title: "Within range",
+			title: t("records.blood.within"),
 			markers: data.filter((m) => verdict(m) === "normal"),
 		},
 		{
-			title: "No lab range",
+			title: t("records.blood.noRange"),
 			markers: data.filter((m) => verdict(m) === null),
 		},
 	];

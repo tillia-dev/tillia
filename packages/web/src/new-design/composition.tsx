@@ -1,6 +1,8 @@
 /** What a weigh-in is made of, on the stem's day, on the published ranges. */
 import { useQuery } from "@tanstack/react-query";
 import { meOptions } from "@/api/me.query";
+import { t } from "@/i18n";
+import { formatNumber, formatShort } from "@/i18n/format";
 import {
 	type Band,
 	bandOf,
@@ -21,10 +23,10 @@ type Row = {
 };
 
 const PARTS = [
-	["fat", "fat_ratio_pct", "Fat"],
-	["lean", "fat_free_mass", "Lean mass"],
-	["muscle", "muscle_mass_pct", "Muscle"],
-	["bone", "bone_mass_pct", "Bone"],
+	["fat", "fat_ratio_pct"],
+	["lean", "fat_free_mass"],
+	["muscle", "muscle_mass_pct"],
+	["bone", "bone_mass_pct"],
 ] as const;
 
 export function Composition() {
@@ -45,35 +47,35 @@ export function Composition() {
 	const rows: Row[] = [];
 	if (height)
 		rows.push({
-			name: "Body mass index",
+			name: t("design.composition.bmi"),
 			value: bmi(weighed.value, height),
-			format: (v) => v.toFixed(1),
+			format: (v) => formatNumber(v, 1),
 			bands: bmiBands,
 		});
 	const visceral = got.visceral_fat?.at(weighed.day);
 	if (visceral !== undefined)
 		rows.push({
-			name: "Visceral fat",
+			name: t("design.composition.visceralFat"),
 			value: visceral,
-			format: (v) => v.toFixed(0),
+			format: (v) => formatNumber(v),
 			bands: visceralBands,
 		});
 	const person = { sex: me?.sex ?? null, birthDate: me?.birthDate ?? null };
-	for (const [kind, type, name] of PARTS) {
+	for (const [kind, type] of PARTS) {
 		const v = got[type]?.at(weighed.day);
 		if (v === undefined) continue;
 		rows.push({
-			name,
+			name: t(`design.composition.${kind}`),
 			// Lean mass is stored in kilos; its range is a share of the weight.
 			value: kind === "lean" ? (v / weighed.value) * 100 : v,
-			format: (n) => `${n.toFixed(1)}%`,
+			format: (n) => t("home.percent", { value: formatNumber(n, 1) }),
 			bands: compositionBands(kind, person, new Date(weighed.day * 864e5)),
 		});
 	}
 	if (!rows.length) return null;
 	return (
 		<section className="b-list-page">
-			<h2>At the weigh-in on {dayMonth(weighed.day)}</h2>
+			<h2>{t("design.composition.title", { date: dayMonth(weighed.day) })}</h2>
 			<ul className="b-rows">
 				{rows.map((r) => (
 					<li key={r.name} className="b-body-row">
@@ -83,7 +85,7 @@ export function Composition() {
 							<Scale bands={r.bands} value={r.value} />
 						) : (
 							<span className="b-quiet">
-								Set your sex and birth date in Settings to see its usual range
+								{t("design.composition.setProfile")}
 							</span>
 						)}
 						<span>{r.bands && bandOf(r.bands, r.value)?.label}</span>
@@ -113,7 +115,7 @@ function Scale({ bands, value }: { bands: Band[]; value: number }) {
 			<b style={{ left: `${x(value)}%` }} />
 			{ends.map((e) => (
 				<small key={e} style={{ left: `${x(e)}%` }}>
-					{e}
+					{formatShort(e, 2)}
 				</small>
 			))}
 		</span>

@@ -17,6 +17,7 @@ import {
 	EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { t } from "@/i18n";
 import { dataAreas, rawMetric, readings, referenceTypes } from "@/lib/metrics";
 
 const BLOOD = "var(--area-blood)";
@@ -31,47 +32,48 @@ export const Route = createFileRoute("/_dash/data")({
 function RouteComponent() {
 	const { data: all = [], isPending } = useQuery(typesOptions);
 	const markers = useQuery(markersOptions);
-	const types = all.filter((t) => !referenceTypes.has(t.type));
+	const types = all.filter((d) => !referenceTypes.has(d.type));
 	// From each type's first reading: a year back would hide older ones (height).
 	const endDate = format(new Date(), "yyyy-MM-dd");
 	// Every type is fetched, hidden ones too: diastolic draws on systolic's card.
 	const results = useQueries({
-		queries: all.map((t) =>
+		queries: all.map((d) =>
 			trendsOptions(
-				t.type,
-				t.first ? format(new Date(t.first), "yyyy-MM-dd") : undefined,
+				d.type,
+				d.first ? format(new Date(d.first), "yyyy-MM-dd") : undefined,
 				endDate,
 			),
 		),
 	});
 	const byEntity = new Map(
-		all.map((t, i) => [t.type, readings(results[i]?.data)]),
+		all.map((d, i) => [d.type, readings(results[i]?.data)]),
 	);
 
 	// All at once: cards arriving one request at a time jumped the page about.
 	if (isPending || markers.isPending || results.some((r) => r.isPending))
 		return (
 			<div className="flex flex-col gap-8">
-				{[...dataAreas, { title: "Blood", icon: TestTube, color: BLOOD }].map(
-					(a) => (
-						<section key={a.title} className="flex flex-col gap-3">
-							<h3 className="flex items-center gap-2 title-section">
-								<a.icon className="size-5" style={{ color: a.color }} />
-								{a.title}
-							</h3>
-							<div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-								{[0, 1, 2, 3, 4].map((i) => (
-									<Skeleton key={i} className="h-32 w-full rounded-3xl" />
-								))}
-							</div>
-						</section>
-					),
-				)}
+				{[
+					...dataAreas,
+					{ title: t("metrics.areas.blood"), icon: TestTube, color: BLOOD },
+				].map((a) => (
+					<section key={a.title} className="flex flex-col gap-3">
+						<h3 className="flex items-center gap-2 title-section">
+							<a.icon className="size-5" style={{ color: a.color }} />
+							{a.title}
+						</h3>
+						<div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+							{[0, 1, 2, 3, 4].map((i) => (
+								<Skeleton key={i} className="h-32 w-full rounded-3xl" />
+							))}
+						</div>
+					</section>
+				))}
 			</div>
 		);
-	const byType = new Map(types.map((t) => [t.type, t]));
+	const byType = new Map(types.map((d) => [d.type, d]));
 	const placed = new Set(dataAreas.flatMap((a) => a.types));
-	const other = types.filter((t) => !placed.has(t.type));
+	const other = types.filter((d) => !placed.has(d.type));
 	const sections = [
 		...dataAreas.map((a) => ({
 			...a,
@@ -79,7 +81,15 @@ function RouteComponent() {
 		})),
 		// Only when something doesn't fit an area: it's not an area to fill.
 		...(other.length > 0
-			? [{ title: "Other", icon: LineChart, color: undefined, types: other }]
+			? [
+					{
+						title: t("metrics.areas.other"),
+						empty: "",
+						icon: LineChart,
+						color: undefined,
+						types: other,
+					},
+				]
 			: []),
 	];
 	const bloodMarkers = markers.data ?? [];
@@ -93,17 +103,14 @@ function RouteComponent() {
 						{a.title}
 					</h3>
 					{a.types.length === 0 ? (
-						<NoData
-							icon={a.icon}
-							title={`No ${a.title.toLowerCase()} data yet`}
-						/>
+						<NoData icon={a.icon} title={a.empty} />
 					) : (
 						<div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-							{a.types.map((t) => (
+							{a.types.map((d) => (
 								<MetricCard
-									key={t.type}
-									metricKey={t.type}
-									metric={rawMetric(t, all)}
+									key={d.type}
+									metricKey={d.type}
+									metric={rawMetric(d, all)}
 									byEntity={byEntity}
 								/>
 							))}
@@ -114,11 +121,13 @@ function RouteComponent() {
 			<section className="flex flex-col gap-3">
 				<h3 className="flex items-center gap-2 title-section">
 					<TestTube className="size-5" style={{ color: BLOOD }} />
-					Blood
+					{t("metrics.areas.blood")}
 				</h3>
 				{markers.isError ? (
 					<p className="text-sm text-muted-foreground">
-						Couldn't load blood markers: {markers.error.message}
+						{t("metrics.data.markersFailed", {
+							reason: markers.error.message,
+						})}
 					</p>
 				) : bloodMarkers.length === 0 ? (
 					// Like the areas' NoData, but blood comes from lab reports, not
@@ -128,10 +137,8 @@ function RouteComponent() {
 							<EmptyMedia variant="icon">
 								<TestTube />
 							</EmptyMedia>
-							<EmptyTitle>No blood data yet</EmptyTitle>
-							<EmptyDescription>
-								Add a lab report in Documents. Values appear here once reviewed.
-							</EmptyDescription>
+							<EmptyTitle>{t("metrics.data.noBlood")}</EmptyTitle>
+							<EmptyDescription>{t("metrics.data.addReport")}</EmptyDescription>
 						</EmptyHeader>
 						<EmptyContent>
 							<Button
@@ -140,7 +147,7 @@ function RouteComponent() {
 								nativeButton={false}
 								render={<Link to="/records" />}
 							>
-								Documents
+								{t("metrics.data.documents")}
 							</Button>
 						</EmptyContent>
 					</Empty>

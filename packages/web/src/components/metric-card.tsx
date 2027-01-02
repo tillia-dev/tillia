@@ -1,7 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { format, isThisYear, isToday, isYesterday } from "date-fns";
+import { isThisYear, isToday, isYesterday } from "date-fns";
 import { ArrowDownRight, ArrowUpRight, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { t } from "@/i18n";
+import { formatDate, formatNumber } from "@/i18n/format";
 import {
 	type Metric,
 	type MetricKey,
@@ -112,8 +114,10 @@ export function MetricCard({
 									</span>
 									{last && before && (
 										<span className="text-xs text-muted-foreground tabular-nums">
-											{signed(last.value - before.value, a.format)} since{" "}
-											{when(before.date, true)}
+											{t("metrics.card.since", {
+												change: signed(last.value - before.value, a.format),
+												date: when(before.date, true),
+											})}
 										</span>
 									)}
 								</div>
@@ -176,17 +180,20 @@ export function DeltaPill({
 
 function signed(diff: number, format: (v: number) => string) {
 	const text = format(Math.abs(diff));
-	// A change that rounds to nothing reads as none, not "+0.0".
-	if (Number(text.replace(/[^\d.]/g, "")) === 0) return format(0);
+	// A change that rounds to nothing reads as none, not "+0.0" (which a raw
+	// type writes where its 0 is "0").
+	if (text === format(0) || text === formatNumber(0, 1)) return format(0);
 	return `${diff < 0 ? "−" : "+"}${text}`;
 }
 
 /** `inline`: mid-sentence, "since yesterday". */
 export function when(date: Date, inline = false) {
-	const word = (w: string) => (inline ? w.toLowerCase() : w);
-	if (isToday(date)) return word("Today");
-	if (isYesterday(date)) return word("Yesterday");
-	return format(date, isThisYear(date) ? "MMM d" : "MMM d, yyyy");
+	if (isToday(date))
+		return inline ? t("metrics.card.today") : t("common.today");
+	if (isYesterday(date))
+		return inline ? t("metrics.card.yesterday") : t("common.yesterday");
+	const text = formatDate(date, isThisYear(date) ? "dayMonth" : "dayMonthYear");
+	return inline ? t("metrics.card.onDate", { date: text }) : text;
 }
 
 const W = 128;
@@ -241,9 +248,9 @@ function StackBars({
 }) {
 	const on = (rs: Reading[], d: Date) =>
 		rs.find((r) => r.date.getTime() === d.getTime())?.value ?? 0;
-	const days = totals.map((t) => ({
-		b: on(bottom, t.date),
-		t: on(top, t.date),
+	const days = totals.map((r) => ({
+		b: on(bottom, r.date),
+		t: on(top, r.date),
 	}));
 	const max = Math.max(...days.map((d) => d.b + d.t), 1);
 	const slot = W / Math.max(days.length, 1);

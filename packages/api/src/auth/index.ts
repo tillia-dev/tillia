@@ -13,6 +13,7 @@
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { uniqueSymbol } from "hono-openapi";
 import { authMode, origin } from "../config";
+import { localeOf, translatorOf } from "../i18n";
 import { userForApiKey } from "../lib/api-key";
 import {
 	acceptInvite,
@@ -118,6 +119,7 @@ async function authenticate(
 	c: Context,
 	accept: readonly Credential[],
 ): Promise<User | Denied> {
+	const t = translatorOf(c);
 	const authorization = c.req.header("authorization");
 	if (authorization) {
 		const [scheme, token] = authorization.split(" ");
@@ -128,14 +130,14 @@ async function authenticate(
 				const user = id ? await userById(id) : undefined;
 				if (user) return user;
 			}
-		return deny(401, "invalid_token", "Invalid or expired token");
+		return deny(401, "invalid_token", t("auth.badToken"));
 	}
 	if (!accept.includes("session"))
-		return deny(401, "unauthenticated", "Send a bearer token");
-	if (!sameOrigin(c))
-		return deny(403, "bad_origin", "Cross-origin request refused");
+		return deny(401, "unauthenticated", t("auth.sendToken"));
+	if (!sameOrigin(c)) return deny(403, "bad_origin", t("auth.crossOrigin"));
 	return (
-		(await sessionUser(c)) ?? deny(401, "unauthenticated", "Not signed in")
+		(await sessionUser(c)) ??
+		deny(401, "unauthenticated", t("auth.notSignedIn"))
 	);
 }
 
@@ -153,11 +155,12 @@ function respond(c: Context, { status, error, message }: Denied) {
 	const here = new URL(c.req.url);
 	return c.html(
 		page(
+			localeOf(c),
 			"Tillia",
 			message,
 			status === 401
 				? {
-						label: "Sign in",
+						label: translatorOf(c)("auth.signIn"),
 						// OIDC comes back here; the password form is the web app's.
 						href: provider
 							? `/auth/login?returnTo=${encodeURIComponent(here.pathname + here.search)}`
@@ -182,7 +185,10 @@ export function requireAuth(
 		const result = await authenticate(c, accept);
 		if ("status" in result) return respond(c, result);
 		if (owner && !result.owner)
-			return respond(c, deny(403, "forbidden", "The owner only"));
+			return respond(
+				c,
+				deny(403, "forbidden", translatorOf(c)("auth.ownerOnly")),
+			);
 		c.set("user", result);
 		return next();
 	};
@@ -252,7 +258,7 @@ const authRoutes = new Hono<AuthEnv>()
 	.post("/auth/logout", async (c) => {
 		if (!sameOrigin(c))
 			return c.json(
-				{ error: "bad_origin", message: "Cross-origin request refused" },
+				{ error: "bad_origin", message: translatorOf(c)("auth.crossOrigin") },
 				403,
 			);
 		await endSession(c);
@@ -287,7 +293,11 @@ const authRoutes = new Hono<AuthEnv>()
 	// only (no bearer): a client can't consent for itself.
 	.get("/oauth/consent", async (c) => {
 		const user = await sessionUser(c);
-		if (!user) return respond(c, deny(401, "unauthenticated", "Not signed in"));
+		if (!user)
+			return respond(
+				c,
+				deny(401, "unauthenticated", translatorOf(c)("auth.notSignedIn")),
+			);
 		const checked = await checkAuthorization(new URL(c.req.url).searchParams);
 		if (!checked.ok)
 			return c.json(
@@ -295,8 +305,8 @@ const authRoutes = new Hono<AuthEnv>()
 					error: "invalid_request",
 					message:
 						"fatal" in checked
-							? checked.fatal
-							: "This request can't be allowed",
+							? translatorOf(c)(checked.fatal)
+							: translatorOf(c)("auth.cantAllow"),
 					redirect: "redirect" in checked ? checked.redirect : undefined,
 				},
 				400,
@@ -309,11 +319,15 @@ const authRoutes = new Hono<AuthEnv>()
 	.post("/oauth/consent", async (c) => {
 		if (!sameOrigin(c))
 			return c.json(
-				{ error: "bad_origin", message: "Cross-origin request refused" },
+				{ error: "bad_origin", message: translatorOf(c)("auth.crossOrigin") },
 				403,
 			);
 		const user = await sessionUser(c);
-		if (!user) return respond(c, deny(401, "unauthenticated", "Not signed in"));
+		if (!user)
+			return respond(
+				c,
+				deny(401, "unauthenticated", translatorOf(c)("auth.notSignedIn")),
+			);
 		const body = (await c.req.json().catch(() => null)) as {
 			query?: unknown;
 			allow?: unknown;
@@ -327,8 +341,8 @@ const authRoutes = new Hono<AuthEnv>()
 					error: "invalid_request",
 					message:
 						"fatal" in checked
-							? checked.fatal
-							: "This request can't be allowed",
+							? translatorOf(c)(checked.fatal)
+							: translatorOf(c)("auth.cantAllow"),
 				},
 				400,
 			);

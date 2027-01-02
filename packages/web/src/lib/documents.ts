@@ -1,4 +1,6 @@
-import { format, parseISO } from "date-fns";
+import { parseISO } from "date-fns";
+import { t } from "@/i18n";
+import { formatDate } from "@/i18n/format";
 
 /** What the server reads: PDFs and the three image types browsers show. */
 export const ACCEPTED_TYPES = [
@@ -23,27 +25,40 @@ export function uploadProblem(file: {
 }) {
 	const heic =
 		/^image\/hei[cf]/.test(file.type) || /\.hei[cf]$/i.test(file.name);
-	if (heic) return "HEIC photos aren't supported: export it as JPEG first.";
+	if (heic) return t("records.upload.heic");
 	if (!(ACCEPTED_TYPES as readonly string[]).includes(file.type))
-		return "Only PDF, JPEG, PNG or WebP files can be added.";
-	if (file.size > MAX_BYTES) return "Over 10 MB: too large to add.";
+		return t("records.upload.wrongType");
+	if (file.size > MAX_BYTES) return t("records.upload.tooLarge");
 	return null;
 }
 
 export const KIND_LABELS = {
-	lab: "Lab report",
-	prescription: "Prescription",
-	letter: "Letter",
-	vaccination: "Vaccination",
-	imaging: "Imaging",
-	other: "Other",
-} as const;
+	get lab() {
+		return t("records.kinds.lab");
+	},
+	get prescription() {
+		return t("records.kinds.prescription");
+	},
+	get letter() {
+		return t("records.kinds.letter");
+	},
+	get vaccination() {
+		return t("records.kinds.vaccination");
+	},
+	get imaging() {
+		return t("records.kinds.imaging");
+	},
+	get other() {
+		return t("records.kinds.other");
+	},
+};
 
 export type Kind = keyof typeof KIND_LABELS;
 export const KINDS = Object.keys(KIND_LABELS) as Kind[];
 
 /** "2026-03-14" (or an ISO timestamp) as "14 Mar 2026". */
-export const dateLabel = (date: string) => format(parseISO(date), "d MMM yyyy");
+export const dateLabel = (date: string) =>
+	formatDate(parseISO(date), "dayMonthYear");
 
 /**
  * Filters on the document list, as chips: "Document type · is · Prescription".
@@ -51,23 +66,42 @@ export const dateLabel = (date: string) => format(parseISO(date), "d MMM yyyy");
  * are a short list), so every filter can also be negated.
  */
 export const STATUS_LABELS = {
-	"needs-review": "Needs review",
-	reading: "Reading",
-	failed: "Failed",
-	done: "Done",
-} as const;
+	get "needs-review"() {
+		return t("records.statuses.needsReview");
+	},
+	get reading() {
+		return t("records.statuses.reading");
+	},
+	get failed() {
+		return t("records.statuses.failed");
+	},
+	get done() {
+		return t("records.statuses.done");
+	},
+};
 export type StatusFilter = keyof typeof STATUS_LABELS;
 
 export const FILTER_FIELDS = {
 	kind: {
-		label: "Document type",
-		options: KINDS.map((value) => ({ value, label: KIND_LABELS[value] })),
+		get label() {
+			return t("records.filters.kind");
+		},
+		options: KINDS.map((value) => ({
+			value,
+			get label() {
+				return KIND_LABELS[value];
+			},
+		})),
 	},
 	status: {
-		label: "Status",
+		get label() {
+			return t("records.filters.status");
+		},
 		options: (Object.keys(STATUS_LABELS) as StatusFilter[]).map((value) => ({
 			value,
-			label: STATUS_LABELS[value],
+			get label() {
+				return STATUS_LABELS[value];
+			},
 		})),
 	},
 } as const;

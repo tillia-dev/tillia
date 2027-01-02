@@ -1,5 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { t } from "@/i18n";
+import { formatNumber } from "@/i18n/format";
 import type { Metric } from "@/lib/metrics";
 import { niceTicks } from "@/lib/ticks";
 import { Composition } from "./composition";
@@ -17,7 +19,14 @@ import {
 } from "./series";
 import { lookOf, nameOf, SignalLane, signed, useMetric } from "./signals";
 import { Group, Strip } from "./strip";
-import { dateLong, dayMonth, stretch, weekday, yearOf } from "./time";
+import {
+	dateLong,
+	dayMonth,
+	stretch,
+	weekday,
+	weekdayShort,
+	yearOf,
+} from "./time";
 
 export function MetricPage({ metricKey }: { metricKey: string }) {
 	usePage(`metric ${metricKey}`, { wide: 84, phone: 40 });
@@ -32,14 +41,15 @@ export function MetricPage({ metricKey }: { metricKey: string }) {
 
 	if (!metric)
 		return isPending ? null : (
-			<Entry title="Nothing measured">
+			<Entry title={t("design.metric.unknownTitle")}>
 				<p>
-					Nothing by this name has been stored. See{" "}
-					<Link to="/data">everything there is</Link>.
+					{t.rich("design.metric.unknown", {
+						all: (words) => <Link to="/data">{words}</Link>,
+					})}
 				</p>
 			</Entry>
 		);
-	const title = metricKey === "body-composition" ? "Weight" : nameOf(metric);
+	const title = nameOf(metric);
 	const near = (type: RegExp) => !type.test(metric.entity);
 	return (
 		<>
@@ -47,9 +57,9 @@ export function MetricPage({ metricKey }: { metricKey: string }) {
 				{s ? (
 					<Said s={s} metric={metric} />
 				) : s === null ? (
-					<p>Nothing measured yet. It will appear here once it is.</p>
+					<p>{t("design.metric.empty")}</p>
 				) : (
-					<p>&nbsp;</p>
+					<p>{"\u00a0"}</p>
 				)}
 			</Entry>
 			<Strip label={title}>
@@ -66,7 +76,7 @@ export function MetricPage({ metricKey }: { metricKey: string }) {
 					tall={320}
 					hero
 				/>
-				<Group>On the same days</Group>
+				<Group>{t("design.metric.sameDays")}</Group>
 				{near(/^sleep_(total|score)/) && (
 					<SleepLane h={64} tall={86} to="/metric/sleep" />
 				)}
@@ -74,7 +84,7 @@ export function MetricPage({ metricKey }: { metricKey: string }) {
 				{near(/^hrv_last/) && (
 					<SignalLane
 						type="hrv_last_night_avg"
-						name="Heart rate variability"
+						name={t("design.names.hrv_last_night_avg")}
 						h={56}
 						tall={70}
 					/>
@@ -95,22 +105,27 @@ export function MetricPage({ metricKey }: { metricKey: string }) {
 
 function Over() {
 	const { day, from, len } = useThread();
-	return (
-		<>
-			{len > 1
-				? `${stretch(from, day)}, ${len} days`
-				: `${weekday(day)} ${dayMonth(day)}`}
-		</>
-	);
+	return len > 1
+		? t("design.metric.overStretch", { stretch: stretch(from, day), n: len })
+		: t("design.weekdayDate", {
+				weekday: weekday(day),
+				date: dayMonth(day),
+			});
 }
 
 const withUnit = (m: Metric, v: number) =>
-	`${m.format(v)}${m.unit ? ` ${m.unit}` : ""}`;
+	m.unit
+		? t("design.withUnit", { value: m.format(v), unit: m.unit })
+		: m.format(v);
 
-const against = (n: number, m: Metric) =>
-	signed(n, m.format) === "No change"
-		? "The same as in"
-		: `${withUnit(m, Math.abs(n))} ${n > 0 ? "higher" : "lower"} than in`;
+/** A stretch's average against the one before, `n` days each. */
+function against(change: number, n: number, m: Metric) {
+	if (signed(change, m.format) === null) return t("design.metric.same", { n });
+	const gap = withUnit(m, Math.abs(change));
+	return change > 0
+		? t("design.metric.higher", { gap, n })
+		: t("design.metric.lower", { gap, n });
+}
 
 function Said({ s, metric }: { s: Series; metric: Metric }) {
 	const { day, from, len } = useThread();
@@ -118,14 +133,16 @@ function Said({ s, metric }: { s: Series; metric: Metric }) {
 	if (len > 1) {
 		const now = s.over(from, day);
 		const before = s.over(from - len, from - 1);
-		if (!now) return <p>Nothing measured in this stretch.</p>;
+		if (!now) return <p>{t("design.metric.noneInStretch")}</p>;
 		return (
 			<p>
-				{withUnit(metric, now.mean)} on average, from {f(now.min)} to{" "}
-				{f(now.max)}.{" "}
-				{before &&
-					`${against(now.mean - before.mean, metric)} the ${len} days before.`}{" "}
-				{now.n < len && `Measured on ${now.n} of ${len} days.`}
+				{t("design.metric.average", {
+					mean: withUnit(metric, now.mean),
+					low: f(now.min),
+					high: f(now.max),
+				})}{" "}
+				{before && against(now.mean - before.mean, len, metric)}{" "}
+				{now.n < len && t("design.metric.measuredOn", { n: now.n, days: len })}
 			</p>
 		);
 	}
@@ -137,33 +154,42 @@ function Said({ s, metric }: { s: Series; metric: Metric }) {
 		for (let d = day; d > day - 365; d--) if (s.at(d) === v) return d;
 		return day;
 	};
+	const reading = () => {
+		if (value === undefined)
+			return last
+				? t("design.metric.notThisDay", {
+						value: withUnit(metric, last.value),
+						date:
+							yearOf(last.day) === yearOf(day)
+								? dayMonth(last.day)
+								: dateLong(last.day),
+					})
+				: t("design.metric.noneByThisDay");
+		const said = withUnit(metric, value);
+		if (s.open(day)) return t("design.metric.soFar", { value: said });
+		if (!u) return t("design.metric.reading", { value: said });
+		const usual = { value: said, low: f(u.lo), high: f(u.hi) };
+		return value > u.hi
+			? t("design.metric.above", usual)
+			: value < u.lo
+				? t("design.metric.below", usual)
+				: t("design.metric.within", usual);
+	};
 	return (
 		<>
 			<p>
-				{value === undefined
-					? last
-						? `Not measured this day. The last reading before it was ${withUnit(metric, last.value)} on ${dayMonth(last.day)}${yearOf(last.day) === yearOf(day) ? "" : ` ${yearOf(last.day)}`}. `
-						: "Nothing measured by this day. "
-					: `${withUnit(metric, value)}${
-							s.open(day)
-								? " so far today. "
-								: u
-									? value > u.hi
-										? `, above your usual ${f(u.lo)} to ${f(u.hi)}. `
-										: value < u.lo
-											? `, below your usual ${f(u.lo)} to ${f(u.hi)}. `
-											: `, within your usual ${f(u.lo)} to ${f(u.hi)}. `
-									: ". "
-						}`}
+				{reading()}{" "}
 				{year &&
 					year.n > 30 &&
-					`In the year to here: lowest ${f(year.min)} on ${dayMonth(find(year.min))}, highest ${f(year.max)} on ${dayMonth(find(year.max))}. `}
+					t("design.metric.year", {
+						low: f(year.min),
+						lowDate: dayMonth(find(year.min)),
+						high: f(year.max),
+						highDate: dayMonth(find(year.max)),
+					})}
 			</p>
 			{u && (
-				<p className="b-fine">
-					The green band is your usual: where 8 in 10 of the {USUAL_DAYS} days
-					before each one sat.
-				</p>
+				<p className="b-fine">{t("design.metric.band", { n: USUAL_DAYS })}</p>
 			)}
 		</>
 	);
@@ -211,21 +237,31 @@ function Spread({ s, metric }: { s: Series; metric: Metric }) {
 	return (
 		<figure className="b-spread">
 			<figcaption>
-				<h2>Against the year</h2>
+				<h2>{t("design.metric.spread.title")}</h2>
 				<p>
 					{open
-						? "Today's total is still building up."
+						? t("design.metric.spread.stillOpen")
 						: value === undefined
-							? "No reading this day."
+							? t("design.metric.spread.noReading")
 							: total < 20
-								? `${total} readings in the year to ${dateLong(end)}.`
-								: `${metric.format(value)} is higher than ${Math.round(lower * 100)}% of the ${total} readings in the year to here.`}
+								? t("design.metric.spread.few", {
+										n: total,
+										date: dateLong(end),
+									})
+								: t("design.metric.spread.higherThan", {
+										value: metric.format(value),
+										percent: Math.round(lower * 100),
+										n: total,
+									})}
 				</p>
 			</figcaption>
 			<svg
 				viewBox={`-6 -26 ${W + 12} ${H + 52}`}
 				role="img"
-				aria-label={`Readings from ${metric.format(lo)} to ${metric.format(hi)}`}
+				aria-label={t("design.metric.spread.chart", {
+					low: metric.format(lo),
+					high: metric.format(hi),
+				})}
 			>
 				{bins.map((n, i) => (
 					<g key={i}>
@@ -261,13 +297,14 @@ function Spread({ s, metric }: { s: Series; metric: Metric }) {
 	);
 }
 
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+/** A Monday, to name the days of the week by: day 0 was a Thursday. */
+const MONDAY = 4;
 
 /** Each weekday's average over the same year, with its middle half. */
 function Weekdays({ s, metric }: { s: Series; metric: Metric }) {
 	const { day: end } = useSettled();
 	const rows = useMemo(() => {
-		const by: number[][] = DAYS.map(() => []);
+		const by: number[][] = Array.from({ length: 7 }, () => []);
 		for (let d = end - 364; d <= end; d++) {
 			const v = s.at(d);
 			if (v !== undefined && !s.open(d)) by[(((d + 3) % 7) + 7) % 7]?.push(v);
@@ -294,41 +331,34 @@ function Weekdays({ s, metric }: { s: Series; metric: Metric }) {
 	const near =
 		Math.max(...some.map((r) => r.mean)) -
 			Math.min(...some.map((r) => r.mean)) <
-			5 && !/[.:hm]/.test(metric.format(10.52));
-	const say = (v: number) => (near ? v.toFixed(1) : metric.format(v));
+			5 && metric.format(10.52) === formatNumber(11);
+	const say = (v: number) => (near ? formatNumber(v, 1) : metric.format(v));
 	const y = (v: number) => H - 14 - ((v - lo) / (hi - lo || 1)) * (H - 36);
 	const color = `var(--b-${lookOf(metric.entity).color})`;
 	const means = some.map((r) => r.mean);
 	const best = rows.findIndex((r) => r.n > 0 && r.mean === Math.max(...means));
 	const least = rows.findIndex((r) => r.n > 0 && r.mean === Math.min(...means));
-	const long = [
-		"Mondays",
-		"Tuesdays",
-		"Wednesdays",
-		"Thursdays",
-		"Fridays",
-		"Saturdays",
-		"Sundays",
-	];
 	if (some.length < 2) return null;
 	return (
 		<figure className="b-spread">
 			<figcaption>
-				<h2>By day of the week</h2>
+				<h2>{t("design.metric.weekdays.title")}</h2>
 				<p>
-					Highest on {long[best]}, lowest on {long[least]}. Bars hold the middle
-					half of the year's readings.
+					{t("design.metric.weekdays.about", {
+						high: weekday(MONDAY + best),
+						low: weekday(MONDAY + least),
+					})}
 				</p>
 			</figcaption>
 			<svg
 				viewBox={`-6 -26 ${W + 12} ${H + 52}`}
 				role="img"
-				aria-label="Average by day of the week"
+				aria-label={t("design.metric.weekdays.chart")}
 			>
 				{rows.map((r, i) => {
 					const x = (i + 0.5) * (W / 7);
 					return (
-						<g key={DAYS[i]} opacity={r.n ? 1 : 0}>
+						<g key={i} opacity={r.n ? 1 : 0}>
 							<rect
 								x={x - 11}
 								width={22}
@@ -354,7 +384,7 @@ function Weekdays({ s, metric }: { s: Series; metric: Metric }) {
 								textAnchor="middle"
 								className={i === now ? "b-strong" : ""}
 							>
-								{DAYS[i]}
+								{weekdayShort(MONDAY + i)}
 							</text>
 						</g>
 					);

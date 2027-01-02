@@ -1,5 +1,6 @@
 import { WifiOffIcon } from "lucide-react";
 import { useSyncExternalStore } from "react";
+import { t } from "@/i18n";
 
 function subscribe(onChange: () => void) {
 	window.addEventListener("online", onChange);
@@ -37,7 +38,7 @@ export function OfflineBanner({ online }: { online: boolean }) {
 		>
 			<p className="flex items-center gap-2 rounded-full border bg-background/95 px-3 py-1.5 text-sm shadow-sm backdrop-blur">
 				<WifiOffIcon aria-hidden className="size-4 text-muted-foreground" />
-				You're offline. Data loads on reconnect.
+				{t("account.offline")}
 			</p>
 		</div>
 	);

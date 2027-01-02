@@ -19,6 +19,8 @@ import {
 	trendsOptions,
 } from "@/api/trends.query";
 import { PersonArmsSpread, PersonRunning } from "@/components/area-icons";
+import { type Messages, t } from "@/i18n";
+import { formatHours, formatNumber } from "@/i18n/format";
 
 /** A value shown next to the main one: Withings' muscle and fat cells. */
 type Also = { entity: string; label: string; format: (v: number) => string };
@@ -27,6 +29,8 @@ export type Metric = {
 	title: string;
 	/** What the detail page's main chart is of, when it isn't the title. */
 	label?: string;
+	/** What the average of that is called, when `label` doesn't say. */
+	averageLabel?: string;
 	icon: LucideIcon;
 	/** Heart metrics in rose, the rest in tillia's purple, as Withings does. */
 	tone: "heart" | "body";
@@ -37,7 +41,8 @@ export type Metric = {
 	format: (v: number) => string;
 	/** A second line drawn with the first: blood pressure's diastolic. */
 	pair?: string;
-	/** The two lines' names; blood pressure's Systolic and Diastolic if not. */
+	/** The two lines' names, as said after their numbers ("94 highest"); blood
+	 *  pressure's Systolic and Diastolic if not. */
 	pairLabels?: [string, string];
 	/** Parts stacked into the number, bottom then top, as Garmin draws
 	 *  calories: resting under active. */
@@ -51,28 +56,40 @@ export type Metric = {
 	color?: string;
 };
 
-const fixed = (digits: number) => (v: number) => v.toFixed(digits);
-
-const hours = (v: number) => {
-	const minutes = Math.round(v * 60);
-	return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`;
-};
+const fixed = (digits: number) => (v: number) => formatNumber(v, digits);
+const percent = (v: number) => t("metrics.percent", { v: formatNumber(v, 1) });
 
 // In the order they appear within a section.
 export const metrics = {
 	sleep: {
-		title: "Sleep",
-		label: "Sleep score",
+		get title() {
+			return t("metrics.names.sleep");
+		},
+		get label() {
+			return t("metrics.labels.sleepScore");
+		},
 		icon: Moon,
 		tone: "body",
 		entity: "sleep_score",
 		unit: "",
 		format: fixed(0),
-		also: [{ entity: "sleep_total_hours", label: "Duration", format: hours }],
+		also: [
+			{
+				entity: "sleep_total_hours",
+				get label() {
+					return t("metrics.labels.duration");
+				},
+				format: formatHours,
+			},
+		],
 	},
 	hrv: {
-		title: "Heart Rate Variability",
-		label: "Nightly average",
+		get title() {
+			return t("metrics.names.hrv");
+		},
+		get label() {
+			return t("metrics.labels.nightlyAverage");
+		},
 		icon: Activity,
 		tone: "heart",
 		entity: "hrv_last_night_avg",
@@ -82,7 +99,9 @@ export const metrics = {
 		rolling: 7,
 	},
 	"resting-heart-rate": {
-		title: "Resting Heart Rate",
+		get title() {
+			return t("metrics.names.restingHeartRate");
+		},
 		icon: HeartPulse,
 		tone: "heart",
 		entity: "resting_heart_rate",
@@ -90,8 +109,12 @@ export const metrics = {
 		format: fixed(0),
 	},
 	"body-composition": {
-		title: "Body Composition",
-		label: "Weight",
+		get title() {
+			return t("metrics.names.bodyComposition");
+		},
+		get label() {
+			return t("metrics.labels.weight");
+		},
 		icon: PersonStanding,
 		tone: "body",
 		entity: "weight",
@@ -100,18 +123,24 @@ export const metrics = {
 		also: [
 			{
 				entity: "muscle_mass_pct",
-				label: "Muscle",
-				format: (v) => `${v.toFixed(1)}%`,
+				get label() {
+					return t("metrics.labels.muscle");
+				},
+				format: percent,
 			},
 			{
 				entity: "fat_ratio_pct",
-				label: "Fat",
-				format: (v) => `${v.toFixed(1)}%`,
+				get label() {
+					return t("metrics.labels.fat");
+				},
+				format: percent,
 			},
 		],
 	},
 	"nerve-health": {
-		title: "Nerve Health",
+		get title() {
+			return t("metrics.names.nerveHealth");
+		},
 		icon: Footprints,
 		tone: "body",
 		entity: "nerve_health_score_feet",
@@ -119,15 +148,21 @@ export const metrics = {
 		format: fixed(0),
 	},
 	"vascular-age": {
-		title: "Vascular Age",
+		get title() {
+			return t("metrics.names.vascularAge");
+		},
 		icon: Heart,
 		tone: "heart",
 		entity: "vascular_age",
-		unit: "years",
+		get unit() {
+			return t("metrics.units.years");
+		},
 		format: fixed(0),
 	},
 	"pulse-wave-velocity": {
-		title: "Pulse Wave Velocity",
+		get title() {
+			return t("metrics.names.pulseWaveVelocity");
+		},
 		icon: Gauge,
 		tone: "heart",
 		entity: "pulse_wave_velocity",
@@ -135,8 +170,15 @@ export const metrics = {
 		format: fixed(1),
 	},
 	"blood-pressure": {
-		title: "Blood Pressure",
-		label: "Systolic / diastolic",
+		get title() {
+			return t("metrics.names.bloodPressure");
+		},
+		get label() {
+			return t("metrics.labels.bloodPressure");
+		},
+		get averageLabel() {
+			return t("metrics.labels.bloodPressureAverage");
+		},
 		icon: Heart,
 		tone: "heart",
 		entity: "systolic_bp",
@@ -149,14 +191,23 @@ export const metrics = {
 /** All data's areas, whatever the source, each type in its place in order.
  *  A type not listed lands in Other, so nothing stored is ever hidden. */
 export const dataAreas: {
+	key: keyof Messages["design"]["data"]["areas"];
 	title: string;
+	/** What its section says while there is nothing in it. */
+	empty: string;
 	icon: LucideIcon;
 	/** The area's hue: a token in styles.css, light and dark. */
 	color: string;
 	types: string[];
 }[] = [
 	{
-		title: "Sleep",
+		key: "sleep",
+		get title() {
+			return t("metrics.areas.sleep");
+		},
+		get empty() {
+			return t("metrics.data.noSleep");
+		},
 		icon: Moon,
 		color: "var(--area-sleep)",
 		types: [
@@ -172,7 +223,13 @@ export const dataAreas: {
 		],
 	},
 	{
-		title: "Heart",
+		key: "heart",
+		get title() {
+			return t("metrics.areas.heart");
+		},
+		get empty() {
+			return t("metrics.data.noHeart");
+		},
 		icon: Heart,
 		color: "var(--area-heart)",
 		types: [
@@ -190,7 +247,13 @@ export const dataAreas: {
 		],
 	},
 	{
-		title: "Activity",
+		key: "activity",
+		get title() {
+			return t("metrics.areas.activity");
+		},
+		get empty() {
+			return t("metrics.data.noActivity");
+		},
 		icon: Flame,
 		color: "var(--area-activity)",
 		types: [
@@ -201,7 +264,13 @@ export const dataAreas: {
 		],
 	},
 	{
-		title: "Running",
+		key: "running",
+		get title() {
+			return t("metrics.areas.running");
+		},
+		get empty() {
+			return t("metrics.data.noRunning");
+		},
 		icon: PersonRunning,
 		color: "var(--area-running)",
 		types: [
@@ -219,13 +288,25 @@ export const dataAreas: {
 	},
 	{
 		// WHOOP's own scores, and the skin temperature its exports carry.
-		title: "Recovery",
+		key: "recovery",
+		get title() {
+			return t("metrics.areas.recovery");
+		},
+		get empty() {
+			return t("metrics.data.noRecovery");
+		},
 		icon: BatteryMedium,
 		color: "var(--area-recovery)",
 		types: ["recovery_score", "strain", "skin_temp", "skin_temp_deviation"],
 	},
 	{
-		title: "Stress",
+		key: "stress",
+		get title() {
+			return t("metrics.areas.stress");
+		},
+		get empty() {
+			return t("metrics.data.noStress");
+		},
 		icon: HeartPulse,
 		color: "var(--area-stress)",
 		types: [
@@ -236,7 +317,13 @@ export const dataAreas: {
 		],
 	},
 	{
-		title: "Body",
+		key: "body",
+		get title() {
+			return t("metrics.areas.body");
+		},
+		get empty() {
+			return t("metrics.data.noBody");
+		},
 		icon: PersonArmsSpread,
 		color: "var(--area-body)",
 		types: [
@@ -270,54 +357,86 @@ export const referenceTypes = new Set([
 	"calories_resting",
 ]);
 
+const isNamed = (type: string): type is keyof Messages["metrics"]["types"] =>
+	t.has(`metrics.types.${type}` as "metrics.types.steps");
+/** A stored type's name; a type the catalogue doesn't have keeps its own. */
+const nameOf = (d: DataType) =>
+	isNamed(d.type) ? t(`metrics.types.${d.type}`) : d.label;
+
+/** The units that are words; the rest are written the same everywhere. */
+function unitOf(unit: string | null) {
+	switch (unit) {
+		case null:
+		case "hours":
+		case "score":
+			return "";
+		case "steps":
+			return t("metrics.units.steps");
+		case "years":
+			return t("metrics.units.years");
+		case "brpm":
+			return t("metrics.units.breathsPerMinute");
+		case "spm":
+			return t("metrics.units.stepsPerMinute");
+		default:
+			return unit;
+	}
+}
+
 /** A stored type as it is, for All data: its own name and unit, one line.
  *  `stored`: every type the member has, to leave out parts they lack. */
-export function rawMetric(t: DataType, stored: DataType[] = []): Metric {
-	const hourly = t.unit === "hours";
-	const area = dataAreas.find((a) => a.types.includes(t.type));
+export function rawMetric(d: DataType, stored: DataType[] = []): Metric {
+	const hourly = d.unit === "hours";
+	const area = dataAreas.find((a) => a.types.includes(d.type));
 	return {
-		title: t.label,
+		title: nameOf(d),
 		icon: area?.icon ?? LineChart,
 		color: area?.color,
-		tone: /heart|hrv|blood|bp|pulse|vascular|spo2|respiration/.test(t.type)
+		tone: /heart|hrv|blood|bp|pulse|vascular|spo2|respiration/.test(d.type)
 			? "heart"
 			: "body",
-		entity: t.type,
+		entity: d.type,
 		// Activity's flame is calories'.
-		...(t.type === "steps" && { icon: Footprints }),
-		...(t.type === "hrv_last_night_avg" && {
+		...(d.type === "steps" && { icon: Footprints }),
+		...(d.type === "hrv_last_night_avg" && {
 			band: ["hrv_balanced_low", "hrv_balanced_upper"] as [string, string],
 		}),
 		// Blood pressure is one reading, two numbers: systolic carries diastolic.
-		...(t.type === "systolic_bp" && {
-			title: "Blood Pressure",
+		...(d.type === "systolic_bp" && {
+			title: t("metrics.names.bloodPressure"),
 			pair: "diastolic_bp",
 		}),
 		// Garmin's split; WHOOP's total comes without one.
-		...(t.type === "calories_total" &&
+		...(d.type === "calories_total" &&
 			stored.some((s) => s.type === "calories_resting") && {
 				stack: {
 					entities: ["calories_resting", "calories_active"] as [string, string],
-					labels: ["Resting", "Active"] as [string, string],
+					labels: [t("metrics.labels.resting"), t("metrics.labels.active")] as [
+						string,
+						string,
+					],
 				},
 			}),
 		// Garmin's week view: each day's range, highest over lowest.
-		...(t.type === "body_battery_highest" && {
-			title: "Body Battery",
+		...(d.type === "body_battery_highest" && {
+			title: t("metrics.names.bodyBattery"),
 			pair: "body_battery_lowest",
-			pairLabels: ["Highest", "Lowest"] as [string, string],
+			pairLabels: [t("metrics.labels.highest"), t("metrics.labels.lowest")] as [
+				string,
+				string,
+			],
 		}),
-		unit: hourly || t.unit === "score" ? "" : (t.unit ?? ""),
+		unit: unitOf(d.unit),
 		format: hourly
-			? hours
-			: t.unit === "/km"
+			? formatHours
+			: d.unit === "/km"
 				? (v) =>
 						`${Math.floor(v / 60)}:${String(Math.round(v % 60)).padStart(2, "0")}`
 				: // Big numbers whole ("7,128 steps"), small ones to a tenth.
 					(v) =>
 						Math.abs(v) >= 100 || Number.isInteger(v)
-							? Math.round(v).toLocaleString("en-GB")
-							: v.toFixed(1),
+							? formatNumber(Math.round(v))
+							: formatNumber(v, 1),
 	};
 }
 
@@ -334,8 +453,8 @@ export type Reading = { date: Date; value: number };
 /** The days that have a value, oldest first. Trends come one row per day. */
 export function readings(trend: TrendPoint[] | undefined): Reading[] {
 	return (trend ?? [])
-		.filter((t) => t.value != null)
-		.map((t) => ({ date: parseISO(t.date), value: t.value }));
+		.filter((p) => p.value != null)
+		.map((p) => ({ date: parseISO(p.date), value: p.value }));
 }
 
 /**
@@ -371,7 +490,9 @@ export function useReadings() {
 /** Withings' areas: a card in the score row opens one, listing its metrics. */
 export const areas = {
 	heart: {
-		title: "Heart",
+		get title() {
+			return t("metrics.areas.heart");
+		},
 		tone: "heart",
 		icon: Heart,
 		metrics: [
@@ -383,7 +504,9 @@ export const areas = {
 		],
 	},
 	body: {
-		title: "Body",
+		get title() {
+			return t("metrics.areas.body");
+		},
 		tone: "body",
 		icon: PersonStanding,
 		metrics: ["body-composition", "nerve-health"],

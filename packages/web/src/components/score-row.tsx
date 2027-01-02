@@ -7,6 +7,7 @@ import {
 	CarouselContent,
 	CarouselItem,
 } from "@/components/ui/carousel";
+import { t } from "@/i18n";
 import type { Reading } from "@/lib/metrics";
 import { type Score, weekScores } from "@/lib/scores";
 import { cn } from "@/lib/utils";
@@ -47,7 +48,19 @@ function ScoreCard({ score }: { score: Score }) {
 		<Link
 			{...score.link}
 			className={cn(scoreCardClass, "transition-colors hover:bg-muted/40")}
-			aria-label={`${score.title}: ${score.value ?? "no data"} ${score.unit}; the ring shows ${score.ringMeans}`}
+			aria-label={
+				score.value === null
+					? t("home.scores.cardNoData", {
+							title: score.title,
+							ringMeans: score.ringMeans,
+						})
+					: t("home.scores.card", {
+							title: score.title,
+							value: score.value,
+							unit: score.unit,
+							ringMeans: score.ringMeans,
+						})
+			}
 		>
 			<ScoreCardContent
 				icon={score.icon}

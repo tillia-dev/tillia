@@ -2,13 +2,14 @@ import dayjs from "dayjs";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import * as schema from "../db/schema";
+import { tell, translator } from "../i18n";
 import {
 	oneAtATime,
 	type SyncResult,
 	syncIntegration,
 	unexpected,
 } from "./sync";
-import { syncErrorMessage } from "./sync-status";
+import { storedSyncError } from "./sync-status";
 
 let working = false;
 
@@ -126,7 +127,9 @@ function importMonth(job: Job, month: dayjs.Dayjs) {
 		// make an import impossible to finish.
 		if (failure && failure.code !== "incomplete") {
 			console.log(`jobs: ${failure.code} (${failure.detail})`);
-			return { error: syncErrorMessage(integration.vendor, failure.code) };
+			return {
+				error: String(storedSyncError(integration.vendor, failure.code)),
+			};
 		}
 		return { stored: (result.imported ?? 0) + (result.activities ?? 0) };
 	}).catch((e: unknown): MonthResult => ({ error: String(e) }));
@@ -191,7 +194,7 @@ export async function runJobs() {
 				})
 				.where(eq(schema.jobs.id, job.id));
 			console.log(
-				`jobs: import for ${job.userId}: ${error ? `failed: ${error}` : "done"}`,
+				`jobs: import for ${job.userId}: ${error ? `failed: ${tell(translator(), error)}` : "done"}`,
 			);
 		}
 	} finally {

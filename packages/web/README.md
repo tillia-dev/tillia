@@ -16,6 +16,7 @@ goes along by itself. In development Vite serves it on `:4000` and proxies
 | `src/lib/hono.ts` | Typed API client (`hc<AppType>` from `@tillia/api`): API types come from the server, never restated |
 | `src/lib/` | Pure display logic (scores, trends, lab ranges, …), with its tests beside it |
 | `src/lib/docs.ts` | `DOCS_URL`: every "Set up …" link to the docs goes through it |
+| `src/i18n/` | The app's texts, one catalogue per language and area (`en/` is the source), with `t()` and the date and number formats. See Language below |
 | `src/new-design/` | The new design, on the same routes: `routes/_dash.tsx` shows it to members with the `new-design` feature flag |
 | `src/components/ui/` | Vendored shadcn components (Biome formatting off) |
 
@@ -25,3 +26,12 @@ bun run build
 bun run test        # bun test
 bun run typecheck
 ```
+
+## Language
+
+One language is active for the whole page (`src/i18n/index.ts`), so `t` and the
+formatters are plain functions. English is in the bundle; another language is
+fetched when a member uses it. `/api/me` decides which: the member's `locale`,
+or the browser's until they choose. Changing it remounts the app and asks the
+server again for what it words itself. Biome's `noJsxLiterals` refuses text
+written straight into JSX.

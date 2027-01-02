@@ -9,6 +9,7 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "@/components/ui/empty";
+import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 /**
@@ -18,7 +19,7 @@ import { cn } from "@/lib/utils";
 export function NoData({
 	icon: Icon = Cable,
 	title,
-	children = "Connect an integration in Settings.",
+	children = t("account.noData.hint"),
 	className,
 }: {
 	icon?: LucideIcon;
@@ -42,7 +43,7 @@ export function NoData({
 					nativeButton={false}
 					render={<Link to="/settings/integrations" />}
 				>
-					Integrations
+					{t("account.noData.action")}
 				</Button>
 			</EmptyContent>
 		</Empty>

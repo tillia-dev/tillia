@@ -65,6 +65,43 @@
 	},
 	"overrides": [
 		{
+			"includes": [
+				"packages/web/src/**/*.tsx",
+				"!**/*.test.tsx",
+				"!**/components/ui/**",
+				"!**/prototype.*.tsx"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noJsxLiterals": {
+							"level": "error",
+							"options": {
+								"allowedStrings": [
+									"Tillia",
+									"Garmin",
+									"Withings",
+									"WHOOP",
+									"·",
+									"–",
+									"—",
+									"±",
+									"%",
+									"/",
+									"+",
+									":",
+									",",
+									".",
+									"(",
+									")"
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
 			"includes": ["**/components/ui/**"],
 			"formatter": {
 				"enabled": false

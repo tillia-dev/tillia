@@ -23,6 +23,7 @@ import { useAppForm } from "@/components/form";
 import { notSetUp, type Vendor } from "@/components/integrations";
 import { SignIn } from "@/components/sign-in";
 import { Button } from "@/components/ui/button";
+import { t } from "@/i18n";
 import { APP_NAME } from "@/lib/brand";
 import { WITHINGS_RETURN_KEY } from "@/lib/onboarding";
 import { cn } from "@/lib/utils";
@@ -38,16 +39,26 @@ export const Route = createFileRoute("/onboarding")({
 });
 
 const VENDORS: { id: Vendor; name: string; note: string }[] = [
-	{ id: "garmin", name: "Garmin", note: "Workouts, sleep and heart data" },
+	{
+		id: "garmin",
+		name: "Garmin",
+		get note() {
+			return t("connect.onboarding.garminNote");
+		},
+	},
 	{
 		id: "withings",
 		name: "Withings",
-		note: "Weight, blood pressure and sleep",
+		get note() {
+			return t("connect.onboarding.withingsNote");
+		},
 	},
 	{
 		id: "whoop",
 		name: "WHOOP",
-		note: "Recovery, strain and sleep from an export. Also works with NOOP",
+		get note() {
+			return t("connect.onboarding.whoopNote");
+		},
 	},
 ];
 const vendorName = (v: Vendor) => VENDORS.find((x) => x.id === v)?.name ?? v;
@@ -76,17 +87,39 @@ const blank: Answers = {
 };
 
 const STEPS = [
-	{ id: "name", q: "What should we call you?", fields: ["profile.name"] },
-	{ id: "birth", q: "When were you born?", fields: ["profile.birthDate"] },
-	{ id: "sex", q: "What's your sex?", fields: ["profile.sex"] },
+	{
+		id: "name",
+		get q() {
+			return t("connect.onboarding.questions.name");
+		},
+		fields: ["profile.name"],
+	},
+	{
+		id: "birth",
+		get q() {
+			return t("connect.onboarding.questions.birth");
+		},
+		fields: ["profile.birthDate"],
+	},
+	{
+		id: "sex",
+		get q() {
+			return t("connect.onboarding.questions.sex");
+		},
+		fields: ["profile.sex"],
+	},
 	{
 		id: "body",
-		q: "Your weight and height",
+		get q() {
+			return t("connect.onboarding.questions.body");
+		},
 		fields: ["profile.body.weightKg", "profile.body.heightCm"],
 	},
 	{
 		id: "integrations",
-		q: "Which integrations do you want to use?",
+		get q() {
+			return t("connect.onboarding.questions.integrations");
+		},
 		fields: [],
 	},
 ] as const;
@@ -96,13 +129,15 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 /** A number in [min, max], or empty: weight and height are optional. */
 const range =
-	(what: string, min: number, max: number, unit: string) =>
+	(
+		min: number,
+		max: number,
+		error: (limits: { min: number; max: number }) => string,
+	) =>
 	({ value }: { value: string }) => {
 		if (value === "") return undefined;
 		const n = Number(value);
-		return n >= min && n <= max
-			? undefined
-			: `${what} should be between ${min} and ${max} ${unit}`;
+		return n >= min && n <= max ? undefined : error({ min, max });
 	};
 
 /**
@@ -113,16 +148,17 @@ async function alreadyListed(name: string, signal: AbortSignal) {
 	await new Promise((r) => setTimeout(r, 300));
 	if (signal.aborted) return undefined;
 	const q = name.toLowerCase();
-	if (q.includes("noop"))
-		return "WHOOP takes NOOP exports and is already listed above";
+	if (q.includes("noop")) return t("connect.onboarding.noopListed");
 	const hit = VENDORS.find((v) => q.includes(v.name.toLowerCase()));
-	return hit ? `${hit.name} is already listed above` : undefined;
+	return hit
+		? t("connect.onboarding.alreadyListed", { name: hit.name })
+		: undefined;
 }
 
 function Unofficial() {
 	return (
 		<span className="ml-2 rounded-full bg-warn-tint px-2 py-0.5 text-xs font-semibold text-warn-ink">
-			Unofficial
+			{t("connect.unofficial")}
 		</span>
 	);
 }
@@ -142,11 +178,15 @@ function AnswerStep({ form, step }: { form: AnswersForm; step: number }) {
 				name="profile.name"
 				validators={{
 					onChange: ({ value }) =>
-						value.trim() ? undefined : "Tell us what to call you",
+						value.trim() ? undefined : t("connect.onboarding.nameMissing"),
 				}}
 			>
 				{(f) => (
-					<f.TextField label="Name" autoFocus autoComplete="given-name" />
+					<f.TextField
+						label={t("connect.onboarding.name")}
+						autoFocus
+						autoComplete="given-name"
+					/>
 				)}
 			</form.AppField>
 		);
@@ -157,16 +197,16 @@ function AnswerStep({ form, step }: { form: AnswersForm; step: number }) {
 				validators={{
 					onChange: ({ value }) =>
 						!value
-							? "Pick your birth date"
+							? t("connect.onboarding.birthDateMissing")
 							: value > today()
-								? "That's in the future"
+								? t("connect.onboarding.birthDateFuture")
 								: undefined,
 				}}
 			>
 				{(f) => (
 					<f.DateField
-						label="Birth date"
-						hint="Some reference ranges depend on your age."
+						label={t("connect.onboarding.birthDate")}
+						hint={t("connect.onboarding.birthDateHint")}
 						max={today()}
 						yearPicker
 					/>
@@ -178,16 +218,17 @@ function AnswerStep({ form, step }: { form: AnswersForm; step: number }) {
 			<form.AppField
 				name="profile.sex"
 				validators={{
-					onChange: ({ value }) => (value ? undefined : "Pick one"),
+					onChange: ({ value }) =>
+						value ? undefined : t("connect.onboarding.sexMissing"),
 				}}
 			>
 				{(f) => (
 					<f.ChoiceField
-						label="Sex"
-						hint="Used for reference ranges, like body fat, and for cycle tracking."
+						label={t("connect.onboarding.sex")}
+						hint={t("connect.onboarding.sexHint")}
 						options={[
-							{ value: "female", title: "Female" },
-							{ value: "male", title: "Male" },
+							{ value: "female", title: t("common.female") },
+							{ value: "male", title: t("common.male") },
 						]}
 					/>
 				)}
@@ -198,15 +239,35 @@ function AnswerStep({ form, step }: { form: AnswersForm; step: number }) {
 			<div className="grid gap-4 sm:grid-cols-2">
 				<form.AppField
 					name="profile.body.weightKg"
-					validators={{ onChange: range("Weight", 20, 400, "kg") }}
+					validators={{
+						onChange: range(20, 400, (limits) =>
+							t("connect.onboarding.weightRange", limits),
+						),
+					}}
 				>
-					{(f) => <f.NumberField label="Weight" unit="kg" hint="Optional" />}
+					{(f) => (
+						<f.NumberField
+							label={t("connect.onboarding.weight")}
+							unit="kg"
+							hint={t("connect.onboarding.optional")}
+						/>
+					)}
 				</form.AppField>
 				<form.AppField
 					name="profile.body.heightCm"
-					validators={{ onChange: range("Height", 50, 250, "cm") }}
+					validators={{
+						onChange: range(50, 250, (limits) =>
+							t("connect.onboarding.heightRange", limits),
+						),
+					}}
 				>
-					{(f) => <f.NumberField label="Height" unit="cm" hint="Optional" />}
+					{(f) => (
+						<f.NumberField
+							label={t("connect.onboarding.height")}
+							unit="cm"
+							hint={t("connect.onboarding.optional")}
+						/>
+					)}
 				</form.AppField>
 			</div>
 		);
@@ -302,7 +363,9 @@ function IntegrationsStep({
 					name={v.name}
 					badge={v.id === "garmin" ? <Unofficial /> : null}
 					note={v.note}
-					status={connected.has(v.id) ? "Connected" : undefined}
+					status={
+						connected.has(v.id) ? t("connect.onboarding.connected") : undefined
+					}
 					onClick={() => onPick(v.id)}
 				/>
 			))}
@@ -319,9 +382,9 @@ function IntegrationsStep({
 									validators={{
 										onChange: ({ value }) =>
 											!value.trim()
-												? "Which one?"
+												? t("connect.onboarding.notListedMissing")
 												: value.length > 120
-													? "Keep it under 120 characters"
+													? t("connect.onboarding.notListedLong")
 													: undefined,
 										onChangeAsyncDebounceMs: 400,
 										onChangeAsync: ({ value, signal }) =>
@@ -330,16 +393,16 @@ function IntegrationsStep({
 								>
 									{(f) => (
 										<f.TextField
-											label="Integration not listed"
-											placeholder="Oura, Apple Health, Polar…"
-											hint="Only to see what people want; nothing is saved yet."
+											label={t("connect.onboarding.notListed")}
+											placeholder={t("connect.onboarding.notListedExample")}
+											hint={t("connect.onboarding.notListedHint")}
 											autoFocus
 										/>
 									)}
 								</form.AppField>
 								<button
 									type="button"
-									aria-label="Remove"
+									aria-label={t("connect.onboarding.removeRequest")}
 									onClick={() => list.removeValue(i)}
 									className="absolute top-3 right-3 rounded-full p-1 text-muted-foreground hover:bg-muted"
 								>
@@ -353,7 +416,7 @@ function IntegrationsStep({
 							className="flex items-center gap-2 self-start rounded-full px-1 py-2 text-sm font-semibold text-primary hover:underline"
 						>
 							<Plus className="size-4" />
-							Integration not listed
+							{t("connect.onboarding.notListed")}
 						</button>
 					</>
 				)}
@@ -396,8 +459,7 @@ function GarminForm({
 			}}
 		>
 			<p className="mb-4 text-muted-foreground">
-				Sign in with your Garmin Connect account. It's stored encrypted on this
-				server. <Unofficial />
+				{t("connect.onboarding.garminAbout")} <Unofficial />
 			</p>
 			<form.AppField
 				name="email"
@@ -405,12 +467,12 @@ function GarminForm({
 					onBlur: ({ value }) =>
 						/^\S+@\S+\.\S+$/.test(value)
 							? undefined
-							: "Enter your Garmin email",
+							: t("connect.enterGarminEmail"),
 				}}
 			>
 				{(f) => (
 					<f.TextField
-						label="Garmin email"
+						label={t("connect.onboarding.garminEmail")}
 						type="email"
 						autoComplete="email"
 						autoFocus
@@ -420,20 +482,20 @@ function GarminForm({
 			<form.AppField
 				name="password"
 				validators={{
-					onBlur: ({ value }) => (value ? undefined : "Enter your password"),
+					onBlur: ({ value }) =>
+						value ? undefined : t("connect.enterPassword"),
 				}}
 			>
 				{(f) => (
 					<f.TextField
-						label="Garmin password"
+						label={t("connect.onboarding.garminPassword")}
 						type="password"
 						autoComplete="current-password"
 					/>
 				)}
 			</form.AppField>
 			<p className="text-sm text-muted-foreground">
-				We import your history newest first, month by month, until we reach a
-				year with nothing in it. It runs in the background.
+				{t("connect.importsHistory")}
 			</p>
 			{connect.error && (
 				<p role="alert" className="text-sm text-destructive">
@@ -442,11 +504,14 @@ function GarminForm({
 			)}
 			<div className="flex items-center justify-between gap-3 pt-2">
 				<Button type="button" variant="ghost" onClick={onCancel}>
-					Back
+					{t("common.back")}
 				</Button>
 				<form.AppForm>
-					<form.SubmitButton pendingLabel="Connecting…" className="px-6">
-						Connect Garmin
+					<form.SubmitButton
+						pendingLabel={t("connect.onboarding.connecting")}
+						className="px-6"
+					>
+						{t("connect.garmin.connectTitle")}
 					</form.SubmitButton>
 				</form.AppForm>
 			</div>
@@ -475,7 +540,7 @@ function ConnectScreen({
 	const whoop = useImportWhoop({ onSuccess: onConnected });
 	const back = (
 		<Button type="button" variant="ghost" onClick={onCancel}>
-			Back
+			{t("common.back")}
 		</Button>
 	);
 
@@ -493,7 +558,7 @@ function ConnectScreen({
 		return (
 			<div className="flex flex-col gap-6">
 				<p className="text-muted-foreground">
-					You'll sign in on Withings' site and come straight back here.
+					{t("connect.onboarding.withingsAbout")}
 				</p>
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
@@ -507,7 +572,9 @@ function ConnectScreen({
 						disabled={withings.isPending}
 						className="px-6"
 					>
-						{withings.isPending ? "Connecting…" : "Continue to Withings"}
+						{withings.isPending
+							? t("connect.onboarding.connecting")
+							: t("connect.onboarding.withingsContinue")}
 					</Button>
 				</div>
 			</div>
@@ -515,15 +582,13 @@ function ConnectScreen({
 	return (
 		<div className="flex flex-col gap-6">
 			<p className="text-muted-foreground">
-				Export your data from WHOOP's app (App Settings, Data Export) or NOOP
-				(Settings, Backup &amp; restore, Export CSV), and choose the zip as it
-				is.
+				{t("connect.onboarding.whoopAbout")}
 			</p>
 			<label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-dashed border-input p-8 text-center text-muted-foreground hover:bg-muted/50 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50">
 				<Upload className="size-5" />
 				{whoop.isPending
-					? "Importing the export…"
-					: "Choose a WHOOP or NOOP export (.zip)"}
+					? t("connect.onboarding.whoopImporting")
+					: t("connect.onboarding.whoopChoose")}
 				<input
 					type="file"
 					accept=".zip,application/zip"
@@ -590,7 +655,7 @@ function Onboarding({ answers }: { answers: Answers }) {
 	const connected = new Set(integrations?.map((i) => i.vendor) ?? []);
 
 	const title = connecting
-		? `Connect ${vendorName(connecting)}`
+		? t("connect.onboarding.connectName", { name: vendorName(connecting) })
 		: STEPS[step]?.q;
 
 	/** This step's answers, saved to the profile. */
@@ -626,9 +691,7 @@ function Onboarding({ answers }: { answers: Answers }) {
 		try {
 			await save();
 		} catch {
-			setSaveError(
-				`Couldn't save that. Check ${APP_NAME} is reachable and try again.`,
-			);
+			setSaveError(t("connect.onboarding.saveFailed", { app: APP_NAME }));
 			return;
 		}
 		if (step === LAST) void navigate({ to: "/home" });
@@ -650,7 +713,10 @@ function Onboarding({ answers }: { answers: Answers }) {
 						{/* A petal per step: the last one completes the flower. */}
 						<span className="flex items-center gap-2 text-sm tabular-nums">
 							<Flower petals={5} filled={step + 1} className="size-7" />
-							{step + 1} of {STEPS.length}
+							{t("connect.onboarding.step", {
+								n: step + 1,
+								total: STEPS.length,
+							})}
 						</span>
 					</div>
 					<h1 className="title text-[34px] leading-[1.1]">{title}</h1>
@@ -698,7 +764,7 @@ function Onboarding({ answers }: { answers: Answers }) {
 										variant="ghost"
 										onClick={() => setStep(step - 1)}
 									>
-										Back
+										{t("common.back")}
 									</Button>
 								) : (
 									<span />
@@ -716,10 +782,10 @@ function Onboarding({ answers }: { answers: Answers }) {
 											}
 										>
 											{step < LAST
-												? "Continue"
+												? t("connect.onboarding.continue")
 												: connected.size > 0
-													? "Go to the dashboard"
-													: "Skip for now"}
+													? t("connect.onboarding.finish")
+													: t("connect.onboarding.skip")}
 										</Button>
 									)}
 								</form.Subscribe>

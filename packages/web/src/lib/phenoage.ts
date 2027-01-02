@@ -6,6 +6,7 @@
 // single draw moves it; the caller says so. It refuses to give a number when
 // an input is missing or old: a guess would look as exact as a measurement.
 import type { Marker } from "@/api/labs.query";
+import { t } from "@/i18n";
 
 /** Inputs older than this are not "now" any more. */
 export const STALE_DAYS = 548; // about 18 months
@@ -29,28 +30,36 @@ type Input = {
 // takes ln(mg/dL), and a value under the assay's floor is read as the floor.
 export const PHENO_INPUTS: Record<string, Input> = {
 	albumin: {
-		label: "Albumin",
+		get label() {
+			return t("home.markers.albumin");
+		},
 		unit: "g/L",
 		from: ["albumin"],
 		use: ([a]) => a as number,
 		weight: -0.0336,
 	},
 	creatinine: {
-		label: "Creatinine",
+		get label() {
+			return t("home.markers.creatinine");
+		},
 		unit: "µmol/L",
 		from: ["creatinine"],
 		use: ([a]) => a as number,
 		weight: 0.0095,
 	},
 	glucose: {
-		label: "Glucose",
+		get label() {
+			return t("home.markers.glucose");
+		},
 		unit: "mmol/L",
 		from: ["glucose"],
 		use: ([a]) => a as number,
 		weight: 0.1953,
 	},
 	crp: {
-		label: "CRP",
+		get label() {
+			return t("home.markers.crp");
+		},
 		unit: "mg/L",
 		from: ["crp"],
 		use: ([a]) => a as number,
@@ -58,35 +67,47 @@ export const PHENO_INPUTS: Record<string, Input> = {
 		weight: 0.0954,
 	},
 	lymphocytes: {
-		label: "Lymphocytes",
-		unit: "% of white cells",
+		get label() {
+			return t("home.markers.lymphocytes");
+		},
+		get unit() {
+			return t("home.markers.ofWhiteCells");
+		},
 		from: ["lymphocytes", "white-blood-cells"],
 		use: ([l, w]) => ((l as number) / (w as number)) * 100,
 		weight: -0.012,
 	},
 	mcv: {
-		label: "MCV",
+		get label() {
+			return t("home.markers.mcv");
+		},
 		unit: "fL",
 		from: ["mcv"],
 		use: ([a]) => a as number,
 		weight: 0.0268,
 	},
 	rdw: {
-		label: "RDW",
+		get label() {
+			return t("home.markers.rdw");
+		},
 		unit: "%",
 		from: ["rdw"],
 		use: ([a]) => a as number,
 		weight: 0.3306,
 	},
 	alp: {
-		label: "Alkaline phosphatase",
+		get label() {
+			return t("home.markers.alp");
+		},
 		unit: "U/L",
 		from: ["alp"],
 		use: ([a]) => a as number,
 		weight: 0.00188,
 	},
 	wbc: {
-		label: "White blood cells",
+		get label() {
+			return t("home.markers.whiteCells");
+		},
 		unit: "10⁹/L",
 		from: ["white-blood-cells"],
 		use: ([a]) => a as number,
@@ -169,7 +190,7 @@ export function phenoAge(
 	const needs = inputs.filter((i) => i.status !== "used").map((i) => i.label);
 	const born = birthDate ? new Date(birthDate) : null;
 	if (!born || Number.isNaN(born.getTime()))
-		needs.push("birth date in Settings");
+		needs.push(t("home.age.birthDate"));
 	if (needs.length > 0 || !born) return { ok: false, needs, inputs };
 
 	const dates = inputs.map((i) => i.date as string).sort();

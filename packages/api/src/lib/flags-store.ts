@@ -2,6 +2,7 @@
 import { and, eq, gte, lte } from "drizzle-orm";
 import { db } from "../db";
 import * as schema from "../db/schema";
+import { type Translator, translator } from "../i18n";
 import { addDays, analyse } from "./cycle";
 import { cycleFeatures, listDays } from "./cycle-store";
 import { loadFeatures } from "./features-store";
@@ -62,6 +63,7 @@ export async function loadTraining(
 export async function loadFlags(
 	userId: string,
 	today: string,
+	t: Translator = translator(),
 ): Promise<Flag[]> {
 	const days = await listDays(userId);
 	const [features, loads, cycleFeats] = await Promise.all([
@@ -74,5 +76,6 @@ export async function loadFlags(
 		cycle: days.length ? analyse(days, today, cycleFeats) : null,
 		loads,
 		today,
+		t,
 	});
 }

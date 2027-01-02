@@ -3,6 +3,7 @@ import { useActivities } from "@/api/activities.query";
 import { BackButton } from "@/components/back-button";
 import { MetricCard } from "@/components/metric-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { t } from "@/i18n";
 import {
 	type AreaKey,
 	areas,
@@ -19,12 +20,6 @@ export const Route = createFileRoute("/_dash/area/$area")({
 	},
 	component: RouteComponent,
 });
-
-const trendWords = {
-	up: "up on last week",
-	down: "down on last week",
-	flat: "steady on last week",
-};
 
 /** Withings' area page: the week's figure, then the area's measurements,
  *  most recent first. */
@@ -55,7 +50,9 @@ function RouteComponent() {
 
 			{score?.value != null && (
 				<div className="flex flex-col gap-1">
-					<span className="text-sm text-muted-foreground">This week</span>
+					<span className="text-sm text-muted-foreground">
+						{t("home.area.thisWeek")}
+					</span>
 					<span className="flex items-baseline gap-1">
 						<span className="text-5xl font-semibold tracking-tight tabular-nums">
 							{score.value}
@@ -64,14 +61,14 @@ function RouteComponent() {
 					</span>
 					{score.trend && (
 						<span className={cn("text-sm", toneClass[area.tone])}>
-							{trendWords[score.trend]}
+							{t(`home.area.trend.${score.trend}`)}
 						</span>
 					)}
 				</div>
 			)}
 
 			<section className="flex flex-col gap-3">
-				<h3 className="title-section">Latest measurements</h3>
+				<h3 className="title-section">{t("home.area.latest")}</h3>
 				{isPending
 					? [0, 1, 2].map((i) => (
 							<Skeleton key={i} className="h-32 w-full rounded-3xl" />

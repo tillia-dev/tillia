@@ -1,4 +1,8 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
+import { setLocale } from "@/i18n";
+import { bandOf, bmiBands } from "./biomarkers";
+import { bloodAreas } from "./blood-areas";
+import { bloodTests } from "./blood-tests";
 import { dayLabel, flagWords, hrvBand, statsOf, vsUsual } from "./home";
 import type { Reading } from "./metrics";
 
@@ -80,5 +84,27 @@ describe("early-warning wording", () => {
 				/\b(sick|ill|infection|disease)\b/i,
 			);
 		}
+	});
+});
+
+// These tables are built once, as the app loads in English: a label read then
+// would stay English for someone who reads French.
+describe("the tables Home draws from follow the language", () => {
+	afterAll(() => setLocale("en"));
+
+	test("areas, markers, ranges and days are all in French", async () => {
+		await setLocale("fr");
+		const alt = {
+			key: "alt",
+			latest: { value: 1, collectedAt: "2026-11-01", flag: null },
+		} as unknown as Parameters<typeof bloodAreas>[0][number];
+		expect(bloodAreas([alt], today)[0]?.title).toBe("Foie");
+		const { ageItems, panelItems } = bloodTests([], null, today);
+		expect(ageItems.map((i) => i.label)).toContain("Globules blancs");
+		expect(panelItems.map((i) => i.label)).toContain("Hémoglobine");
+		expect(bandOf(bmiBands, 30)?.label).toBe("Élevé");
+		expect(dayLabel(new Date())).toBe("Aujourd'hui");
+		// "depuis" takes an article before a date, and none before "hier".
+		expect(dayLabel(new Date(2020, 0, 5), true)).toBe("le 5 janv. 2020");
 	});
 });

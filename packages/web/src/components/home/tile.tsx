@@ -1,4 +1,4 @@
-import { differenceInCalendarDays, format } from "date-fns";
+import { differenceInCalendarDays } from "date-fns";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import {
@@ -15,6 +15,8 @@ import {
 	ChartTooltip,
 	ChartTooltipContent,
 } from "@/components/ui/chart";
+import { t } from "@/i18n";
+import { formatDate } from "@/i18n/format";
 import type { Stat } from "@/lib/home";
 import type { Reading } from "@/lib/metrics";
 import { cn } from "@/lib/utils";
@@ -96,7 +98,7 @@ function EdgeTick(props: {
 			textAnchor={index === 0 ? "start" : "end"}
 			className="fill-muted-foreground text-xs"
 		>
-			{payload ? format(payload.value, "d MMM") : ""}
+			{payload ? formatDate(payload.value, "dayMonth") : ""}
 		</text>
 	);
 }
@@ -118,7 +120,7 @@ export function TileChart({
 }) {
 	const config = {
 		value: { label, color },
-		band: { label: "Balanced range", color: "var(--chart-1)" },
+		band: { label: t("home.balancedRange"), color: "var(--chart-1)" },
 	} satisfies ChartConfig;
 	if (points.length < 2) return <div className="h-[100px] sm:h-[120px]" />;
 	const first = (points[0] as Point).t;
@@ -145,14 +147,14 @@ export function TileChart({
 					tickLine={false}
 					axisLine={false}
 					tickMargin={6}
-					tickFormatter={(t: number) => format(t, "d MMM")}
+					tickFormatter={(t: number) => formatDate(t, "dayMonth")}
 				/>
 				<ChartTooltip
 					cursor={false}
 					content={
 						<ChartTooltipContent
 							labelFormatter={(_, p) =>
-								format(p[0]?.payload.t ?? 0, "EEE d MMM")
+								formatDate(p[0]?.payload.t ?? 0, "weekdayDayMonth")
 							}
 						/>
 					}
