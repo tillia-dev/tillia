@@ -2,6 +2,6 @@
  * The languages Tillia speaks; what `users.locale` can hold. Apart from the
  * catalogues, so the database schema can read it without them.
  */
-export const locales = ["en", "fr", "es", "pt"] as const;
+export const locales = ["en", "fr", "es", "pt", "de"] as const;
 export type Locale = (typeof locales)[number];
 export const DEFAULT_LOCALE = "en" satisfies Locale;

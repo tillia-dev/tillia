@@ -44,6 +44,7 @@ export const LANGUAGES: Record<Locale, Language> = {
 	// European. Listed as "pt": a browser's language is matched on what comes
 	// before the "-".
 	pt: { name: "Português", tag: "pt-PT", load: () => import("./pt") },
+	de: { name: "Deutsch", tag: "de", load: () => import("./de") },
 };
 
 export const LOCALES = Object.keys(LANGUAGES) as Locale[];

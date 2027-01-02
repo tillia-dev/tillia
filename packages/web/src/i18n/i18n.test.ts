@@ -107,5 +107,6 @@ test("each language is listed under its own name", () => {
 		"Français",
 		"Español",
 		"Português",
+		"Deutsch",
 	]);
 });

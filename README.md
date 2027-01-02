@@ -27,7 +27,7 @@ scheduler, and the Python service it uses for Garmin.
 - **MCP server**: OAuth-protected, for Claude and other MCP clients.
 - **Sync alerts** (optional): a message through [ntfy](https://ntfy.sh) when a
   sync keeps failing.
-- **English, French, Spanish and European Portuguese**: each member uses Tillia in their own language.
+- **English, French, Spanish, European Portuguese and German**: each member uses Tillia in their own language.
 - **Multi-user**: every query is scoped to the signed-in member. Sign-in is
   local accounts with invites, or any OpenID Connect provider.
 - **Self-hosted**: amd64 and arm64 images, configured entirely by environment

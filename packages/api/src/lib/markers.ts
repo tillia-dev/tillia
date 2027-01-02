@@ -10,6 +10,7 @@
  * person maps or accepts it in review.
  */
 import type { Locale } from "../i18n/locales";
+import de from "../i18n/markers.de";
 import es from "../i18n/markers.es";
 import fr from "../i18n/markers.fr";
 import pt from "../i18n/markers.pt";
@@ -1028,7 +1029,7 @@ const byKey = new Map(markers.map((m) => [m.key, m]));
 
 export const getMarker = (key: string) => byKey.get(key);
 
-const translated: Record<Locale, typeof fr> = { en: {}, fr, es, pt };
+const translated: Record<Locale, typeof fr> = { en: {}, fr, es, pt, de };
 
 /** What a catalogue marker is called, and what it is, in a language. */
 export const markerText = (marker: Marker, locale: Locale) =>
