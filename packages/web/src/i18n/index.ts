@@ -46,6 +46,7 @@ export const LANGUAGES: Record<Locale, Language> = {
 	pt: { name: "Português", tag: "pt-PT", load: () => import("./pt") },
 	de: { name: "Deutsch", tag: "de", load: () => import("./de") },
 	it: { name: "Italiano", tag: "it", load: () => import("./it") },
+	nl: { name: "Nederlands", tag: "nl", load: () => import("./nl") },
 };
 
 export const LOCALES = Object.keys(LANGUAGES) as Locale[];

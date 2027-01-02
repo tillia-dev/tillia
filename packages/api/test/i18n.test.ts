@@ -23,7 +23,9 @@ import deMarkers from "../src/i18n/markers.de";
 import esMarkers from "../src/i18n/markers.es";
 import frMarkers from "../src/i18n/markers.fr";
 import itMarkers from "../src/i18n/markers.it";
+import nlMarkers from "../src/i18n/markers.nl";
 import ptMarkers from "../src/i18n/markers.pt";
+import nl from "../src/i18n/nl";
 import pt from "../src/i18n/pt";
 import { markers } from "../src/lib/markers";
 import { breakable, mismatches } from "./catalogue";
@@ -66,6 +68,7 @@ const translations = {
 	pt: { server: pt, named: ptMarkers },
 	de: { server: de, named: deMarkers },
 	it: { server: it, named: itMarkers },
+	nl: { server: nl, named: nlMarkers },
 } satisfies Record<Exclude<Locale, "en">, unknown>;
 
 describe.each(Object.entries(translations))("%s", (_, { server, named }) => {
