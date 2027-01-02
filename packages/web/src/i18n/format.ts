@@ -58,6 +58,12 @@ export function formatDate(
 	).format(date);
 	// French says "premier", and Intl doesn't: "1er décembre".
 	if (tag().startsWith("fr")) return text.replace(/\b1 (?=\p{L})/u, "1er ");
+	// Portugal has no short weekday in Intl: "segunda" where there's room for
+	// "seg.".
+	if (tag() === "pt-PT" && "weekday" in DATES[style])
+		return DATES[style].weekday === "short"
+			? text.replace(/^\p{L}+/u, (day) => `${day.slice(0, 3)}.`)
+			: text;
 	if (!tag().startsWith("en")) return text;
 	// Four letters for one month and three for the rest reads as a typo, and
 	// "Mon, 26 Oct" is two things where "Mon 26 Oct" is one.

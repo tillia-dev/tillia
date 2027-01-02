@@ -67,6 +67,21 @@ describe("French", () => {
 	});
 });
 
+describe("Portuguese", () => {
+	test("is what a browser set to pt-PT opens in", () => {
+		expect(browserLocale(["pt-PT", "en"])).toBe("pt");
+	});
+
+	// "sábado" runs into the next column of a list.
+	test("has a short weekday, which Intl lacks for Portugal", async () => {
+		const saturday = new Date(2026, 8, 5);
+		await setLocale("pt");
+		expect(formatDate(saturday, "weekday")).toBe("sáb.");
+		expect(formatDate(saturday, "weekdayLong")).toBe("sábado");
+		await setLocale("en");
+	});
+});
+
 test("the browser's first language Tillia speaks, else English", () => {
 	expect(browserLocale(["ja", "fr-CA", "en"])).toBe("fr");
 	expect(browserLocale(["en-US", "fr"])).toBe("en");
@@ -91,5 +106,6 @@ test("each language is listed under its own name", () => {
 		"English",
 		"Français",
 		"Español",
+		"Português",
 	]);
 });
