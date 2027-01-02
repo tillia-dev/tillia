@@ -45,7 +45,6 @@ describe("WHOOP's types on All data", () => {
 // The tables are built before the language is known, and a sync can store a
 // type the catalogue has never heard of.
 test("names follow the language; an unknown type keeps its own", async () => {
-	Object.assign(globalThis, { document: { documentElement: {} } });
 	await setLocale("fr");
 	try {
 		expect(metrics["body-composition"].label).toBe("Poids");

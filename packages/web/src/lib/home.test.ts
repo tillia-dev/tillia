@@ -90,8 +90,6 @@ describe("early-warning wording", () => {
 // These tables are built once, as the app loads in English: a label read then
 // would stay English for someone who reads French.
 describe("the tables Home draws from follow the language", () => {
-	// bun test has no document; the page's `lang` is all setLocale touches.
-	Object.assign(globalThis, { document: { documentElement: {} } });
 	afterAll(() => setLocale("en"));
 
 	test("areas, markers, ranges and days are all in French", async () => {

@@ -10,9 +10,6 @@ import {
 	sportName,
 } from "./sports";
 
-// bun test has no document; the page's `lang` is all setLocale touches.
-Object.assign(globalThis, { document: { documentElement: {} } });
-
 describe("sportName", () => {
 	test.each([
 		["gravel_cycling", "Gravel cycling"],

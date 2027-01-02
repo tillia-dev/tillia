@@ -21,8 +21,6 @@ const SEPTEMBER = new Date(2026, 8, 7, 7, 5);
 /** The narrow and the plain no-break space, as one to read. */
 const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, " ");
 
-// bun test has no document; the page's `lang` is all setLocale touches.
-Object.assign(globalThis, { document: { documentElement: {} } });
 afterAll(() => setLocale("en"));
 
 describe("British English", () => {

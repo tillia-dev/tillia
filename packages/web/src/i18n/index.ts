@@ -104,7 +104,8 @@ export async function setLocale(next: Locale) {
 		calendar: loaded.calendar,
 		translate: make(tag, loaded.default),
 	};
-	document.documentElement.lang = tag;
+	// Tests have no document.
+	if (typeof document !== "undefined") document.documentElement.lang = tag;
 	for (const listener of listeners) listener();
 }
 
