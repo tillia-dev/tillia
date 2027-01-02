@@ -12,7 +12,7 @@ CREATE TABLE hosts (
 CREATE INDEX idx_hosts_last_day ON hosts (last_day);
 
 -- One row per install and day. Features are 0 or 1: in use or not.
-CREATE TABLE host_usage (
+CREATE TABLE usage (
 	host TEXT NOT NULL REFERENCES hosts (id) ON DELETE CASCADE,
 	day TEXT NOT NULL,
 	members TEXT NOT NULL,
@@ -22,10 +22,10 @@ CREATE TABLE host_usage (
 	new_design INTEGER NOT NULL,
 	PRIMARY KEY (host, day)
 );
-CREATE INDEX idx_host_usage_day ON host_usage (day);
+CREATE INDEX idx_usage_day ON usage (day);
 
 -- The version an install was on, from the day it was first reported there.
-CREATE TABLE host_updates (
+CREATE TABLE updates (
 	host TEXT NOT NULL REFERENCES hosts (id) ON DELETE CASCADE,
 	day TEXT NOT NULL,
 	version TEXT NOT NULL,
@@ -33,7 +33,7 @@ CREATE TABLE host_updates (
 );
 
 -- Which integrations an install has connected, and the last day it did.
-CREATE TABLE host_integrations (
+CREATE TABLE integrations (
 	host TEXT NOT NULL REFERENCES hosts (id) ON DELETE CASCADE,
 	vendor TEXT NOT NULL,
 	first_day TEXT NOT NULL,

@@ -91,7 +91,7 @@ const report = (body: unknown, method = "POST") =>
 		headers: { "CF-Connecting-IP": "203.0.113.1", "User-Agent": "tillia" },
 		body: JSON.stringify(body),
 	});
-const TABLES = ["hosts", "host_usage", "host_updates", "host_integrations"];
+const TABLES = ["hosts", "usage", "updates", "integrations"];
 const reports = () =>
 	Object.fromEntries(
 		TABLES.map((t) => [t, db.query(`SELECT * FROM ${t}`).all()]),
@@ -162,7 +162,7 @@ test("the documented report is taken, and its fields and the day are all that's 
 		hosts: [
 			{ id: promised.id, cpu: "arm64", first_day: today, last_day: today },
 		],
-		host_usage: [
+		usage: [
 			{
 				host: promised.id,
 				day: today,
@@ -173,8 +173,8 @@ test("the documented report is taken, and its fields and the day are all that's 
 				new_design: 0,
 			},
 		],
-		host_updates: [{ host: promised.id, day: today, version: "0.7.0" }],
-		host_integrations: ["garmin", "withings"].map((vendor) => ({
+		updates: [{ host: promised.id, day: today, version: "0.7.0" }],
+		integrations: ["garmin", "withings"].map((vendor) => ({
 			host: promised.id,
 			vendor,
 			first_day: today,
@@ -225,17 +225,17 @@ test("a report sent twice in a day is one; updates are the days a version change
 	// Back to a version it has been on: also a change.
 	await onDay("2027-01-04", on("0.7.0", ["whoop"]));
 
-	const { hosts, host_usage, host_updates, host_integrations } = reports();
+	const { hosts, usage, updates, integrations } = reports();
 	expect(hosts).toMatchObject([
 		{ first_day: "2027-01-01", last_day: "2027-01-04" },
 	]);
-	expect(host_usage).toHaveLength(4);
-	expect(host_updates).toMatchObject([
+	expect(usage).toHaveLength(4);
+	expect(updates).toMatchObject([
 		{ day: "2027-01-01", version: "0.7.0" },
 		{ day: "2027-01-03", version: "0.8.0" },
 		{ day: "2027-01-04", version: "0.7.0" },
 	]);
-	expect(host_integrations).toMatchObject([
+	expect(integrations).toMatchObject([
 		{ vendor: "garmin", first_day: "2027-01-01", last_day: "2027-01-01" },
 		{ vendor: "whoop", first_day: "2027-01-02", last_day: "2027-01-04" },
 	]);
@@ -261,15 +261,15 @@ test("nothing is kept longer than the docs say: 13 months", async () => {
 	await onDay("2027-02-11", () => worker.scheduled(undefined, env));
 	expect(reports()).toMatchObject({
 		hosts: [{ id: promised.id }],
-		host_usage: [{ host: promised.id, day: "2026-06-01" }],
+		usage: [{ host: promised.id, day: "2026-06-01" }],
 		// The version it is on, however long ago it got there.
-		host_updates: [{ host: promised.id, day: "2026-01-10" }],
+		updates: [{ host: promised.id, day: "2026-01-10" }],
 	});
 });
 
 // A server takes any success as kept, or as deleted.
 test("a report or deletion that fails says so, to be sent again", async () => {
-	db.run("DROP TABLE host_integrations");
+	db.run("DROP TABLE integrations");
 	expect((await report(promised)).status).toBe(503);
 	db.run("DROP TABLE hosts");
 	expect((await report({ id: promised.id }, "DELETE")).status).toBe(503);

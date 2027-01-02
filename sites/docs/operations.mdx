@@ -137,9 +137,9 @@ tillia.dev stores those fields in four tables, each with the day and no time:
 | Table | What a row is |
 | --- | --- |
 | `hosts` | One install: the hashed ID, `cpu`, and the first and last day it reported. |
-| `host_usage` | One install on one day: `members` and the four features. |
-| `host_updates` | One change of an install's version, going back to an older one included: the version, and the day it was first reported. |
-| `host_integrations` | One integration of an install, and the first and last day it was connected. |
+| `usage` | One install on one day: `members` and the four features. |
+| `updates` | One change of an install's version, going back to an older one included: the version, and the day it was first reported. |
+| `integrations` | One integration of an install, and the first and last day it was connected. |
 
 Daily rows are deleted after 13 months, and everything about an install 13 months after its last report. Cloudflare's database backups can hold deleted rows for up to 30 days more.
 

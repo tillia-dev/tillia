@@ -123,8 +123,8 @@ doesn't do.
   --remote` after adding one). Read them with `npx wrangler d1 execute STATS
   --remote --command "SELECT * FROM update_checks ORDER BY day DESC LIMIT 50"`.
 - **Usage reports**: servers whose owner said yes report daily to
-  `tillia.dev/api/usage`, kept in the same database (`hosts`, `host_usage`,
-  `host_updates`, `host_integrations`). What is sent and kept is promised in
+  `tillia.dev/api/usage`, kept in the same database (`hosts`, `usage`,
+  `updates`, `integrations`). What is sent and kept is promised in
   `sites/docs/operations.mdx`, and is what those owners agreed to: adding
   anything to either needs asking them again, not just new docs. Never add
   anything about health, cycle tracking included.

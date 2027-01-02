@@ -80,7 +80,7 @@ function save(
 			.bind(id, cpu, day, day),
 		db
 			.prepare(
-				`INSERT OR REPLACE INTO host_usage
+				`INSERT OR REPLACE INTO usage
 				(host, day, members, documents, mcp, sync_alerts, new_design)
 				VALUES (?, ?, ?, ?, ?, ?, ?)`,
 			)
@@ -96,15 +96,15 @@ function save(
 		// Only a version other than the one it was last on.
 		db
 			.prepare(
-				`INSERT OR REPLACE INTO host_updates (host, day, version)
+				`INSERT OR REPLACE INTO updates (host, day, version)
 				SELECT ?, ?, ? WHERE ? IS NOT
-				(SELECT version FROM host_updates WHERE host = ? ORDER BY day DESC LIMIT 1)`,
+				(SELECT version FROM updates WHERE host = ? ORDER BY day DESC LIMIT 1)`,
 			)
 			.bind(id, day, version, version, id),
 		...integrations.map((vendor) =>
 			db
 				.prepare(
-					`INSERT INTO host_integrations (host, vendor, first_day, last_day)
+					`INSERT INTO integrations (host, vendor, first_day, last_day)
 					VALUES (?, ?, ?, ?)
 					ON CONFLICT (host, vendor) DO UPDATE SET last_day = excluded.last_day`,
 				)
@@ -147,7 +147,7 @@ const KEPT_DAYS = 396;
 export function deleteOld(db: Database, now = new Date()) {
 	const oldest = utcDay(new Date(now.getTime() - KEPT_DAYS * 86_400_000));
 	return db.batch([
-		db.prepare("DELETE FROM host_usage WHERE day < ?").bind(oldest),
+		db.prepare("DELETE FROM usage WHERE day < ?").bind(oldest),
 		db.prepare("DELETE FROM hosts WHERE last_day < ?").bind(oldest),
 	]);
 }
