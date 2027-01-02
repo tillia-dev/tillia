@@ -122,8 +122,12 @@ doesn't do.
   (`sites/landing/migrations`; `npx wrangler d1 migrations apply STATS
   --remote` after adding one). Read them with `npx wrangler d1 execute STATS
   --remote --command "SELECT * FROM update_checks ORDER BY day DESC LIMIT 50"`.
-  What is sent and kept is promised in `sites/docs/operations.mdx`: adding
-  anything to either needs the person's consent first, not just new docs.
+- **Usage reports**: servers whose owner said yes report daily to
+  `tillia.dev/api/usage`, kept in the same database (`hosts`, `host_usage`,
+  `host_updates`, `host_integrations`). What is sent and kept is promised in
+  `sites/docs/operations.mdx`, and is what those owners agreed to: adding
+  anything to either needs asking them again, not just new docs. Never add
+  anything about health, cycle tracking included.
 - **The app** ships as the image `ghcr.io/tillia-dev/tillia`, built by the
   release workflow (release-please) from `main`. Nothing is deployed by hand.
 

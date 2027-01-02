@@ -242,3 +242,17 @@ function updateCheckFrom(value: string | undefined) {
 	if (value === "off") return false;
 	throw new Error(`TILLIA_UPDATE_CHECK must be on or off, got ${value}`);
 }
+
+/**
+ * Nothing this server sends may count towards tillia.dev's numbers: no usage
+ * report (lib/usage-report.ts), and an update check that doesn't say its
+ * version, which is what tillia.dev counts.
+ */
+export const doNotTrack = doNotTrackFrom(Bun.env.TILLIA_DO_NOT_TRACK);
+
+// As above: a value that isn't understood stops the start.
+function doNotTrackFrom(value: string | undefined) {
+	if (value === undefined || value === "" || value === "0") return false;
+	if (value === "1") return true;
+	throw new Error(`TILLIA_DO_NOT_TRACK must be 1 or 0, got ${value}`);
+}

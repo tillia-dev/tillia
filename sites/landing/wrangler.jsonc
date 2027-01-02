@@ -11,7 +11,9 @@
     "binding": "ASSETS",
     "run_worker_first": true
   },
-  // The update check's daily totals (migrations/).
+  // Once a day, deletes usage reports older than the docs promise.
+  "triggers": { "crons": ["17 3 * * *"] },
+  // The update check's daily totals and the usage reports (migrations/).
   "d1_databases": [
     {
       "binding": "STATS",

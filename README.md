@@ -37,6 +37,10 @@ Once a day, a server asks tillia.dev for the latest version, sending its own
 version number and nothing else. Those requests are counted, per version;
 `TILLIA_UPDATE_CHECK=off` stops them
 ([what is sent and kept](https://tillia.dev/docs/operations#update-check)).
+A daily [usage report](https://tillia.dev/docs/operations#usage-report), with a
+random ID and no health data, is sent only if the owner says yes, in first-run
+setup or in Settings. `TILLIA_DO_NOT_TRACK=1` rules the report out and keeps the
+update request, which is still made, from being counted.
 
 Nothing Tillia shows is medical advice.
 

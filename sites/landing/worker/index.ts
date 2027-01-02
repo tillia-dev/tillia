@@ -10,7 +10,9 @@
 // and adds one to that day's total for the version that asked. What this
 // Worker keeps is promised in sites/docs/operations.mdx: no address, no
 // header, no row per request. wrangler.jsonc keeps requests out of its logs
-// too.
+// too. /api/usage is in usage.ts.
+
+import { type Database, deleteOld, usage, utcDay, VERSION } from "./usage";
 
 const MINTLIFY = "xx-ce0d2793.mintlify.site";
 const SITE = "tillia.dev";
@@ -20,11 +22,7 @@ const RELEASES =
 
 interface Env {
 	ASSETS: { fetch(request: Request): Promise<Response> };
-	STATS: {
-		prepare(sql: string): {
-			bind(...values: string[]): { run(): Promise<unknown> };
-		};
-	};
+	STATS: Database;
 }
 
 interface Context {
@@ -37,7 +35,7 @@ async function countCheck(env: Env, version: string) {
 			`INSERT INTO update_checks (day, version, checks) VALUES (?, ?, 1)
 			ON CONFLICT (day, version) DO UPDATE SET checks = checks + 1`,
 		)
-			.bind(new Date().toISOString().slice(0, 10), version)
+			.bind(utcDay(), version)
 			.run();
 	} catch (error) {
 		// The count is ours, the answer is theirs: failing one keeps the other.
@@ -88,11 +86,17 @@ export default {
 			// Only what a Tillia server sends counts, so the table can't be made to
 			// hold anything but a version.
 			const version = url.searchParams.get("v") ?? "";
-			if (request.method === "GET" && /^\d{1,3}(\.\d{1,3}){2}$/.test(version))
+			if (request.method === "GET" && VERSION.test(version))
 				ctx.waitUntil(countCheck(env, version));
 			return latestVersion();
 		}
 
+		if (url.pathname === "/api/usage") return usage(request, env.STATS);
+
 		return env.ASSETS.fetch(request);
+	},
+
+	async scheduled(_event: unknown, env: Env) {
+		await deleteOld(env.STATS);
 	},
 };

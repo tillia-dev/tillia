@@ -175,3 +175,16 @@ for (const value of ["false", "0", "no"]) {
 		expect(await Bun.file(file).bytes()).toEqual(before);
 	});
 }
+
+// The same goes for TILLIA_DO_NOT_TRACK: "true" must not quietly mean no.
+for (const value of ["true", "yes", "on"]) {
+	test(`TILLIA_DO_NOT_TRACK=${value}: exits non-zero, the database untouched`, async () => {
+		const before = await Bun.file(file).bytes();
+		const { code, stderr } = await start((vars) => {
+			vars.TILLIA_DO_NOT_TRACK = value;
+		});
+		expect(code).not.toBe(0);
+		expect(stderr).toContain("TILLIA_DO_NOT_TRACK must be 1 or 0");
+		expect(await Bun.file(file).bytes()).toEqual(before);
+	});
+}

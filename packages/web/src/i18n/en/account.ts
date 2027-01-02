@@ -133,6 +133,8 @@ export default {
 	about: {
 		checkNote:
 			"Once a day, this server sends tillia.dev its version number to ask for the latest. Those requests are counted; nothing in them is about you.",
+		checkNoteUncounted:
+			"Once a day, this server asks tillia.dev for the latest version. It doesn't say which one it runs, so it isn't counted.",
 		thisServer: "This server",
 		updates: "Updates",
 		available: "{version} is available",
@@ -144,6 +146,13 @@ export default {
 			"Both open GitHub, where you need an account and anyone can read what you write. Leave out health data, and check screenshots and logs for it.",
 		reportBug: "Report a bug",
 		suggestIdea: "Suggest an idea",
+		usage: "Usage report",
+		usageSwitch: "Send a daily usage report",
+		usageAbout:
+			"This server's version and CPU type, roughly how many members it has, which features are in use and which integrations are connected, under a random ID. Never health data, names or addresses.",
+		usageNote: "Turning it off deletes what was sent.",
+		usageDoNotTrack: "Ruled out by TILLIA_DO_NOT_TRACK on this server.",
+		usageToday: "Today's report",
 	},
 	/** The message that a newer release is out. */
 	update: {

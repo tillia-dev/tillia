@@ -352,6 +352,49 @@ describe("invites and members", () => {
 		db.close();
 	});
 
+	// It's about the whole server, and a yes sends it off: nobody else's call.
+	test("only the owner sees and allows the usage report", async () => {
+		const path = "/api/instance/usage-report";
+		const allow = (on: boolean, cookie?: string) =>
+			send(path, { ...json({ on }, cookie), method: "PUT" });
+		const { cookie: member } = await signIn(
+			"bea@example.com",
+			"bea's own password",
+			"198.51.100.40",
+		);
+		expect((await send(path)).status).toBe(401);
+		expect((await send(path, { headers: { cookie: member } })).status).toBe(
+			403,
+		);
+		expect((await allow(true, member)).status).toBe(403);
+
+		const choice = async () => {
+			const res = await send(path, { headers: { cookie: owner } });
+			return ((await res.json()) as { on: boolean | null }).on;
+		};
+		expect(await choice()).toBeNull();
+		// An app the owner connected is the owner elsewhere, but not for a yes.
+		const { tokens } = await signInMcpClient(send, origin, owner);
+		const authorization = `Bearer ${tokens.access_token}`;
+		expect(
+			(await send("/api/members", { headers: { authorization } })).status,
+		).toBe(200);
+		const asApp = await send(path, {
+			method: "PUT",
+			headers: {
+				authorization,
+				"Content-Type": "application/json",
+			},
+			body: JSON.stringify({ on: true }),
+		});
+		expect(asApp.status).toBe(401);
+		expect(await choice()).toBeNull();
+		expect((await allow(true, owner)).status).toBe(200);
+		expect(await choice()).toBe(true);
+		expect((await allow(false, owner)).status).toBe(200);
+		expect(await choice()).toBe(false);
+	});
+
 	test("the owner can't remove their own account", async () => {
 		const me = (await (
 			await send("/auth/me", { headers: { cookie: owner } })

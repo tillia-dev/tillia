@@ -1,6 +1,7 @@
 // First-run onboarding: name, birth date, sex, weight and height, then the
-// integrations to connect. Each step saves as the member continues, so
-// leaving halfway keeps what they answered. Finishing or skipping marks it
+// integrations to connect. The owner is then asked, this once, about the usage
+// report. Each step saves as the member continues, so leaving halfway keeps
+// what they answered. Finishing or skipping marks it
 // done (`onboardedAt`); until then the dashboard sends the member here
 // (lib/onboarding.ts). Settings → Profile links back in to go through it again.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,6 +18,7 @@ import {
 } from "@/api/integrations.query";
 import { meOptions, useSaveBody, useUpdateMe } from "@/api/me.query";
 import { sessionOptions } from "@/api/session.query";
+import { usageReportOptions, useAllowUsageReport } from "@/api/usage.query";
 import { BrandMark } from "@/components/brand-mark";
 import { Flower } from "@/components/flower";
 import { useAppForm } from "@/components/form";
@@ -25,6 +27,7 @@ import { SignIn } from "@/components/sign-in";
 import { Button } from "@/components/ui/button";
 import { t } from "@/i18n";
 import { APP_NAME } from "@/lib/brand";
+import { docsUrl } from "@/lib/docs";
 import { WITHINGS_RETURN_KEY } from "@/lib/onboarding";
 import { cn } from "@/lib/utils";
 
@@ -73,6 +76,8 @@ type Answers = {
 	};
 	/** "Integration not listed": the ones people ask for. A demo: never saved. */
 	requests: { name: string }[];
+	/** The owner's, about the usage report. Never filled in for them. */
+	usage: "" | "yes" | "no";
 };
 
 const blank: Answers = {
@@ -84,6 +89,7 @@ const blank: Answers = {
 		body: { weightKg: "", heightCm: "" },
 	},
 	requests: [],
+	usage: "",
 };
 
 const STEPS = [
@@ -122,8 +128,15 @@ const STEPS = [
 		},
 		fields: [],
 	},
+	{
+		id: "usage",
+		get q() {
+			return t("connect.onboarding.questions.usage");
+		},
+		fields: ["usage"],
+	},
 ] as const;
-const LAST = STEPS.length - 1;
+type Step = (typeof STEPS)[number];
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -170,8 +183,7 @@ function useAnswersForm(defaultValues: Answers) {
 }
 type AnswersForm = ReturnType<typeof useAnswersForm>;
 
-function AnswerStep({ form, step }: { form: AnswersForm; step: number }) {
-	const id = STEPS[step]?.id;
+function AnswerStep({ form, id }: { form: AnswersForm; id: Step["id"] }) {
 	if (id === "name")
 		return (
 			<form.AppField
@@ -271,13 +283,47 @@ function AnswerStep({ form, step }: { form: AnswersForm; step: number }) {
 				</form.AppField>
 			</div>
 		);
+	if (id === "usage")
+		return (
+			<>
+				<p className="pb-4 text-muted-foreground">
+					{t("connect.onboarding.usageAbout")}{" "}
+					<a
+						href={`${docsUrl("operations")}#usage-report`}
+						target="_blank"
+						rel="noreferrer"
+						className="text-foreground underline underline-offset-4"
+					>
+						{t("connect.onboarding.usageDocs")}
+					</a>
+				</p>
+				<form.AppField
+					name="usage"
+					validators={{
+						onChange: ({ value }) =>
+							value ? undefined : t("connect.onboarding.usageMissing"),
+					}}
+				>
+					{(f) => (
+						<f.ChoiceField
+							label={t("connect.onboarding.questions.usage")}
+							hint={t("connect.onboarding.usageHint")}
+							options={[
+								{ value: "yes", title: t("connect.onboarding.usageYes") },
+								{ value: "no", title: t("connect.onboarding.usageNo") },
+							]}
+						/>
+					)}
+				</form.AppField>
+			</>
+		);
 	return null;
 }
 
 /** Continue: validate only this step's fields (and any requests), go on if they pass. */
-async function validateStep(form: AnswersForm, step: number) {
-	const own: string[] = [...(STEPS[step]?.fields ?? [])];
-	if (step === LAST)
+async function validateStep(form: AnswersForm, step: Step) {
+	const own: string[] = [...step.fields];
+	if (step.id === "integrations")
 		form.state.values.requests.forEach((_, i) => {
 			own.push(`requests[${i}].name`);
 		});
@@ -294,7 +340,7 @@ async function validateStep(form: AnswersForm, step: number) {
 	return fields.every((name) => !form.getFieldMeta(name)?.errors.some(Boolean));
 }
 
-/* ---------------- step 5: the integrations list ---------------- */
+/* ---------------- the integrations list ---------------- */
 
 function IntegrationRow({
 	name,
@@ -613,17 +659,26 @@ function ConnectScreen({
 /* ---------------- the page ---------------- */
 
 function RouteComponent() {
-	const { data: session } = useQuery(sessionOptions);
+	const { data: session, isFetched: knowsWho } = useQuery(sessionOptions);
 	const { data: me } = useQuery({
 		...meOptions,
 		enabled: session?.status === "signed-in",
 	});
+	const owner = session?.status === "signed-in" && session.user.owner;
+	const usage = useQuery({ ...usageReportOptions, enabled: owner });
 	if (session && session.status !== "signed-in") return <SignIn />;
-	if (!me) return null;
+	// Once shown, the form stays: what they typed goes with it. So this waits for
+	// first answers only (isFetched), not for a failed one being asked again.
+	if (!me || !knowsWho || (owner && !usage.isFetched)) return null;
+	// Nothing to ask anyone but the owner, or with TILLIA_DO_NOT_TRACK.
+	const asks = owner && usage.data && !usage.data.doNotTrack;
+	const allowed = usage.data?.on;
 	return (
 		<Onboarding
+			asksUsage={Boolean(asks)}
 			answers={{
 				...blank,
+				usage: allowed == null ? "" : allowed ? "yes" : "no",
 				profile: {
 					...blank.profile,
 					name: me.name ?? "",
@@ -635,18 +690,35 @@ function RouteComponent() {
 	);
 }
 
-function Onboarding({ answers }: { answers: Answers }) {
+function Onboarding({
+	answers,
+	asksUsage,
+}: {
+	answers: Answers;
+	asksUsage: boolean;
+}) {
 	const search = Route.useSearch();
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	// Held once: a new defaultValues object each render would reset the form.
 	const [initial] = useState(answers);
 	const form = useAnswersForm(initial);
-	const [step, setStep] = useState(search.step === "integrations" ? LAST : 0);
+	// As is the list: a step must not go or come while someone is on it.
+	const [steps] = useState(() =>
+		STEPS.filter((s) => s.id !== "usage" || asksUsage),
+	);
+	const last = steps.length - 1;
+	const [step, setStep] = useState(
+		search.step === "integrations"
+			? steps.findIndex((s) => s.id === "integrations")
+			: 0,
+	);
+	const current = steps[step] ?? STEPS[0];
 	const [connecting, setConnecting] = useState<Vendor | null>(null);
 	const [saveError, setSaveError] = useState<string>();
 	const updateMe = useUpdateMe();
 	const saveBody = useSaveBody();
+	const allowUsage = useAllowUsageReport();
 	// What the body step last saved: going back and on again doesn't add the
 	// same readings twice.
 	const savedBody = useRef("");
@@ -656,12 +728,12 @@ function Onboarding({ answers }: { answers: Answers }) {
 
 	const title = connecting
 		? t("connect.onboarding.connectName", { name: vendorName(connecting) })
-		: STEPS[step]?.q;
+		: current.q;
 
 	/** This step's answers, saved to the profile. */
 	const save = async () => {
-		const { profile } = form.state.values;
-		const id = STEPS[step]?.id;
+		const { profile, usage } = form.state.values;
+		const { id } = current;
 		if (id === "name")
 			await updateMe.mutateAsync({ name: profile.name.trim() });
 		if (id === "birth")
@@ -679,14 +751,15 @@ function Onboarding({ answers }: { answers: Answers }) {
 				savedBody.current = key;
 			}
 		}
-		if (id === "integrations") {
+		if (id === "usage") await allowUsage.mutateAsync(usage === "yes");
+		if (step === last) {
 			await updateMe.mutateAsync({ onboarded: true });
 			await queryClient.invalidateQueries({ queryKey: ["me"] });
 		}
 	};
 
 	const next = async () => {
-		if (!(await validateStep(form, step))) return;
+		if (!(await validateStep(form, current))) return;
 		setSaveError(undefined);
 		try {
 			await save();
@@ -694,10 +767,11 @@ function Onboarding({ answers }: { answers: Answers }) {
 			setSaveError(t("connect.onboarding.saveFailed", { app: APP_NAME }));
 			return;
 		}
-		if (step === LAST) void navigate({ to: "/home" });
+		if (step === last) void navigate({ to: "/home" });
 		else setStep(step + 1);
 	};
-	const saving = updateMe.isPending || saveBody.isPending;
+	const saving =
+		updateMe.isPending || saveBody.isPending || allowUsage.isPending;
 
 	return (
 		<div className="front-door min-h-svh [&_[data-slot=button]]:!h-[46px] [&_[data-slot=button]]:!px-5 [&_[data-slot=input]]:!h-11 [&_[data-slot=input]]:!px-4">
@@ -712,10 +786,14 @@ function Onboarding({ answers }: { answers: Answers }) {
 						</span>
 						{/* A petal per step: the last one completes the flower. */}
 						<span className="flex items-center gap-2 text-sm tabular-nums">
-							<Flower petals={5} filled={step + 1} className="size-7" />
+							<Flower
+								petals={steps.length === 6 ? 6 : 5}
+								filled={step + 1}
+								className="size-7"
+							/>
 							{t("connect.onboarding.step", {
 								n: step + 1,
-								total: STEPS.length,
+								total: steps.length,
 							})}
 						</span>
 					</div>
@@ -743,14 +821,14 @@ function Onboarding({ answers }: { answers: Answers }) {
 								void next();
 							}}
 						>
-							{step === LAST ? (
+							{current.id === "integrations" ? (
 								<IntegrationsStep
 									form={form}
 									connected={connected}
 									onPick={setConnecting}
 								/>
 							) : (
-								<AnswerStep form={form} step={step} />
+								<AnswerStep form={form} id={current.id} />
 							)}
 							{saveError && (
 								<p role="alert" className="pt-4 text-sm text-destructive">
@@ -776,16 +854,16 @@ function Onboarding({ answers }: { answers: Answers }) {
 											className="px-8"
 											disabled={validating || saving}
 											variant={
-												step === LAST && connected.size === 0
+												current.id === "integrations" && connected.size === 0
 													? "outline"
 													: "default"
 											}
 										>
-											{step < LAST
-												? t("connect.onboarding.continue")
-												: connected.size > 0
+											{current.id === "integrations" && connected.size === 0
+												? t("connect.onboarding.skip")
+												: step === last
 													? t("connect.onboarding.finish")
-													: t("connect.onboarding.skip")}
+													: t("connect.onboarding.continue")}
 										</Button>
 									)}
 								</form.Subscribe>
