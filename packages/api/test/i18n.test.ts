@@ -19,6 +19,8 @@ import fr from "../src/i18n/fr";
 import type { Locale } from "../src/i18n/locales";
 import esMarkers from "../src/i18n/markers.es";
 import frMarkers from "../src/i18n/markers.fr";
+import ptMarkers from "../src/i18n/markers.pt";
+import pt from "../src/i18n/pt";
 import { markers } from "../src/lib/markers";
 import { breakable, mismatches } from "./catalogue";
 
@@ -39,6 +41,7 @@ describe("the language of an answer", () => {
 		// The order a browser lists them in isn't the order they're wanted in.
 		["en;q=0.5,fr", "fr Introuvable"],
 		["en-US,en;q=0.9,fr;q=0.8", "en Not found"],
+		["pt-PT", "pt Não encontrado"],
 		// Refused outright.
 		["fr;q=0", "en Not found"],
 		["ja", "en Not found"],
@@ -56,6 +59,7 @@ describe("the language of an answer", () => {
 const translations = {
 	fr: { server: fr, named: frMarkers },
 	es: { server: es, named: esMarkers },
+	pt: { server: pt, named: ptMarkers },
 } satisfies Record<Exclude<Locale, "en">, unknown>;
 
 describe.each(Object.entries(translations))("%s", (_, { server, named }) => {

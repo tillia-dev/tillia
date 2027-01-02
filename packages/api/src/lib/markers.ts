@@ -12,6 +12,7 @@
 import type { Locale } from "../i18n/locales";
 import es from "../i18n/markers.es";
 import fr from "../i18n/markers.fr";
+import pt from "../i18n/markers.pt";
 
 /** Turns a value in some unit into the marker's canonical unit. */
 type Convert = (value: number) => number;
@@ -1027,7 +1028,7 @@ const byKey = new Map(markers.map((m) => [m.key, m]));
 
 export const getMarker = (key: string) => byKey.get(key);
 
-const translated: Record<Locale, typeof fr> = { en: {}, fr, es };
+const translated: Record<Locale, typeof fr> = { en: {}, fr, es, pt };
 
 /** What a catalogue marker is called, and what it is, in a language. */
 export const markerText = (marker: Marker, locale: Locale) =>

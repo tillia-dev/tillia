@@ -163,7 +163,8 @@
 										"enum": [
 											"en",
 											"fr",
-											"es"
+											"es",
+											"pt"
 										]
 									},
 									"onboarded": {

@@ -11,6 +11,7 @@ import en from "./en";
 import es from "./es";
 import fr from "./fr";
 import { DEFAULT_LOCALE, type Locale, locales } from "./locales";
+import pt from "./pt";
 
 /** The English catalogue's shape, with any text in it. */
 type Translated<T> = {
@@ -26,6 +27,7 @@ const translators = {
 	en: make("en-GB", en),
 	fr: make("fr", fr),
 	es: make("es", es),
+	pt: make("pt-PT", pt),
 } satisfies Record<Locale, unknown>;
 
 export type Translator = (typeof translators)["en"];
