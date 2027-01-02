@@ -13,6 +13,7 @@ import es from "./es";
 import fr from "./fr";
 import it from "./it";
 import { DEFAULT_LOCALE, type Locale, locales } from "./locales";
+import nl from "./nl";
 import pt from "./pt";
 
 /** The English catalogue's shape, with any text in it. */
@@ -32,6 +33,7 @@ const translators = {
 	pt: make("pt-PT", pt),
 	de: make("de", de),
 	it: make("it", it),
+	nl: make("nl", nl),
 } satisfies Record<Locale, unknown>;
 
 export type Translator = (typeof translators)["en"];
