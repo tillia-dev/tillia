@@ -3,6 +3,7 @@ import type { Marker } from "@/api/labs.query";
 import { FlagChip, RangeBar } from "@/components/lab-range";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { t } from "@/i18n";
 import { highlights, outside } from "@/lib/blood-highlights";
 import { formatValue } from "@/lib/labs";
 import type { HomeData } from "./use-home";
@@ -22,8 +23,7 @@ export function BloodResults({ d }: { d: HomeData }) {
 	if (d.markers.length === 0)
 		return (
 			<div className="rounded-3xl border p-8 text-sm text-muted-foreground">
-				Add a lab report under Documents and its results show up here, each
-				against the lab's own range.
+				{t("home.bloodResults.empty")}
 			</div>
 		);
 	const rows = highlights(d.markers, 6);

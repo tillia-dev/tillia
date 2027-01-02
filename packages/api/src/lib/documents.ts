@@ -15,21 +15,25 @@ import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import { aiBaseUrl, aiModel, aiToken, dataDir } from "../config";
 import { db } from "../db";
 import * as schema from "../db/schema";
+import { StoredMessage } from "../i18n";
+import { DEFAULT_LOCALE, type Locale } from "../i18n/locales";
 import { id as newId } from "../utils/id";
 import {
 	type DocumentKind,
 	type DocumentMime,
 	gateway,
 	type ReadDocument,
+	ReadError,
 	type Reader,
 	type ReadResult,
 } from "./document-reader";
 import {
 	CUSTOM_PREFIX,
+	catalogueIn,
 	customMarkerKey,
 	getMarker,
 	isCustomMarker,
-	markerCatalogue,
+	markerText,
 	matchMarker,
 	normaliseUnit,
 	share,
@@ -70,6 +74,7 @@ export type DocumentSummary = {
 	mime: DocumentMime;
 	size: number;
 	status: DocumentStatus;
+	/** Why it couldn't be read, as stored: `tell` (../i18n) words it. */
 	error: string | null;
 	resultCount: number;
 	pendingCount: number;
@@ -151,8 +156,6 @@ export type LabsSummary = {
 export const AUTO_ACCEPT_CONFIDENCE = 0.85;
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
-
-export const NO_READER = "No reading service is configured";
 
 const docs = schema.documents;
 const results = schema.labResults;
@@ -429,7 +432,7 @@ export async function createDocument(
 				sha256,
 				filePath,
 				status: "uploaded",
-				error: reader ? null : NO_READER,
+				error: reader ? null : String(new StoredMessage("reader.none")),
 			})
 			.run();
 	} catch (e) {
@@ -780,7 +783,7 @@ function customSeries(rows: ResultRow[]): Series {
 }
 
 /** Every marker the member has accepted, dated results for, by key. */
-function seriesByKey(userId: string, markerKey?: string) {
+function seriesByKey(userId: string, locale: Locale, markerKey?: string) {
 	const rowsByKey = new Map<string, ResultRow[]>();
 	for (const r of acceptedRows(userId, markerKey)) {
 		const key = r.markerKey as string;
@@ -795,7 +798,7 @@ function seriesByKey(userId: string, markerKey?: string) {
 		const marker = getMarker(key);
 		if (!marker) continue;
 		series.set(key, {
-			name: marker.name,
+			name: markerText(marker, locale).name,
 			unit: marker.unit,
 			points: rows.flatMap((r) => cataloguePoint(r) ?? []),
 			excluded: [],
@@ -807,9 +810,12 @@ function seriesByKey(userId: string, markerKey?: string) {
 const outside = (flag: Flag | null) => flag === "low" || flag === "high";
 
 /** One entry per marker the member has accepted results for: outside the range first, then by name. */
-export function listMarkers(userId: string): MarkerOverview[] {
+export function listMarkers(
+	userId: string,
+	locale: Locale = DEFAULT_LOCALE,
+): MarkerOverview[] {
 	const overview: MarkerOverview[] = [];
-	for (const [key, { name, unit, points }] of seriesByKey(userId)) {
+	for (const [key, { name, unit, points }] of seriesByKey(userId, locale)) {
 		const latest = points.at(-1);
 		if (!latest) continue;
 		overview.push({
@@ -840,7 +846,7 @@ export function listMarkers(userId: string): MarkerOverview[] {
 	return overview.sort(
 		(a, b) =>
 			Number(outside(b.latest.flag)) - Number(outside(a.latest.flag)) ||
-			a.name.localeCompare(b.name),
+			a.name.localeCompare(b.name, locale),
 	);
 }
 
@@ -848,17 +854,23 @@ export function listMarkers(userId: string): MarkerOverview[] {
  * One marker's accepted points, oldest first; null for a key that is neither
  * the catalogue's nor one of the member's own markers.
  */
-export function markerSeries(userId: string, key: string): MarkerSeries | null {
-	const about = getMarker(key)?.about ?? null;
-	const found = seriesByKey(userId, key).get(key);
+export function markerSeries(
+	userId: string,
+	key: string,
+	locale: Locale,
+): MarkerSeries | null {
+	const known = getMarker(key);
+	const text = known && markerText(known, locale);
+	const about = text?.about ?? null;
+	const found = seriesByKey(userId, locale, key).get(key);
 	if (found) return { key, about, ...found };
-	const marker = getMarker(key) ?? customMarker(userId, key);
+	const marker = text ?? customMarker(userId, key);
 	return marker
 		? {
 				key,
 				name: marker.name,
 				about,
-				unit: getMarker(key)?.unit ?? "—",
+				unit: known?.unit ?? "—",
 				points: [],
 				excluded: [],
 			}
@@ -869,7 +881,7 @@ export function markerSeries(userId: string, key: string): MarkerSeries | null {
  * The markers a member can map a result to: the catalogue, then their own
  * (by name), each own one in the unit its plot uses.
  */
-export function catalogue(userId: string): CatalogueEntry[] {
+export function catalogue(userId: string, locale: Locale): CatalogueEntry[] {
 	const own = db
 		.select({ key: results.markerKey, name: results.markerName })
 		.from(results)
@@ -884,7 +896,7 @@ export function catalogue(userId: string): CatalogueEntry[] {
 	const names = new Map<string, string>();
 	for (const r of own)
 		if (r.key && !names.has(r.key)) names.set(r.key, r.name ?? r.key);
-	const plotted = seriesByKey(userId);
+	const plotted = seriesByKey(userId, locale);
 	const custom = [...names]
 		.map(([key, name]) => ({
 			key,
@@ -892,8 +904,8 @@ export function catalogue(userId: string): CatalogueEntry[] {
 			unit: plotted.get(key)?.unit ?? "—",
 			custom: true as const,
 		}))
-		.sort((a, b) => a.name.localeCompare(b.name));
-	return [...markerCatalogue, ...custom];
+		.sort((a, b) => a.name.localeCompare(b.name, locale));
+	return [...catalogueIn(locale), ...custom];
 }
 
 export function labsSummary(userId: string): LabsSummary {
@@ -1129,7 +1141,7 @@ async function drain() {
 		} catch (e) {
 			// The reason only: never the request, which carries the token.
 			console.error(`document ${id}: ${(e as Error).message}`);
-			fail(id, (e as Error).message);
+			fail(id, e instanceof ReadError ? String(e.said) : (e as Error).message);
 		}
 	}
 }

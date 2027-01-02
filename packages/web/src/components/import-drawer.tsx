@@ -10,6 +10,7 @@ import {
 	DrawerTitle,
 	DrawerTrigger,
 } from "@/components/ui/drawer";
+import { t } from "@/i18n";
 
 /** Home's "Import": a sheet from below listing what can be added by hand,
  *  which turns into that thing's form in place. Cycle, for now. */
@@ -27,28 +28,30 @@ export function ImportDrawer() {
 		>
 			<DrawerTrigger render={<Button variant="outline" />}>
 				<Import />
-				Import
+				{t("connect.drawer.import")}
 			</DrawerTrigger>
 			{/* Taller than a drawer's default: the cycle day fits a small phone. */}
 			<DrawerContent className="data-[swipe-axis=y]:[--drawer-content-max-height:calc(100dvh-2.5rem)]">
 				<DrawerHeader className="mx-auto w-full max-w-lg px-4 pt-6 pb-2 text-left group-data-[swipe-axis=y]/drawer-popup:text-left">
 					{step === "menu" ? (
 						<>
-							<DrawerTitle>Import</DrawerTitle>
-							<DrawerDescription>What would you like to add?</DrawerDescription>
+							<DrawerTitle>{t("connect.drawer.import")}</DrawerTitle>
+							<DrawerDescription>
+								{t("connect.drawer.question")}
+							</DrawerDescription>
 						</>
 					) : (
 						<div className="flex items-center gap-2">
 							<Button
 								variant="ghost"
 								size="icon"
-								aria-label="Back to Import"
+								aria-label={t("connect.drawer.back")}
 								className="-ml-2"
 								onClick={() => setStep("menu")}
 							>
 								<ChevronLeft className="size-5" />
 							</Button>
-							<DrawerTitle>Log a day</DrawerTitle>
+							<DrawerTitle>{t("connect.drawer.logDay")}</DrawerTitle>
 						</div>
 					)}
 				</DrawerHeader>
@@ -64,9 +67,9 @@ export function ImportDrawer() {
 								<Droplet className="size-5" />
 							</span>
 							<span className="flex min-w-0 flex-1 flex-col">
-								<span className="font-medium">Cycle</span>
+								<span className="font-medium">{t("connect.drawer.cycle")}</span>
 								<span className="text-sm text-muted-foreground">
-									Temperature, flow, mucus, LH test
+									{t("connect.drawer.cycleAbout")}
 								</span>
 							</span>
 							<ChevronRight className="size-5 text-muted-foreground" />

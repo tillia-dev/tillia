@@ -3,6 +3,7 @@ import {
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
+import { t } from "@/i18n";
 import { client } from "@/lib/hono";
 
 /** The ntfy server (null: alerts are off here) and whether a topic is saved. */
@@ -35,7 +36,7 @@ export function useSaveTopic() {
 			const res = await client.api.notifications.ntfy.$put({
 				json: { topic },
 			});
-			if (!res.ok) throw await failure(res, "Failed to save the topic");
+			if (!res.ok) throw await failure(res, t("connect.errors.saveTopic"));
 		},
 		// The topic is a secret: not kept in the mutation cache.
 		gcTime: 0,
@@ -48,7 +49,7 @@ export function useRemoveTopic() {
 	return useMutation({
 		mutationFn: async () => {
 			const res = await client.api.notifications.ntfy.$delete();
-			if (!res.ok) throw await failure(res, "Failed to remove the topic");
+			if (!res.ok) throw await failure(res, t("connect.errors.removeTopic"));
 		},
 		onSuccess: () => queryClient.invalidateQueries(notificationsOptions),
 	});
@@ -58,7 +59,7 @@ export function useSendTest() {
 	return useMutation({
 		mutationFn: async () => {
 			const res = await client.api.notifications.ntfy.test.$post();
-			if (!res.ok) throw await failure(res, "Failed to send the test");
+			if (!res.ok) throw await failure(res, t("connect.errors.sendTest"));
 		},
 	});
 }

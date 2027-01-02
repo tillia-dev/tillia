@@ -1,5 +1,6 @@
 import { err, ok } from "neverthrow";
 import { ntfyUrl } from "../config";
+import { StoredMessage } from "../i18n";
 
 /**
  * Publishes to a topic on the configured ntfy server, as JSON to its root:
@@ -10,7 +11,7 @@ export async function sendNtfy(
 	topic: string,
 	message: { title: string; message: string; click?: string },
 ) {
-	if (!ntfyUrl) return err("No ntfy server is configured");
+	if (!ntfyUrl) return err(new StoredMessage("notifications.notConfigured"));
 	try {
 		const res = await fetch(ntfyUrl, {
 			method: "POST",
@@ -20,8 +21,12 @@ export async function sendNtfy(
 			redirect: "error",
 			signal: AbortSignal.timeout(10_000),
 		});
-		return res.ok ? ok() : err(`The ntfy server answered ${res.status}`);
+		return res.ok
+			? ok()
+			: err(
+					new StoredMessage("notifications.answered", { status: res.status }),
+				);
 	} catch {
-		return err("The ntfy server couldn't be reached");
+		return err(new StoredMessage("notifications.unreachable"));
 	}
 }

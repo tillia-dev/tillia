@@ -14,6 +14,7 @@ import {
 	AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { t } from "@/i18n";
 import { docsUrl } from "@/lib/docs";
 import { client } from "@/lib/hono";
 
@@ -80,10 +81,10 @@ function CopyButton({
 				<Copy className="size-4" />
 			)}
 			{state === "copied"
-				? "Copied"
+				? t("account.copied")
 				: state === "failed"
-					? "Couldn't copy"
-					: "Copy"}
+					? t("account.couldntCopy")
+					: t("account.copy")}
 		</Button>
 	);
 }
@@ -112,22 +113,18 @@ function ApiKey() {
 	return (
 		<>
 			<Group
-				label="API key"
+				label={t("account.access.apiKey")}
 				docs={`${docsUrl("sync")}#from-a-script`}
 				// Said only once there's a key to lose: it's never shown again.
-				note={
-					key
-						? "Shown only now: copy it before you leave this page."
-						: undefined
-				}
+				note={key ? t("account.access.apiKeyNote") : undefined}
 			>
 				<div className="flex items-center gap-2 px-4 py-2">
 					<code className="flex-1 select-all truncate font-mono text-sm">
-						Bearer {key ?? "tillia_sk_••••••••••••••••"}
+						{`Bearer ${key ?? "tillia_sk_••••••••••••••••"}`}
 					</code>
 					{key ? (
 						<CopyButton
-							label="Copy key"
+							label={t("account.access.copyKey")}
 							state={state}
 							onClick={() => copy(`Bearer ${key}`)}
 						/>
@@ -138,7 +135,7 @@ function ApiKey() {
 							onClick={() => setOpen(true)}
 						>
 							<RefreshCw className="size-4" />
-							New key
+							{t("account.access.newKey")}
 						</Button>
 					)}
 				</div>
@@ -152,24 +149,25 @@ function ApiKey() {
 			>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>Make a new key?</AlertDialogTitle>
+						<AlertDialogTitle>
+							{t("account.access.confirmTitle")}
+						</AlertDialogTitle>
 						<AlertDialogDescription>
-							Your current key stops working: whatever uses it needs the new
-							one. The new key is shown once.
+							{t("account.access.confirmBody")}
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					{create.isError && (
 						<p className="text-sm text-muted-foreground">
-							Couldn't make one: {create.error.message}
+							{t("account.access.failed", { message: create.error.message })}
 						</p>
 					)}
 					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
+						<AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
 						<AlertDialogAction
 							disabled={create.isPending}
 							onClick={() => create.mutate()}
 						>
-							Make a new key
+							{t("account.access.confirm")}
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>
@@ -193,7 +191,7 @@ function Mcp() {
 					{url}
 				</code>
 				<CopyButton
-					label="Copy MCP address"
+					label={t("account.access.copyMcp")}
 					state={state}
 					onClick={() => copy(url)}
 				/>
@@ -204,7 +202,7 @@ function Mcp() {
 
 function RouteComponent() {
 	return (
-		<SettingsPage title="Access">
+		<SettingsPage title={t("account.settings.access")}>
 			<Mcp />
 			<ApiKey />
 		</SettingsPage>

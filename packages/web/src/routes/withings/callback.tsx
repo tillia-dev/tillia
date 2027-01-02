@@ -10,6 +10,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
+import { t } from "@/i18n";
 import { WITHINGS_RETURN_KEY } from "@/lib/onboarding";
 import { withingsErrorMessage, withingsResult } from "@/lib/withings";
 
@@ -43,11 +44,13 @@ function RouteComponent() {
 						)}
 					</div>
 					<CardTitle className="title-section">
-						{success ? "Withings connected" : "Connection failed"}
+						{success
+							? t("account.withings.connected")
+							: t("account.withings.failed")}
 					</CardTitle>
 					<CardDescription>
 						{success
-							? "Your Withings account has been linked successfully."
+							? t("account.withings.linked")
 							: withingsErrorMessage(error)}
 					</CardDescription>
 				</CardHeader>
@@ -59,14 +62,14 @@ function RouteComponent() {
 								<Link to="/onboarding" search={{ step: "integrations" }} />
 							}
 						>
-							Back to setup
+							{t("account.withings.backToSetup")}
 						</Button>
 					) : (
 						<Button
 							nativeButton={false}
 							render={<Link to="/settings/integrations" />}
 						>
-							Back to integrations
+							{t("account.withings.backToIntegrations")}
 						</Button>
 					)}
 				</CardFooter>

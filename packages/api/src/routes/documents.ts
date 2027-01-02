@@ -1,17 +1,18 @@
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { describeRoute, validator } from "hono-openapi";
 import { z } from "zod";
+import { tell, translatorOf } from "../i18n";
 import { DOCUMENT_KINDS, isDate } from "../lib/document-reader";
 import {
 	acceptDocument,
 	createDocument,
+	type DocumentSummary,
 	deleteDocument,
 	deleteResult,
 	documentFile,
 	getDocument,
 	listDocuments,
 	MAX_UPLOAD_BYTES,
-	NO_READER,
 	retryDocument,
 	sniff,
 	updateDocument,
@@ -80,7 +81,15 @@ const upload = z.object({
 	title: z.string().trim().max(200).optional(),
 });
 
-const notFound = { error: "Not found" } as const;
+const notFound = (c: Context) => ({
+	error: translatorOf(c)("errors.notFound"),
+});
+
+/** A document with why it couldn't be read, in the caller's language. */
+const worded = <D extends DocumentSummary>(c: Context, d: D): D => ({
+	...d,
+	error: tell(translatorOf(c), d.error),
+});
 
 const app = new Hono();
 
@@ -100,7 +109,12 @@ export default app
 				q: z.string().max(200).optional(),
 			}),
 		),
-		(c) => c.json(listDocuments(c.var.user.id, c.req.valid("query"))),
+		(c) =>
+			c.json(
+				listDocuments(c.var.user.id, c.req.valid("query")).map((d) =>
+					worded(c, d),
+				),
+			),
 	)
 	/** Multipart: `file` (PDF, JPEG, PNG or WebP, up to 10 MB), optional `kind` and `title`. */
 	.post(
@@ -125,19 +139,13 @@ export default app
 		async (c) => {
 			const { file, kind, title } = c.req.valid("form");
 			if (file.size > MAX_UPLOAD_BYTES)
-				return c.json({ error: "The file is over 10 MB" }, 413);
+				return c.json({ error: translatorOf(c)("errors.tooLarge") }, 413);
 			const bytes = new Uint8Array(await file.arrayBuffer());
 			const mime = sniff(bytes);
 			if (mime === "heic")
-				return c.json(
-					{ error: "HEIC photos can't be read: export the photo as JPEG" },
-					415,
-				);
+				return c.json({ error: translatorOf(c)("documents.heic") }, 415);
 			if (!mime)
-				return c.json(
-					{ error: "Only PDF, JPEG, PNG or WebP files can be uploaded" },
-					415,
-				);
+				return c.json({ error: translatorOf(c)("documents.type") }, 415);
 			const created = await createDocument(c.var.user.id, {
 				bytes,
 				mime,
@@ -147,7 +155,10 @@ export default app
 			});
 			if ("duplicate" in created)
 				return c.json(
-					{ error: "This document is already uploaded", id: created.duplicate },
+					{
+						error: translatorOf(c)("documents.duplicate"),
+						id: created.duplicate,
+					},
 					409,
 				);
 			return c.json({ id: created.id }, 201);
@@ -165,8 +176,11 @@ export default app
 				c.req.valid("json"),
 			);
 			if (result === "unknown-marker")
-				return c.json({ error: "Not a marker you can map to" }, 400);
-			return result ? c.json(result) : c.json(notFound, 404);
+				return c.json(
+					{ error: translatorOf(c)("documents.unknownMarker") },
+					400,
+				);
+			return result ? c.json(result) : c.json(notFound(c), 404);
 		},
 	)
 	.delete(
@@ -177,7 +191,7 @@ export default app
 		(c) =>
 			deleteResult(c.var.user.id, c.req.valid("param").resultId)
 				? c.json({ deleted: true })
-				: c.json(notFound, 404),
+				: c.json(notFound(c), 404),
 	)
 	.get(
 		"/:id",
@@ -185,7 +199,7 @@ export default app
 		validator("param", id),
 		(c) => {
 			const d = getDocument(c.var.user.id, c.req.valid("param").id);
-			return d ? c.json(d) : c.json(notFound, 404);
+			return d ? c.json(worded(c, d)) : c.json(notFound(c), 404);
 		},
 	)
 	/**
@@ -208,7 +222,7 @@ export default app
 						.bytes()
 						.catch(() => null)
 				: null;
-			if (!f || !bytes) return c.json(notFound, 404);
+			if (!f || !bytes) return c.json(notFound(c), 404);
 			return c.body(bytes, 200, {
 				"Content-Type": f.mime,
 				"Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(f.filename)}`,
@@ -232,7 +246,7 @@ export default app
 				c.req.valid("param").id,
 				c.req.valid("json"),
 			);
-			return d ? c.json(d) : c.json(notFound, 404);
+			return d ? c.json(worded(c, d)) : c.json(notFound(c), 404);
 		},
 	)
 	.delete(
@@ -242,7 +256,7 @@ export default app
 		async (c) =>
 			(await deleteDocument(c.var.user.id, c.req.valid("param").id))
 				? c.json({ deleted: true })
-				: c.json(notFound, 404),
+				: c.json(notFound(c), 404),
 	)
 	/** Reads it again: costs a model call. */
 	.post(
@@ -251,10 +265,11 @@ export default app
 		validator("param", id),
 		(c) => {
 			const outcome = retryDocument(c.var.user.id, c.req.valid("param").id);
-			if (outcome === null) return c.json(notFound, 404);
+			if (outcome === null) return c.json(notFound(c), 404);
 			if (outcome === "busy")
-				return c.json({ error: "It is already being read" }, 409);
-			if (outcome === "unconfigured") return c.json({ error: NO_READER }, 503);
+				return c.json({ error: translatorOf(c)("documents.busy") }, 409);
+			if (outcome === "unconfigured")
+				return c.json({ error: translatorOf(c)("reader.none") }, 503);
 			return c.json({ ok: true as const });
 		},
 	)
@@ -268,6 +283,6 @@ export default app
 		validator("param", id),
 		(c) => {
 			const d = acceptDocument(c.var.user.id, c.req.valid("param").id);
-			return d ? c.json(d) : c.json(notFound, 404);
+			return d ? c.json(worded(c, d)) : c.json(notFound(c), 404);
 		},
 	);

@@ -10,7 +10,9 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { ActivityMetrics } from "@/api/activities.query";
-import { dayLabel, hm } from "@/lib/home";
+import { t } from "@/i18n";
+import { formatHours, formatNumber } from "@/i18n/format";
+import { dayLabel } from "@/lib/home";
 import { formatSportDistance, SPORTS } from "@/lib/sports";
 import type { HomeData } from "./use-home";
 
@@ -48,8 +50,10 @@ export function homeEvents(d: HomeData, days: number): HomeEvent[] {
 			day: key(r.date),
 			at: parseISO(key(r.date)).getTime(),
 			icon: Moon,
-			title: h ? `Slept ${hm(h)}` : "Slept",
-			detail: `Sleep score ${Math.round(r.value)}`,
+			title: h
+				? t("home.timeline.sleptFor", { duration: formatHours(h) })
+				: t("home.timeline.slept"),
+			detail: t("home.timeline.sleepScore", { n: Math.round(r.value) }),
 			to: (children, className) => (
 				<Link
 					to="/metric/$metric"
@@ -77,15 +81,19 @@ export function homeEvents(d: HomeData, days: number): HomeEvent[] {
 				: a.typeKey.includes("strength")
 					? Dumbbell
 					: Footprints,
-			title: a.name ?? "Workout",
+			title: a.name ?? t("home.timeline.workout"),
 			detail: [
 				a.distanceM
 					? a.metrics?.kind === "swimming"
 						? formatSportDistance("swimming", a.distanceM)
-						: `${(a.distanceM / 1000).toFixed(1)} km`
+						: t("home.timeline.km", {
+								value: formatNumber(a.distanceM / 1000, 1),
+							})
 					: null,
-				a.durationS ? `${Math.round(a.durationS / 60)} min` : null,
-				hr ? `avg ${Math.round(hr)} bpm` : null,
+				a.durationS
+					? t("home.timeline.minutes", { n: Math.round(a.durationS / 60) })
+					: null,
+				hr ? t("home.timeline.averageHr", { n: Math.round(hr) }) : null,
 			]
 				.filter(Boolean)
 				.join(" · "),
@@ -111,11 +119,16 @@ export function homeEvents(d: HomeData, days: number): HomeEvent[] {
 			day: key(r.date),
 			at: r.date.getTime(),
 			icon: PersonStanding,
-			title: `Weighed ${r.value.toFixed(1)} kg`,
+			title: t("home.timeline.weighed", { value: formatNumber(r.value, 1) }),
 			detail:
 				before === undefined || diff === null
 					? ""
-					: `${Math.abs(diff) < 0.05 ? "No change" : `${diff < 0 ? "−" : "+"}${Math.abs(diff).toFixed(1)} kg`} since ${dayLabel(before.date, true)}`,
+					: Math.abs(diff) < 0.05
+						? t("home.timeline.noChange", { day: dayLabel(before.date, true) })
+						: t("home.timeline.change", {
+								change: `${diff < 0 ? "−" : "+"}${formatNumber(Math.abs(diff), 1)}`,
+								day: dayLabel(before.date, true),
+							}),
 			to: (children, className) => (
 				<Link
 					to="/metric/$metric"
@@ -143,8 +156,8 @@ export function homeEvents(d: HomeData, days: number): HomeEvent[] {
 			title: doc.title,
 			detail:
 				doc.status === "needs-review"
-					? "Results to review"
-					: `${doc.resultCount} results`,
+					? t("home.timeline.toReview")
+					: t("home.timeline.results", { n: doc.resultCount }),
 			to: (children, className) => (
 				<Link
 					to="/records/$documentId"

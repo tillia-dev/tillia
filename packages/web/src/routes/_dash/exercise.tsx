@@ -26,6 +26,8 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { t } from "@/i18n";
+import { formatDate, formatHours, formatNumber } from "@/i18n/format";
 import {
 	formatDuration,
 	formatShortDate,
@@ -45,23 +47,23 @@ export const Route = createFileRoute("/_dash/exercise")({
 	component: RouteComponent,
 });
 
-const RANGES: { range: SummaryRange; short: string; long: string }[] = [
-	{ range: "7d", short: "7D", long: "7 days" },
-	{ range: "4w", short: "4W", long: "4 weeks" },
-	{ range: "3m", short: "3M", long: "3 months" },
-	{ range: "6m", short: "6M", long: "6 months" },
-	{ range: "1y", short: "1Y", long: "year" },
-];
+/** Each period's key among the messages, in the order of the buttons. */
+const RANGES = {
+	"7d": "d7",
+	"4w": "w4",
+	"3m": "m3",
+	"6m": "m6",
+	"1y": "y1",
+} as const satisfies Record<SummaryRange, string>;
 
 /** The cards' corner (rounded-2xl), so a bar's cap matches the tiles around it. */
 const CARD_RADIUS = 16;
 
 /** 680 -> "11h 20m"; under an hour, "45m". */
-function formatMinutes(minutes: number) {
-	const m = Math.round(minutes);
-	const h = Math.floor(m / 60);
-	return h > 0 ? `${h}h ${String(m % 60).padStart(2, "0")}m` : `${m}m`;
-}
+const formatMinutes = (minutes: number) => formatHours(minutes / 60);
+
+const metres = (n: number) =>
+	t("exercise.quantity", { value: formatNumber(n), unit: "m" });
 
 type MetricKey = keyof ActivitySummary["current"];
 
@@ -79,16 +81,27 @@ type Metric = {
  * for strength. Time and sessions always.
  */
 const METRICS: Metric[] = [
-	{ key: "minutes", label: "Time", sports: "all", format: formatMinutes },
+	{
+		key: "minutes",
+		get label() {
+			return t("exercise.time");
+		},
+		sports: "all",
+		format: formatMinutes,
+	},
 	{
 		key: "sessions",
-		label: "Sessions",
+		get label() {
+			return t("exercise.page.sessions");
+		},
 		sports: "all",
-		format: (n) => String(Math.round(n)),
+		format: (n) => formatNumber(n),
 	},
 	{
 		key: "km",
-		label: "Distance",
+		get label() {
+			return t("exercise.distance");
+		},
 		// Walks and "other" count too: totals treat a missing distance as zero,
 		// and without them one yoga session would remove a runner's Distance.
 		sports: [
@@ -102,26 +115,32 @@ const METRICS: Metric[] = [
 		// A pool's distance is told in metres.
 		format: (n, swimOnly) =>
 			swimOnly
-				? `${Math.round(n * 1000).toLocaleString()} m`
-				: `${n.toFixed(1)} km`,
+				? metres(n * 1000)
+				: t("exercise.quantity", { value: formatNumber(n, 1), unit: "km" }),
 	},
 	{
 		key: "elevationM",
-		label: "Elevation gain",
+		get label() {
+			return t("exercise.page.elevationGain");
+		},
 		sports: ["running", "trail_running", "cycling", "walking", "other"],
-		format: (n) => `${Math.round(n).toLocaleString()} m`,
+		format: metres,
 	},
 	{
 		key: "sets",
-		label: "Sets",
+		get label() {
+			return t("exercise.sets");
+		},
 		sports: ["strength_training"],
-		format: (n) => String(Math.round(n)),
+		format: (n) => formatNumber(n),
 	},
 	{
 		key: "reps",
-		label: "Reps",
+		get label() {
+			return t("exercise.reps");
+		},
 		sports: ["strength_training"],
-		format: (n) => Math.round(n).toLocaleString(),
+		format: (n) => formatNumber(n),
 	},
 ];
 
@@ -135,13 +154,9 @@ function metricsFor(kinds: ActivityKind[]) {
 function bucketLabel(start: string, bucket: ActivitySummary["bucket"]) {
 	// Parsed as UTC so the date never slips back a day behind GMT.
 	const date = new Date(`${start}T00:00:00Z`);
-	const options: Intl.DateTimeFormatOptions =
-		bucket === "day"
-			? { weekday: "short" }
-			: bucket === "week"
-				? { month: "short", day: "numeric" }
-				: { month: "short" };
-	return date.toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
+	const style =
+		bucket === "day" ? "weekday" : bucket === "week" ? "dayMonth" : "month";
+	return formatDate(date, style, { utc: true });
 }
 
 /** A bucket's last day, `YYYY-MM-DD`, for the list's date window. */
@@ -152,14 +167,10 @@ function bucketEnd(start: string, bucket: ActivitySummary["bucket"]) {
 	return d.toISOString().slice(0, 10);
 }
 
-/** "Dec 7 – Dec 13", or one day, for the list's chip. */
+/** "7 Dec – 13 Dec", or one day, for the list's chip. */
 function daysLabel(start: string, end: string) {
 	const short = (iso: string) =>
-		new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
-			month: "short",
-			day: "numeric",
-			timeZone: "UTC",
-		});
+		formatDate(new Date(`${iso}T00:00:00Z`), "dayMonth", { utc: true });
 	return start === end ? short(start) : `${short(start)} – ${short(end)}`;
 }
 
@@ -180,7 +191,7 @@ function SportFilter({
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
-				aria-label="Sports"
+				aria-label={t("exercise.page.sportsFilter")}
 				className="flex h-8 items-center gap-1.5 rounded-lg border bg-muted/50 px-2.5 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
 			>
 				{sportsLabel(value)}
@@ -218,8 +229,14 @@ function SportFilter({
 /** "Running", "Running and Swimming", then "3 activities selected". */
 function sportsLabel(kinds: ActivityKind[]) {
 	const [a, b] = kinds;
-	if (kinds.length > 2 || !a) return `${kinds.length} activities selected`;
-	return b ? `${SPORTS[a].label} and ${SPORTS[b].label}` : SPORTS[a].label;
+	if (kinds.length > 2 || !a)
+		return t("exercise.page.sportsSelected", { n: kinds.length });
+	return b
+		? t("exercise.page.twoSports", {
+				a: SPORTS[a].label,
+				b: SPORTS[b].label,
+			})
+		: SPORTS[a].label;
 }
 
 /**
@@ -231,7 +248,7 @@ function StatTile({
 	value,
 	previous,
 	format,
-	period,
+	comparedWith,
 	selected,
 	onSelect,
 }: {
@@ -239,7 +256,8 @@ function StatTile({
 	value: number;
 	previous: number;
 	format: (n: number) => string;
-	period: string;
+	/** What the change is against: "vs the previous 4 weeks". */
+	comparedWith: string;
 	selected: boolean;
 	onSelect: () => void;
 }) {
@@ -262,7 +280,7 @@ function StatTile({
 			<span className="mt-2 flex">
 				<DeltaPill diff={value - previous} format={format} />
 				{/* Seen, the pill is enough; heard, it needs what it's against. */}
-				<span className="sr-only">vs the previous {period}</span>
+				<span className="sr-only">{comparedWith}</span>
 			</span>
 		</button>
 	);
@@ -287,6 +305,7 @@ function TrendChart({
 	format: (n: number) => string;
 	/** The sports on the page, in stacking order (first at the bottom). */
 	sports: ActivityKind[];
+	/** "Last 4 weeks". */
 	period: string;
 	picked: string | undefined;
 	onPick: (start: string | undefined) => void;
@@ -319,12 +338,13 @@ function TrendChart({
 				<div className="flex flex-wrap items-start justify-between gap-3">
 					<div aria-live="polite">
 						<p className="text-xs font-medium text-muted-foreground">
-							{metric.label} ·{" "}
-							{shown
-								? summary.bucket === "week"
-									? `Week of ${shown.label}`
-									: shown.label
-								: `Last ${period}`}
+							{`${metric.label} · ${
+								shown
+									? summary.bucket === "week"
+										? t("exercise.page.weekOf", { date: shown.label })
+										: shown.label
+									: period
+							}`}
 						</p>
 						<p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">
 							{format(shown ? shown.value : summary.current[metric.key])}
@@ -424,7 +444,6 @@ function Overview({
 	const [range, setRange] = useState<SummaryRange>("4w");
 	const [metricKey, setMetricKey] = useState<MetricKey>("minutes");
 	const { data: summary } = useQuery(summaryOptions(range, kinds));
-	const period = RANGES.find((r) => r.range === range)?.long ?? range;
 
 	const available = metricsFor(selected);
 	// The chosen total may not apply to the sports now picked (distance,
@@ -435,27 +454,27 @@ function Overview({
 	return (
 		<section className="flex flex-col gap-3">
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<h2 className="title-page">Overview</h2>
+				<h2 className="title-page">{t("exercise.page.overview")}</h2>
 				<div className="flex flex-wrap items-center gap-2">
 					{filter}
 					<fieldset
-						aria-label="Period"
+						aria-label={t("exercise.page.period")}
 						className="flex gap-0.5 rounded-lg border bg-muted/50 p-0.5"
 					>
-						{RANGES.map((r) => (
+						{(Object.keys(RANGES) as SummaryRange[]).map((r) => (
 							<Button
-								key={r.range}
+								key={r}
 								size="sm"
-								variant={range === r.range ? "default" : "ghost"}
-								aria-pressed={range === r.range}
-								aria-label={`Last ${r.long}`}
+								variant={range === r ? "default" : "ghost"}
+								aria-pressed={range === r}
+								aria-label={t(`exercise.ranges.${RANGES[r]}.last`)}
 								className="h-7 px-2.5"
 								onClick={() => {
-									setRange(r.range);
+									setRange(r);
 									onPick(undefined, undefined);
 								}}
 							>
-								{r.short}
+								{t(`exercise.ranges.${RANGES[r]}.short`)}
 							</Button>
 						))}
 					</fieldset>
@@ -470,7 +489,7 @@ function Overview({
 								value={summary.current[m.key]}
 								previous={summary.previous[m.key]}
 								format={(n) => m.format(n, swimOnly)}
-								period={period}
+								comparedWith={t(`exercise.ranges.${RANGES[range]}.previous`)}
 								selected={m.key === metric?.key}
 								onSelect={() => setMetricKey(m.key)}
 							/>
@@ -485,7 +504,7 @@ function Overview({
 					metric={metric}
 					format={(n) => metric.format(n, swimOnly)}
 					sports={selected}
-					period={period}
+					period={t(`exercise.ranges.${RANGES[range]}.last`)}
 					picked={picked}
 					onPick={(start) =>
 						onPick(start, start && bucketEnd(start, summary.bucket))
@@ -547,8 +566,12 @@ function rowStats(activity: Activity): [string | null, string | null] {
 	const speed = d && activity.durationS ? d / activity.durationS : null;
 	if (m?.kind === "strength_training")
 		return [
-			m.totalSets === null ? null : `${m.totalSets} sets`,
-			m.totalReps === null ? null : `${m.totalReps} reps`,
+			m.totalSets === null
+				? null
+				: t("exercise.page.setCount", { n: m.totalSets }),
+			m.totalReps === null
+				? null
+				: t("exercise.page.repCount", { n: m.totalReps }),
 		];
 	const kind = m?.kind ?? "running";
 	return [
@@ -592,12 +615,11 @@ function ActivityRow({ activity }: { activity: Activity }) {
 			</span>
 			<span className="min-w-0 flex-1">
 				<span className="block truncate font-medium">
-					{activity.name ?? "Untitled"}
+					{activity.name ?? t("exercise.untitled")}
 				</span>
 				<span className="block truncate text-xs text-muted-foreground tabular-nums">
 					{typeName}
-					{formatShortDate(activity.startTimeLocal)} ·{" "}
-					{formatStartTime(activity.startTimeLocal)}
+					{`${formatShortDate(activity.startTimeLocal)} · ${formatStartTime(activity.startTimeLocal)}`}
 					{place ? ` · ${place}` : ""}
 				</span>
 			</span>
@@ -609,8 +631,10 @@ function ActivityRow({ activity }: { activity: Activity }) {
 						<>
 							<Heart aria-hidden className="size-3" />
 							<span>
-								{Math.round(metrics.averageHr)}
-								<span className="sr-only"> bpm average</span>
+								{t.rich("exercise.page.averageHr", {
+									hr: formatNumber(metrics.averageHr),
+									sr: (chunks) => <span className="sr-only">{chunks}</span>,
+								})}
 							</span>
 						</>
 					) : (
@@ -618,14 +642,12 @@ function ActivityRow({ activity }: { activity: Activity }) {
 					)}
 				</span>
 				<span className="hidden w-16 text-right lg:block">
-					{elevation ? (
-						<>
-							↑ {Math.round(elevation)} m
-							<span className="sr-only"> climbed</span>
-						</>
-					) : (
-						"--"
-					)}
+					{elevation
+						? t.rich("exercise.page.climbed", {
+								height: metres(elevation),
+								sr: (chunks) => <span className="sr-only">{chunks}</span>,
+							})
+						: "--"}
 				</span>
 			</span>
 			<span className="text-right tabular-nums">
@@ -666,10 +688,10 @@ function AllActivities({
 		<section className="flex flex-col gap-3">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div className="flex items-baseline gap-2">
-					<h2 className="title-section">All activities</h2>
+					<h2 className="title-section">{t("exercise.allActivities")}</h2>
 					{!isLoading && (
 						<span className="text-sm text-muted-foreground tabular-nums">
-							{total}
+							{formatNumber(total)}
 						</span>
 					)}
 				</div>
@@ -677,7 +699,7 @@ function AllActivities({
 					<Button variant="outline" size="sm" onClick={onShowAllDays}>
 						{daysLabel(filter.startDate, filter.endDate)}
 						<X aria-hidden />
-						<span className="sr-only">Show every date</span>
+						<span className="sr-only">{t("exercise.page.showEveryDate")}</span>
 					</Button>
 				)}
 			</div>
@@ -690,7 +712,7 @@ function AllActivities({
 					</CardContent>
 				) : activities.length === 0 ? (
 					<p className="p-6 text-center text-sm text-muted-foreground">
-						Nothing on these days for these sports.
+						{t("exercise.page.noneHere")}
 					</p>
 				) : (
 					<>
@@ -721,7 +743,7 @@ function AllActivities({
 						variant="outline"
 						onClick={() => setLimit((l) => l + PAGE_SIZE)}
 					>
-						Show more
+						{t("exercise.page.showMore")}
 					</Button>
 				</div>
 			)}
@@ -744,10 +766,10 @@ function RouteComponent() {
 		return (
 			<NoData
 				icon={PersonRunning}
-				title="No exercise yet"
+				title={t("exercise.page.emptyTitle")}
 				className="min-h-[60svh]"
 			>
-				Get started by connecting an integration in Settings.
+				{t("exercise.page.empty")}
 			</NoData>
 		);
 
@@ -760,7 +782,7 @@ function RouteComponent() {
 		<div className="flex flex-col gap-10">
 			{/* The shell's page title is off here: the two sections are the
 			    headers. The page keeps a name for screen readers. */}
-			<h1 className="sr-only">Exercise</h1>
+			<h1 className="sr-only">{t("exercise.page.title")}</h1>
 			<Overview
 				filter={
 					// One sport needs no filter.

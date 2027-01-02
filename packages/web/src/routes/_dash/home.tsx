@@ -27,6 +27,7 @@ import { SleepNightCard } from "@/components/sleep-night";
 import { SyncNotice } from "@/components/sync-notice";
 import { Empty, EmptyDescription } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { t } from "@/i18n";
 
 export const Route = createFileRoute("/_dash/home")({
 	component: RouteComponent,
@@ -52,10 +53,7 @@ function RouteComponent() {
 				<SyncNotice />
 				<Empty>
 					<Flower className="size-12 text-primary" />
-					<EmptyDescription>
-						Nothing measured in the past year. Connect Withings or Garmin in
-						Settings, or add a lab report under Documents.
-					</EmptyDescription>
+					<EmptyDescription>{t("home.empty")}</EmptyDescription>
 				</Empty>
 			</>
 		);
@@ -91,7 +89,7 @@ function RouteComponent() {
 					<DocumentsCard d={d} />
 				</div>
 				<section className="flex flex-col gap-3">
-					<h2 className="title-section">Heart & blood</h2>
+					<h2 className="title-section">{t("home.sections.heart")}</h2>
 					<div className="grid gap-3 md:grid-cols-2">
 						<HrvTile d={d} />
 						<RestingHeartRateTile d={d} />
@@ -100,14 +98,14 @@ function RouteComponent() {
 				</section>
 				<section className="flex flex-col gap-3">
 					<div className="flex items-baseline justify-between gap-4">
-						<h2 className="title-section">Blood results</h2>
+						<h2 className="title-section">{t("home.sections.blood")}</h2>
 						{d.markers.length > 0 && (
 							<Link
 								to="/records"
 								search={{ tab: "blood" }}
 								className="flex items-center gap-1 text-sm text-muted-foreground"
 							>
-								All {d.markers.length} markers
+								{t("home.allMarkers", { n: d.markers.length })}
 								<ChevronRight className="size-4 text-foreground" />
 							</Link>
 						)}
@@ -116,7 +114,7 @@ function RouteComponent() {
 					<BloodAreas d={d} />
 				</section>
 				<section className="flex flex-col gap-3">
-					<h2 className="title-section">Body & training</h2>
+					<h2 className="title-section">{t("home.sections.body")}</h2>
 					<div className="grid gap-3 md:grid-cols-2">
 						<BodyTile d={d} />
 						<TrainingTile d={d} />

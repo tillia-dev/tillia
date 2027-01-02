@@ -1,0 +1,42 @@
+---
+title: Language
+description: Use Tillia in English or French, each member in their own.
+---
+
+Tillia speaks British English and French. Members of one instance can each use a different one.
+
+## Choose a language
+
+Open **Settings → Profile** and pick one under **Language**. It is saved to your account, so your other devices follow.
+
+Until you choose, Tillia uses the first language of your browser it speaks, and English when it speaks none of them. The sign-in page does the same.
+
+## What follows it
+
+- Everything in the app, with dates, numbers and plurals written the way the language writes them.
+- Blood marker names and explanations, early-warning flags and error messages.
+- [Sync alerts](/notifications). They are sent with no browser open, so setting your topic also saves the language you are reading Tillia in, if you hadn't chosen one.
+
+## What stays as it is
+
+- What you or others wrote: notes, document titles and the text read from a document.
+- Names your own blood markers were given.
+- [MCP](/features/mcp) tools and their answers, the API reference and the server's log, which are in English.
+
+The language changes no data. Lab reports are recognised from their English and French marker names, whichever language you use.
+
+## From a script
+
+`PATCH /api/me` with `{"locale": "fr"}` sets it, and `GET /api/me` returns it as `locale` (`null` until it is chosen). Messages in API answers follow the `Accept-Language` header, and are in English without one.
+
+## Fix or add a translation
+
+The texts are in the repository: [`packages/web/src/i18n`](https://github.com/tillia-dev/tillia/tree/main/packages/web/src/i18n) for the app and [`packages/api/src/i18n`](https://github.com/tillia-dev/tillia/tree/main/packages/api/src/i18n) for what the server says. English is the source. A missing text fails the type check, and a text that takes different values than the English fails the tests.
+
+To add a language:
+
+1. Add its code to `packages/api/src/i18n/locales.ts`, and its catalogue next to `fr.ts` and `markers.fr.ts`.
+2. Copy `packages/web/src/i18n/fr/`, translate it, and list it in `LANGUAGES` in `packages/web/src/i18n/index.ts`.
+3. Run `bun run typecheck` and `bun run test`: they name what is missing.
+
+Translations are health information. Keep an estimate an estimate, and never let one read as a diagnosis.

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { type AuthEnv, requireUserOrPersonalKey } from "../auth";
 import { db } from "../db";
 import * as schema from "../db/schema";
+import { translatorOf } from "../i18n";
 import { garminTypes } from "../lib/garmin/constants";
 import { whoopTypes } from "../lib/whoop/constants";
 import {
@@ -95,7 +96,7 @@ function store(userId: string, data: WhoopExport) {
 }
 
 const upload = z.object({
-	file: z.instanceof(File, { message: "Send the export's zip as `file`" }),
+	file: z.instanceof(File),
 });
 
 export default new Hono<AuthEnv>()
@@ -111,26 +112,23 @@ export default new Hono<AuthEnv>()
 		validator("form", upload, (result, c) =>
 			result.success
 				? undefined
-				: c.json({ error: result.error.map((i) => i.message).join("; ") }, 400),
+				: c.json({ error: translatorOf(c)("whoop.sendFile") }, 400),
 		),
 		async (c) => {
 			const { file } = c.req.valid("form");
 			if (file.size > MAX_EXPORT_BYTES)
-				return c.json({ error: "The file is over 10 MB" }, 413);
+				return c.json({ error: translatorOf(c)("errors.tooLarge") }, 413);
 
 			let data: WhoopExport;
 			try {
 				data = readWhoopExport(new Uint8Array(await file.arrayBuffer()));
 			} catch (e) {
 				if (e instanceof WhoopExportError)
-					return c.json({ error: e.message }, 400);
+					return c.json({ error: e.said.in(translatorOf(c)) }, 400);
 				throw e;
 			}
 			if (!data.readings.length && !data.nights.length)
-				return c.json(
-					{ error: "The export has no scored days or sleeps to import" },
-					422,
-				);
+				return c.json({ error: translatorOf(c)("whoop.empty") }, 422);
 
 			const { nights, keptGarmin } = store(c.var.user.id, data);
 			const skipped = { ...data.skipped };

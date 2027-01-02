@@ -1,6 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { CircleMarker, MapContainer, Polyline, TileLayer } from "react-leaflet";
+import {
+	CircleMarker,
+	MapContainer,
+	Polyline,
+	TileLayer,
+	ZoomControl,
+} from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { ArrowLeft, Droplets, Thermometer, Wind } from "lucide-react";
 import {
@@ -31,6 +37,9 @@ import {
 	ChartTooltipContent,
 } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
+import { t } from "@/i18n";
+import en from "@/i18n/en/exercise";
+import { formatNumber, formatShort } from "@/i18n/format";
 import {
 	formatDuration,
 	formatPace,
@@ -159,10 +168,15 @@ function RouteMap({ details }: { details: ActivityDetails }) {
 				bounds={bounds}
 				boundsOptions={{ padding: [24, 24] }}
 				scrollWheelZoom={false}
+				zoomControl={false}
 				// isolate: Leaflet's panes sit at z-index 400+, which would otherwise
 				// paint over the fixed header and bottom tab bar.
 				className="isolate z-0 h-[320px] w-full rounded-md sm:h-[420px]"
 			>
+				<ZoomControl
+					zoomInTitle={t("exercise.activity.zoomIn")}
+					zoomOutTitle={t("exercise.activity.zoomOut")}
+				/>
 				<TileLayer
 					attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
 					url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -199,13 +213,13 @@ function RouteMap({ details }: { details: ActivityDetails }) {
 			</MapContainer>
 
 			<div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-				<span>Slower</span>
+				<span>{t("exercise.activity.slower")}</span>
 				<div className="flex h-2 w-40 overflow-hidden rounded-full">
 					{PACE_COLORS.map((c) => (
 						<div key={c} className="flex-1" style={{ backgroundColor: c }} />
 					))}
 				</div>
-				<span>Faster</span>
+				<span>{t("exercise.activity.faster")}</span>
 			</div>
 		</div>
 	);
@@ -247,7 +261,9 @@ type ChartSpec = {
 const CHART_SPECS: ChartSpec[] = [
 	{
 		key: "elevation",
-		label: "Elevation",
+		get label() {
+			return t("exercise.charts.elevation");
+		},
 		unit: "m",
 		color: "var(--chart-3)",
 		shape: "area",
@@ -255,73 +271,95 @@ const CHART_SPECS: ChartSpec[] = [
 	{
 		// Label, unit and direction are the sport's: see chartSpecs.
 		key: "speed",
-		label: "Speed",
+		get label() {
+			return t("exercise.charts.speed");
+		},
 		unit: "km/h",
 		color: "var(--chart-2)",
 		shape: "line",
 	},
 	{
 		key: "hr",
-		label: "Heart Rate",
+		get label() {
+			return t("exercise.charts.heartRate");
+		},
 		unit: "bpm",
 		color: "var(--chart-1)",
 		shape: "area",
 	},
 	{
 		key: "power",
-		label: "Power",
+		get label() {
+			return t("exercise.charts.power");
+		},
 		unit: "W",
 		color: "var(--chart-5)",
 		shape: "area",
 	},
 	{
 		key: "cadence",
-		label: "Cadence",
+		get label() {
+			return t("exercise.cadence.plain");
+		},
 		unit: "",
 		color: "var(--chart-4)",
 		shape: "line",
 	},
 	{
 		key: "strideLength",
-		label: "Stride Length",
+		get label() {
+			return t("exercise.charts.strideLength");
+		},
 		unit: "m",
 		color: "var(--chart-2)",
 		shape: "line",
-		format: (v) => v.toFixed(2),
+		format: (v) => formatNumber(v, 2),
 	},
 	{
 		key: "verticalRatio",
-		label: "Vertical Ratio",
+		get label() {
+			return t("exercise.charts.verticalRatio");
+		},
 		unit: "%",
 		color: "var(--chart-4)",
 		shape: "line",
-		format: (v) => v.toFixed(1),
+		format: (v) => formatNumber(v, 1),
 	},
 	{
 		key: "verticalOscillation",
-		label: "Vertical Oscillation",
+		get label() {
+			return t("exercise.charts.verticalOscillation");
+		},
 		unit: "cm",
 		color: "var(--chart-5)",
 		shape: "line",
-		format: (v) => v.toFixed(1),
+		format: (v) => formatNumber(v, 1),
 	},
 	{
 		key: "groundContactTime",
-		label: "Ground Contact Time",
+		get label() {
+			return t("exercise.charts.groundContactTime");
+		},
 		unit: "ms",
 		color: "var(--chart-3)",
 		shape: "line",
 	},
 	{
 		key: "respiration",
-		label: "Respiration Rate",
-		unit: "brpm",
+		get label() {
+			return t("exercise.charts.respirationRate");
+		},
+		get unit() {
+			return t("exercise.units.breaths");
+		},
 		color: "var(--chart-1)",
 		shape: "area",
 	},
 	{
 		key: "performanceCondition",
-		label: "Performance Condition",
+		get label() {
+			return t("exercise.charts.performanceCondition");
+		},
 		unit: "",
 		color: "var(--chart-2)",
 		shape: "area",
@@ -351,12 +389,13 @@ function chartSpecs(kind: ActivityKind, hasDistance: boolean): ChartSpec[] {
 		// A yoga session's GPS jitter isn't a speed.
 		if (kind === "other" && !hasDistance) return [];
 		if (sport.speed === "kmh")
-			return [{ ...spec, format: (v: number) => v.toFixed(1) }];
+			return [{ ...spec, format: (v: number) => formatNumber(v, 1) }];
 		return [
 			{
 				...spec,
-				label: "Pace",
-				unit: sport.speed === "swim" ? "min/100m" : "min/km",
+				label: t("exercise.charts.pace"),
+				unit:
+					sport.speed === "swim" ? t("exercise.units.minPer100m") : "min/km",
 				reversed: true,
 				format: formatPaceFromSeconds,
 			},
@@ -424,6 +463,9 @@ function buildChartData(
 	return points;
 }
 
+/** To the unit. `|| 0`: Intl writes the -0 that -0.4 rounds to as "-0". */
+const whole = (value: number) => formatNumber(Math.round(value) || 0);
+
 function MetricChart({
 	spec,
 	data,
@@ -452,18 +494,23 @@ function MetricChart({
 		// Garmin's values are unrounded floats (57.79999923706055); without a
 		// formatter Recharts renders the full value, which overflows the axis
 		// and gets clipped to its tail digits.
-		tickFormatter: (v: number) =>
-			spec.format ? spec.format(v) : String(Math.round(v)),
+		tickFormatter: (v: number) => (spec.format ? spec.format(v) : whole(v)),
 	};
 
 	const tooltip = (
 		<ChartTooltip
 			content={
 				<ChartTooltipContent
-					formatter={(value) => [
-						`${spec.format ? spec.format(Number(value)) : Math.round(Number(value))} ${spec.unit}`,
-						` ${spec.label}`,
-					]}
+					formatter={(raw) => {
+						const n = Number(raw);
+						const value = spec.format ? spec.format(n) : whole(n);
+						return t("exercise.reading", {
+							value: spec.unit
+								? t("exercise.quantity", { value, unit: spec.unit })
+								: value,
+							label: spec.label,
+						});
+					}}
 				/>
 			}
 		/>
@@ -472,8 +519,9 @@ function MetricChart({
 	return (
 		<div>
 			<p className="mb-2 text-sm font-medium">
-				{spec.label}
-				{spec.unit && ` (${spec.unit})`}
+				{spec.unit
+					? t("exercise.labelUnit", { label: spec.label, unit: spec.unit })
+					: spec.label}
 			</p>
 			<ChartContainer config={config} className="h-[160px] w-full">
 				{spec.shape === "area" ? (
@@ -554,7 +602,9 @@ function ActivityCharts({
 		tickLine: false,
 		axisLine: false,
 		tickFormatter: (v: number) =>
-			xAxis === "distance" ? `${v} ${distanceUnit}` : formatDuration(v),
+			xAxis === "distance"
+				? t("exercise.quantity", { value: formatNumber(v), unit: distanceUnit })
+				: formatDuration(v),
 	};
 
 	const specs = chartSpecs(kind, hasDistance).filter((spec) =>
@@ -566,7 +616,7 @@ function ActivityCharts({
 	return (
 		<Card>
 			<CardHeader className="flex flex-row items-center justify-between">
-				<CardTitle>Charts</CardTitle>
+				<CardTitle>{t("exercise.activity.charts")}</CardTitle>
 				{hasDistance && (
 					<div className="flex gap-1">
 						<Button
@@ -574,14 +624,14 @@ function ActivityCharts({
 							size="sm"
 							onClick={() => setXAxis("elapsed")}
 						>
-							Time
+							{t("exercise.time")}
 						</Button>
 						<Button
 							variant={xAxis === "distance" ? "default" : "outline"}
 							size="sm"
 							onClick={() => setXAxis("distance")}
 						>
-							Distance
+							{t("exercise.distance")}
 						</Button>
 					</div>
 				)}
@@ -637,42 +687,78 @@ function humanize(raw: string | null): string | null {
 		.join(" ");
 }
 
+type Constants = "effects" | "lifts" | "weather";
+
+/**
+ * One of Garmin's constants in the member's language, or in Garmin's own
+ * words when the catalogue doesn't know it.
+ */
+function constant(group: Constants, raw: string | null): string | null {
+	if (!raw) return null;
+	const key = raw.replace(/_\d+$/, "").toLowerCase().replaceAll(" ", "_");
+	if (!Object.hasOwn(en[group], key))
+		// The weather is a phrase already ("Light Rain"), not a constant.
+		return group === "weather" ? raw : humanize(raw);
+	switch (group) {
+		case "effects":
+			return t(`exercise.effects.${key as keyof typeof en.effects}`);
+		case "lifts":
+			return t(`exercise.lifts.${key as keyof typeof en.lifts}`);
+		case "weather":
+			return t(`exercise.weather.${key as keyof typeof en.weather}`);
+	}
+}
+
+/** A training effect's score and, when Garmin sent one, what it says of it. */
+function trainingEffect(score: number | null, raw: string | null) {
+	if (score === null) return null;
+	const message = constant("effects", raw);
+	return message
+		? t("exercise.stats.effect", { score: formatNumber(score, 1), message })
+		: formatNumber(score, 1);
+}
+
 const number = (value: number | null | undefined, unit = "", digits = 0) =>
 	value === null || value === undefined
 		? null
-		: `${value.toLocaleString("en-US", {
-				minimumFractionDigits: digits,
-				maximumFractionDigits: digits,
-			})}${unit ? ` ${unit}` : ""}`;
+		: unit
+			? t("exercise.quantity", { value: formatNumber(value, digits), unit })
+			: formatNumber(value, digits);
 
 /** Garmin scores both self-evaluations 0-100 and renders them on its own
  *  scales: five words for feel, a 1-10 rating for perceived effort. */
-const FEEL_LABELS = ["Very Weak", "Weak", "Normal", "Strong", "Very Strong"];
+const FEELS = ["veryWeak", "weak", "normal", "strong", "veryStrong"] as const;
 
 function formatFeel(value: number | null): string | null {
 	if (value === null) return null;
 	const index = Math.min(4, Math.max(0, Math.round(value / 25)));
-	return FEEL_LABELS[index] ?? null;
+	const feel = FEELS[index];
+	return feel ? t(`exercise.feel.${feel}`) : null;
 }
 
-const RPE_LABELS: Record<number, string> = {
-	0: "Rest",
-	1: "Very Easy",
-	2: "Easy",
-	3: "Moderate",
-	4: "Somewhat Hard",
-	5: "Hard",
-	6: "Harder",
-	7: "Very Hard",
-	8: "Extremely Hard",
-	9: "Maximal",
-	10: "Absolute Max",
-};
+const EFFORTS = [
+	"rest",
+	"veryEasy",
+	"easy",
+	"moderate",
+	"somewhatHard",
+	"hard",
+	"harder",
+	"veryHard",
+	"extremelyHard",
+	"maximal",
+	"absoluteMax",
+] as const;
 
 function formatRpe(value: number | null): string | null {
 	if (value === null) return null;
 	const rating = Math.min(10, Math.max(0, Math.round(value / 10)));
-	return `${rating}/10 ${RPE_LABELS[rating]}`;
+	const effort = EFFORTS[rating];
+	if (!effort) return null;
+	return t("exercise.effort.rated", {
+		rating: String(rating),
+		label: t(`exercise.effort.${effort}`),
+	});
 }
 
 function StatsTab({
@@ -696,8 +782,16 @@ function StatsTab({
 		sparse && value === null ? null : formatDuration(value);
 	const [avg, avgMoving, best] =
 		sport.speed === "kmh"
-			? ["Avg Speed", "Avg Moving Speed", "Max Speed"]
-			: ["Avg Pace", "Avg Moving Pace", "Best Pace"];
+			? [
+					t("exercise.stats.avgSpeed"),
+					t("exercise.stats.avgMovingSpeed"),
+					t("exercise.stats.maxSpeed"),
+				]
+			: [
+					t("exercise.stats.avgPace"),
+					t("exercise.stats.avgMovingPace"),
+					t("exercise.stats.bestPace"),
+				];
 
 	const activeCalories =
 		metrics.calories !== null && metrics.restingCalories !== null
@@ -715,13 +809,13 @@ function StatsTab({
 	return (
 		<div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
 			<StatGroup
-				title="Timing"
+				title={t("exercise.stats.timing")}
 				rows={[
-					["Time", duration(activity.durationS)],
-					["Moving Time", duration(metrics.movingDurationS)],
-					["Elapsed Time", duration(metrics.elapsedDurationS)],
+					[t("exercise.time"), duration(activity.durationS)],
+					[t("exercise.stats.movingTime"), duration(metrics.movingDurationS)],
+					[t("exercise.stats.elapsedTime"), duration(metrics.elapsedDurationS)],
 					[
-						"Distance",
+						t("exercise.distance"),
 						activity.distanceM
 							? formatSportDistance(metrics.kind, activity.distanceM)
 							: null,
@@ -731,13 +825,13 @@ function StatsTab({
 
 			{run && travelled && (
 				<StatGroup
-					title="Pace/Speed"
+					title={t("exercise.stats.paceSpeed")}
 					rows={[
 						[avg, speed(run.averageSpeedMps)],
 						[avgMoving, speed(run.avgMovingSpeedMps)],
 						[best, speed(run.maxSpeedMps)],
 						[
-							"Avg Grade-Adjusted Pace",
+							t("exercise.stats.avgGradeAdjustedPace"),
 							sport.gradeAdjusted ? speed(run.avgGradeAdjustedSpeedMps) : null,
 						],
 					]}
@@ -746,62 +840,60 @@ function StatsTab({
 
 			{strength && (
 				<StatGroup
-					title="Sets"
+					title={t("exercise.sets")}
 					rows={[
-						["Total Sets", number(strength.totalSets)],
-						["Active Sets", number(strength.activeSets)],
-						["Total Reps", number(strength.totalReps)],
+						[t("exercise.stats.totalSets"), number(strength.totalSets)],
+						[t("exercise.stats.activeSets"), number(strength.activeSets)],
+						[t("exercise.stats.totalReps"), number(strength.totalReps)],
 					]}
 				/>
 			)}
 
 			<StatGroup
-				title="Heart Rate"
+				title={t("exercise.stats.heartRate")}
 				rows={[
-					["Avg HR", number(metrics.averageHr, "bpm")],
-					["Max HR", number(metrics.maxHr, "bpm")],
+					[t("exercise.stats.avgHr"), number(metrics.averageHr, "bpm")],
+					[t("exercise.stats.maxHr"), number(metrics.maxHr, "bpm")],
 				]}
 			/>
 
 			<StatGroup
-				title="Training Effect"
+				title={t("exercise.stats.trainingEffect")}
 				rows={[
-					["Primary Benefit", humanize(metrics.trainingEffectLabel)],
 					[
-						"Aerobic",
-						metrics.aerobicTrainingEffect === null
-							? null
-							: [
-									metrics.aerobicTrainingEffect.toFixed(1),
-									humanize(metrics.aerobicTrainingEffectMessage),
-								]
-									.filter(Boolean)
-									.join(" "),
+						t("exercise.stats.primaryBenefit"),
+						constant("effects", metrics.trainingEffectLabel),
 					],
 					[
-						"Anaerobic",
-						metrics.anaerobicTrainingEffect === null
-							? null
-							: [
-									metrics.anaerobicTrainingEffect.toFixed(1),
-									humanize(metrics.anaerobicTrainingEffectMessage),
-								]
-									.filter(Boolean)
-									.join(" "),
+						t("exercise.stats.aerobic"),
+						trainingEffect(
+							metrics.aerobicTrainingEffect,
+							metrics.aerobicTrainingEffectMessage,
+						),
 					],
-					["Exercise Load", number(metrics.activityTrainingLoad)],
-					["VO2 Max", number(run?.vo2Max ?? null)],
+					[
+						t("exercise.stats.anaerobic"),
+						trainingEffect(
+							metrics.anaerobicTrainingEffect,
+							metrics.anaerobicTrainingEffectMessage,
+						),
+					],
+					[
+						t("exercise.stats.exerciseLoad"),
+						number(metrics.activityTrainingLoad),
+					],
+					[t("exercise.stats.vo2Max"), number(run?.vo2Max ?? null)],
 				]}
 			/>
 
 			{run && sport.elevation && travelled && (
 				<StatGroup
-					title="Elevation"
+					title={t("exercise.stats.elevation")}
 					rows={[
-						["Total Ascent", number(run.elevationGainM, "m")],
-						["Total Descent", number(run.elevationLossM, "m")],
-						["Min Elev", number(run.minElevationM, "m")],
-						["Max Elev", number(run.maxElevationM, "m")],
+						[t("exercise.stats.totalAscent"), number(run.elevationGainM, "m")],
+						[t("exercise.stats.totalDescent"), number(run.elevationLossM, "m")],
+						[t("exercise.stats.minElevation"), number(run.minElevationM, "m")],
+						[t("exercise.stats.maxElevation"), number(run.maxElevationM, "m")],
 					]}
 				/>
 			)}
@@ -825,80 +917,113 @@ function StatsTab({
 						...(sport.runningForm
 							? ([
 									[
-										"Avg Stride Length",
-										run.avgStrideLengthCm === null
-											? null
-											: `${(run.avgStrideLengthCm / 100).toFixed(2)} m`,
+										t("exercise.stats.avgStrideLength"),
+										number(
+											run.avgStrideLengthCm === null
+												? null
+												: run.avgStrideLengthCm / 100,
+											"m",
+											2,
+										),
 									],
-									["Avg Vertical Ratio", number(run.avgVerticalRatio, "%", 1)],
 									[
-										"Avg Vertical Oscillation",
+										t("exercise.stats.avgVerticalRatio"),
+										number(run.avgVerticalRatio, "%", 1),
+									],
+									[
+										t("exercise.stats.avgVerticalOscillation"),
 										number(run.avgVerticalOscillationCm, "cm", 1),
 									],
 									[
-										"Avg Ground Contact Time",
+										t("exercise.stats.avgGroundContactTime"),
 										number(run.avgGroundContactTimeMs, "ms"),
 									],
 									[
-										"Avg GCT Balance",
+										t("exercise.stats.avgGctBalance"),
 										number(run.avgGroundContactBalance, "%", 1),
 									],
 								] satisfies StatRow[])
 							: []),
-						["Steps", sport.steps ? number(run.steps) : null],
+						[t("exercise.stats.steps"), sport.steps ? number(run.steps) : null],
 					]}
 				/>
 			)}
 
 			{run && (
 				<StatGroup
-					title="Power"
+					title={t("exercise.stats.power")}
 					rows={[
-						["Avg Power", number(run.avgPowerW, "W")],
-						["Max Power", number(run.maxPowerW, "W")],
-						["Normalized Power", number(run.normalizedPowerW, "W")],
+						[t("exercise.stats.avgPower"), number(run.avgPowerW, "W")],
+						[t("exercise.stats.maxPower"), number(run.maxPowerW, "W")],
+						[
+							t("exercise.stats.normalizedPower"),
+							number(run.normalizedPowerW, "W"),
+						],
 					]}
 				/>
 			)}
 
 			<StatGroup
-				title="Respiration Rate"
+				title={t("exercise.stats.respirationRate")}
 				rows={[
-					["Avg Respiration Rate", number(metrics.avgRespirationRate, "brpm")],
-					["Min Respiration Rate", number(metrics.minRespirationRate, "brpm")],
-					["Max Respiration Rate", number(metrics.maxRespirationRate, "brpm")],
+					[
+						t("exercise.stats.avgRespirationRate"),
+						number(metrics.avgRespirationRate, t("exercise.units.breaths")),
+					],
+					[
+						t("exercise.stats.minRespirationRate"),
+						number(metrics.minRespirationRate, t("exercise.units.breaths")),
+					],
+					[
+						t("exercise.stats.maxRespirationRate"),
+						number(metrics.maxRespirationRate, t("exercise.units.breaths")),
+					],
 				]}
 			/>
 
 			<StatGroup
-				title="Nutrition & Hydration"
+				title={t("exercise.stats.nutrition")}
 				rows={[
-					["Resting Calories", number(metrics.restingCalories, "kcal")],
-					["Active Calories", number(activeCalories, "kcal")],
-					["Total Calories Burned", number(metrics.calories, "kcal")],
-					["Est. Sweat Loss", number(run?.waterEstimatedMl ?? null, "ml")],
+					[
+						t("exercise.stats.restingCalories"),
+						number(metrics.restingCalories, "kcal"),
+					],
+					[t("exercise.stats.activeCalories"), number(activeCalories, "kcal")],
+					[t("exercise.stats.totalCalories"), number(metrics.calories, "kcal")],
+					[
+						t("exercise.stats.sweatLoss"),
+						number(run?.waterEstimatedMl ?? null, "ml"),
+					],
 				]}
 			/>
 
 			<StatGroup
-				title="Intensity Minutes"
+				title={t("exercise.stats.intensityMinutes")}
 				rows={[
-					["Moderate", number(metrics.moderateIntensityMinutes, "min")],
-					["Vigorous", number(metrics.vigorousIntensityMinutes, "min")],
-					["Total (vigorous counts double)", number(intensityTotal, "min")],
+					[
+						t("exercise.stats.moderate"),
+						number(metrics.moderateIntensityMinutes, "min"),
+					],
+					[
+						t("exercise.stats.vigorous"),
+						number(metrics.vigorousIntensityMinutes, "min"),
+					],
+					[t("exercise.stats.intensityTotal"), number(intensityTotal, "min")],
 				]}
 			/>
 
 			<StatGroup
-				title="Body Battery"
-				rows={[["Net Impact", number(metrics.bodyBatteryDiff)]]}
+				title={t("exercise.stats.bodyBattery")}
+				rows={[
+					[t("exercise.stats.netImpact"), number(metrics.bodyBatteryDiff)],
+				]}
 			/>
 
 			<StatGroup
-				title="Self Evaluation"
+				title={t("exercise.stats.selfEvaluation")}
 				rows={[
-					["How did you feel?", formatFeel(metrics.workoutFeel)],
-					["Perceived Effort", formatRpe(metrics.workoutRpe)],
+					[t("exercise.stats.feel"), formatFeel(metrics.workoutFeel)],
+					[t("exercise.stats.perceivedEffort"), formatRpe(metrics.workoutRpe)],
 				]}
 			/>
 		</div>
@@ -922,24 +1047,31 @@ function lapColumns(kind: ActivityKind): LapColumn[] {
 
 	return [
 		{
-			label: "Time",
+			label: t("exercise.time"),
 			sub: "",
 			value: (lap) => formatDuration(lap.duration_s),
 		},
 		{
-			label: "Distance",
+			label: t("exercise.distance"),
 			sub: swim ? "m" : "km",
 			value: (lap) => {
 				if (lap.distance_m === null) return null;
 				if (kind === "other" && !lap.distance_m) return null;
 				return swim
 					? number(lap.distance_m)
-					: (lap.distance_m / 1000).toFixed(2);
+					: formatNumber(lap.distance_m / 1000, 2);
 			},
 		},
 		{
-			label: sport.speed === "kmh" ? "Avg Speed" : "Avg Pace",
-			sub: { pace: "min/km", kmh: "km/h", swim: "min/100m" }[sport.speed],
+			label:
+				sport.speed === "kmh"
+					? t("exercise.laps.avgSpeed")
+					: t("exercise.laps.avgPace"),
+			sub: {
+				pace: "min/km",
+				kmh: "km/h",
+				swim: t("exercise.units.minPer100m"),
+			}[sport.speed],
 			// Null rather than a dash, so the column disappears on a strength
 			// session's laps instead of standing there empty.
 			value: (lap) =>
@@ -950,7 +1082,7 @@ function lapColumns(kind: ActivityKind): LapColumn[] {
 		...(sport.gradeAdjusted
 			? [
 					{
-						label: "Avg GAP",
+						label: t("exercise.laps.avgGap"),
 						sub: "min/km",
 						value: (lap: ActivityLap) =>
 							lap.avg_grade_adjusted_speed_mps === null
@@ -959,28 +1091,46 @@ function lapColumns(kind: ActivityKind): LapColumn[] {
 					},
 				]
 			: []),
-		{ label: "Avg HR", sub: "bpm", value: (lap) => number(lap.average_hr) },
-		{ label: "Max HR", sub: "bpm", value: (lap) => number(lap.max_hr) },
+		{
+			label: t("exercise.laps.avgHr"),
+			sub: "bpm",
+			value: (lap) => number(lap.average_hr),
+		},
+		{
+			label: t("exercise.laps.maxHr"),
+			sub: "bpm",
+			value: (lap) => number(lap.max_hr),
+		},
 		...(sport.elevation
 			? [
 					{
-						label: "Ascent",
+						label: t("exercise.laps.ascent"),
 						sub: "m",
 						value: (lap: ActivityLap) => climbed(lap, lap.elevation_gain_m),
 					},
 					{
-						label: "Descent",
+						label: t("exercise.laps.descent"),
 						sub: "m",
 						value: (lap: ActivityLap) => climbed(lap, lap.elevation_loss_m),
 					},
 				]
 			: []),
-		{ label: "Avg Power", sub: "W", value: (lap) => number(lap.avg_power_w) },
-		{ label: "Max Power", sub: "W", value: (lap) => number(lap.max_power_w) },
+		{
+			label: t("exercise.laps.avgPower"),
+			sub: "W",
+			value: (lap) => number(lap.avg_power_w),
+		},
+		{
+			label: t("exercise.laps.maxPower"),
+			sub: "W",
+			value: (lap) => number(lap.max_power_w),
+		},
 		...(sport.cadence
 			? [
 					{
-						label: sport.cadence.avg.replace("Run ", ""),
+						label: swim
+							? t("exercise.laps.avgStrokeRate")
+							: t("exercise.laps.avgCadence"),
 						sub: sport.cadence.unit,
 						value: (lap: ActivityLap) => number(lap.average_cadence),
 					},
@@ -989,21 +1139,25 @@ function lapColumns(kind: ActivityKind): LapColumn[] {
 		...(sport.runningForm
 			? [
 					{
-						label: "Avg GCT",
+						label: t("exercise.laps.avgGct"),
 						sub: "ms",
 						value: (lap: ActivityLap) => number(lap.avg_ground_contact_time_ms),
 					},
 					{
-						label: "Avg Stride",
+						label: t("exercise.laps.avgStride"),
 						sub: "m",
 						value: (lap: ActivityLap) =>
 							lap.avg_stride_length_cm === null
 								? null
-								: (lap.avg_stride_length_cm / 100).toFixed(2),
+								: formatNumber(lap.avg_stride_length_cm / 100, 2),
 					},
 				]
 			: []),
-		{ label: "Calories", sub: "kcal", value: (lap) => number(lap.calories) },
+		{
+			label: t("exercise.laps.calories"),
+			sub: "kcal",
+			value: (lap) => number(lap.calories),
+		},
 	];
 }
 
@@ -1019,7 +1173,7 @@ function LapsTab({ laps, kind }: { laps: ActivityLap[]; kind: ActivityKind }) {
 			<table className="w-full min-w-[720px] text-sm tabular-nums">
 				<thead>
 					<tr className="border-b text-xs font-medium text-muted-foreground">
-						<th className="px-2 py-2 text-left">Lap</th>
+						<th className="px-2 py-2 text-left">{t("exercise.laps.lap")}</th>
 						{columns.map((column) => (
 							<th key={column.label} className="px-2 py-2 text-right">
 								<div>{column.label}</div>
@@ -1048,14 +1202,14 @@ function LapsTab({ laps, kind }: { laps: ActivityLap[]; kind: ActivityKind }) {
 }
 
 /** Garmin's zone names are fixed per zone number rather than configurable. */
-const HR_ZONE_NAMES = ["Warm Up", "Easy", "Aerobic", "Threshold", "Maximum"];
-const POWER_ZONE_NAMES = [
-	"Easy",
-	"Moderate",
-	"Tempo",
-	"Long Interval",
-	"Short Interval",
-];
+const HR_ZONES = ["warmUp", "easy", "aerobic", "threshold", "maximum"] as const;
+const POWER_ZONES = [
+	"easy",
+	"moderate",
+	"tempo",
+	"longInterval",
+	"shortInterval",
+] as const;
 
 function ZoneBars({
 	zones,
@@ -1063,7 +1217,7 @@ function ZoneBars({
 	unit,
 }: {
 	zones: ActivityZone[];
-	names: string[];
+	names: typeof HR_ZONES | typeof POWER_ZONES;
 	unit: string;
 }) {
 	const total = zones.reduce((sum, z) => sum + z.secsInZone, 0);
@@ -1080,10 +1234,17 @@ function ZoneBars({
 		const next = byNumber[index + 1];
 
 		if (!next || next.zoneLowBoundary === null) {
-			return `> ${Math.round(zone.zoneLowBoundary)} ${unit}`;
+			return t("exercise.zones.above", {
+				from: formatNumber(zone.zoneLowBoundary),
+				unit,
+			});
 		}
 
-		return `${Math.round(zone.zoneLowBoundary)} - ${Math.round(next.zoneLowBoundary) - 1} ${unit}`;
+		return t("exercise.zones.between", {
+			from: formatNumber(zone.zoneLowBoundary),
+			to: formatNumber(Math.round(next.zoneLowBoundary) - 1),
+			unit,
+		});
 	};
 
 	// Highest zone first, the way Garmin stacks them.
@@ -1094,12 +1255,15 @@ function ZoneBars({
 				.reverse()
 				.map(({ zone, index }) => {
 					const pct = (zone.secsInZone / total) * 100;
-					const name = names[zone.zoneNumber - 1];
+					const zoneName = names[zone.zoneNumber - 1];
+					const name = zoneName && t(`exercise.zones.${zoneName}`);
 
 					return (
 						<div key={zone.zoneNumber} className="space-y-1">
 							<div className="flex items-baseline gap-2 text-sm">
-								<span className="font-medium">Zone {zone.zoneNumber}</span>
+								<span className="font-medium">
+									{t("exercise.zones.zone", { n: String(zone.zoneNumber) })}
+								</span>
 								<span className="text-muted-foreground">
 									{[boundary(index), name].filter(Boolean).join(" • ")}
 								</span>
@@ -1119,7 +1283,7 @@ function ZoneBars({
 									{formatDuration(zone.secsInZone)}
 								</span>
 								<span className="w-12 shrink-0 text-right text-sm tabular-nums text-muted-foreground">
-									{pct.toFixed(0)}%
+									{t("exercise.percent", { value: formatNumber(pct) })}
 								</span>
 							</div>
 						</div>
@@ -1136,7 +1300,7 @@ function ZonesTab({ details }: { details: ActivityDetails }) {
 	if (!hasHr && !hasPower) {
 		return (
 			<p className="text-sm text-muted-foreground">
-				No zone data for this activity.
+				{t("exercise.zones.none")}
 			</p>
 		);
 	}
@@ -1145,18 +1309,14 @@ function ZonesTab({ details }: { details: ActivityDetails }) {
 		<div className="space-y-8">
 			{details.hrZones && hasHr && (
 				<div className="space-y-3">
-					<h3 className="title-section">Heart Rate Zones</h3>
-					<ZoneBars zones={details.hrZones} names={HR_ZONE_NAMES} unit="bpm" />
+					<h3 className="title-section">{t("exercise.zones.heartRate")}</h3>
+					<ZoneBars zones={details.hrZones} names={HR_ZONES} unit="bpm" />
 				</div>
 			)}
 			{details.powerZones && hasPower && (
 				<div className="space-y-3">
-					<h3 className="title-section">Power Zones</h3>
-					<ZoneBars
-						zones={details.powerZones}
-						names={POWER_ZONE_NAMES}
-						unit="W"
-					/>
+					<h3 className="title-section">{t("exercise.zones.power")}</h3>
+					<ZoneBars zones={details.powerZones} names={POWER_ZONES} unit="W" />
 				</div>
 			)}
 		</div>
@@ -1164,7 +1324,9 @@ function ZonesTab({ details }: { details: ActivityDetails }) {
 }
 
 function humanizeExercise(set: ExerciseSet): string {
-	return humanize(set.name ?? set.category) ?? "Unknown";
+	return (
+		constant("lifts", set.name ?? set.category) ?? t("exercise.setList.unknown")
+	);
 }
 
 function SetsTab({ sets }: { sets: ExerciseSet[] }) {
@@ -1175,7 +1337,7 @@ function SetsTab({ sets }: { sets: ExerciseSet[] }) {
 	if (working.length === 0) {
 		return (
 			<p className="text-sm text-muted-foreground">
-				No sets recorded for this session.
+				{t("exercise.setList.none")}
 			</p>
 		);
 	}
@@ -1185,11 +1347,17 @@ function SetsTab({ sets }: { sets: ExerciseSet[] }) {
 			<table className="w-full text-sm tabular-nums">
 				<thead>
 					<tr className="border-b text-xs font-medium text-muted-foreground">
-						<th className="px-2 py-2 text-left">Set</th>
-						<th className="px-2 py-2 text-left">Exercise</th>
-						<th className="px-2 py-2 text-right">Reps</th>
-						<th className="px-2 py-2 text-right">Weight</th>
-						<th className="px-2 py-2 text-right">Time</th>
+						<th className="px-2 py-2 text-left">{t("exercise.setList.set")}</th>
+						<th className="px-2 py-2 text-left">
+							{t("exercise.setList.exercise")}
+						</th>
+						<th className="px-2 py-2 text-right">
+							{t("exercise.setList.reps")}
+						</th>
+						<th className="px-2 py-2 text-right">
+							{t("exercise.setList.weight")}
+						</th>
+						<th className="px-2 py-2 text-right">{t("exercise.time")}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -1199,7 +1367,12 @@ function SetsTab({ sets }: { sets: ExerciseSet[] }) {
 							<td className="px-2 py-2 text-left">{humanizeExercise(set)}</td>
 							<td className="px-2 py-2 text-right">{set.reps ?? "--"}</td>
 							<td className="px-2 py-2 text-right">
-								{set.weight_kg === null ? "--" : `${set.weight_kg} kg`}
+								{set.weight_kg === null
+									? "--"
+									: t("exercise.quantity", {
+											value: formatShort(set.weight_kg, 2),
+											unit: "kg",
+										})}
 							</td>
 							<td className="px-2 py-2 text-right">
 								{formatDuration(set.duration_s)}
@@ -1224,22 +1397,22 @@ function DetailTabs({
 	details: ActivityDetails | null;
 }) {
 	const tabs: { key: TabKey; label: string }[] = [
-		{ key: "stats", label: "Stats" },
+		{ key: "stats", label: t("exercise.activity.stats") },
 	];
 
 	if (details?.exerciseSets && details.exerciseSets.length > 0) {
-		tabs.push({ key: "sets", label: "Sets" });
+		tabs.push({ key: "sets", label: t("exercise.sets") });
 	}
 
 	if (details?.splits && details.splits.length > 0) {
-		tabs.push({ key: "laps", label: "Laps" });
+		tabs.push({ key: "laps", label: t("exercise.activity.laps") });
 	}
 
 	if (
 		(details?.hrZones && details.hrZones.length > 0) ||
 		(details?.powerZones && details.powerZones.length > 0)
 	) {
-		tabs.push({ key: "zones", label: "Time in Zones" });
+		tabs.push({ key: "zones", label: t("exercise.activity.timeInZones") });
 	}
 
 	const [tab, setTab] = useState<TabKey>("stats");
@@ -1302,16 +1475,23 @@ function SummaryTiles({
 				{travelled && (
 					<StatTile
 						value={formatSportDistance(kind, activity.distanceM)}
-						label="Distance"
+						label={t("exercise.distance")}
 					/>
 				)}
 				{(!sparse || activity.durationS !== null) && (
-					<StatTile value={formatDuration(activity.durationS)} label="Time" />
+					<StatTile
+						value={formatDuration(activity.durationS)}
+						label={t("exercise.time")}
+					/>
 				)}
 				{travelled && (!sparse || avgSpeed !== null) && (
 					<StatTile
 						value={formatSportSpeed(kind, avgSpeed)}
-						label={sport.speed === "kmh" ? "Avg Speed" : "Avg Pace"}
+						label={
+							sport.speed === "kmh"
+								? t("exercise.stats.avgSpeed")
+								: t("exercise.stats.avgPace")
+						}
 					/>
 				)}
 				{metrics &&
@@ -1319,34 +1499,32 @@ function SummaryTiles({
 					sport.elevation &&
 					(!sparse || ascent !== null) && (
 						<StatTile
-							value={ascent !== null ? `${Math.round(ascent)} m` : "--"}
-							label="Total Ascent"
+							value={number(ascent, "m") ?? "--"}
+							label={t("exercise.stats.totalAscent")}
 						/>
 					)}
 				{metrics?.kind === "strength_training" && (
 					<>
 						<StatTile
-							value={metrics.totalSets?.toString() ?? "--"}
-							label="Sets"
+							value={number(metrics.totalSets) ?? "--"}
+							label={t("exercise.sets")}
 						/>
 						<StatTile
-							value={metrics.totalReps?.toString() ?? "--"}
-							label="Reps"
+							value={number(metrics.totalReps) ?? "--"}
+							label={t("exercise.reps")}
 						/>
 					</>
 				)}
 				{(!sparse || Boolean(metrics?.calories)) && (
 					<StatTile
-						value={
-							metrics?.calories ? `${Math.round(metrics.calories)} kcal` : "--"
-						}
-						label="Calories"
+						value={number(metrics?.calories || null, "kcal") ?? "--"}
+						label={t("exercise.stats.calories")}
 					/>
 				)}
 				{metrics?.averageHr && (
 					<StatTile
-						value={`${Math.round(metrics.averageHr)} bpm`}
-						label="Avg HR"
+						value={number(metrics.averageHr, "bpm") ?? "--"}
+						label={t("exercise.stats.avgHr")}
 					/>
 				)}
 			</CardContent>
@@ -1370,7 +1548,9 @@ function RouteComponent() {
 	}
 
 	if (!activity) {
-		return <p className="text-muted-foreground">Activity not found.</p>;
+		return (
+			<p className="text-muted-foreground">{t("exercise.activity.notFound")}</p>
+		);
 	}
 
 	const metrics = activity.metrics;
@@ -1384,13 +1564,16 @@ function RouteComponent() {
 					className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
 				>
 					<ArrowLeft className="size-4" />
-					All activities
+					{t("exercise.allActivities")}
 				</Link>
-				<h2 className="title-page">{activity.name ?? "Untitled"}</h2>
+				<h2 className="title-page">
+					{activity.name ?? t("exercise.untitled")}
+				</h2>
 				<p className="text-sm text-muted-foreground">
-					{formatShortDate(activity.startTimeLocal)} at{" "}
-					{formatStartTime(activity.startTimeLocal)} ·{" "}
-					{sportName(activity.typeKey)}
+					{`${t("exercise.activity.startedAt", {
+						date: formatShortDate(activity.startTimeLocal),
+						time: formatStartTime(activity.startTimeLocal),
+					})} · ${sportName(activity.typeKey)}`}
 				</p>
 			</div>
 
@@ -1401,8 +1584,7 @@ function RouteComponent() {
 					{/* The cause (Garmin's service unreachable, say) is the server's
 					    to log; here it would only be noise. */}
 					<CardContent className="text-sm text-muted-foreground">
-						Couldn't load the route and charts for this activity. Try again in a
-						moment.
+						{t("exercise.activity.detailsFailed")}
 					</CardContent>
 				</Card>
 			)}
@@ -1410,29 +1592,38 @@ function RouteComponent() {
 			{details && hasRoute && (
 				<Card>
 					<CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-						<CardTitle>Route</CardTitle>
+						<CardTitle>{t("exercise.activity.route")}</CardTitle>
 						{details.weather && (
 							<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
 								{details.weather.temp_c !== null && (
 									<span className="flex items-center gap-1">
 										<Thermometer className="size-4" />
-										{details.weather.temp_c}°C
+										{t("exercise.celsius", {
+											value: formatShort(details.weather.temp_c),
+										})}
 									</span>
 								)}
 								{details.weather.relative_humidity !== null && (
 									<span className="flex items-center gap-1">
 										<Droplets className="size-4" />
-										{details.weather.relative_humidity}%
+										{t("exercise.percent", {
+											value: formatNumber(details.weather.relative_humidity),
+										})}
 									</span>
 								)}
 								{details.weather.wind_speed_kph !== null && (
 									<span className="flex items-center gap-1">
 										<Wind className="size-4" />
-										{details.weather.wind_speed_kph} km/h
+										{t("exercise.quantity", {
+											value: formatShort(details.weather.wind_speed_kph),
+											unit: "km/h",
+										})}
 									</span>
 								)}
 								{details.weather.description && (
-									<span>{details.weather.description}</span>
+									<span>
+										{constant("weather", details.weather.description)}
+									</span>
 								)}
 							</div>
 						)}

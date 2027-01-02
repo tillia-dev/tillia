@@ -1,3 +1,6 @@
+import { t } from "@/i18n";
+import { formatDate, formatNumber } from "@/i18n/format";
+
 /**
  * Garmin's startTimeLocal is a wall clock with no offset, stored by the API
  * as UTC digits. Rendering it in the browser's zone would shift it, so every
@@ -8,26 +11,15 @@ export function localDate(iso: string): Date {
 }
 
 export function formatStartTime(iso: string): string {
-	return localDate(iso).toLocaleTimeString("en-US", {
-		hour: "numeric",
-		minute: "2-digit",
-		timeZone: "UTC",
-	});
+	return formatDate(localDate(iso), "time", { utc: true });
 }
 
 export function formatDayLabel(iso: string): string {
-	return localDate(iso).toLocaleDateString("en-US", {
-		weekday: "long",
-		timeZone: "UTC",
-	});
+	return formatDate(localDate(iso), "weekdayLong", { utc: true });
 }
 
 export function formatShortDate(iso: string): string {
-	return localDate(iso).toLocaleDateString("en-US", {
-		month: "short",
-		day: "numeric",
-		timeZone: "UTC",
-	});
+	return formatDate(localDate(iso), "dayMonth", { utc: true });
 }
 
 /** Garmin's own convention: m:ss under an hour, h:mm:ss over it. */
@@ -48,7 +40,10 @@ export function formatDuration(seconds: number | null): string {
 
 export function formatDistance(metres: number | null): string {
 	if (!metres) return "--";
-	return `${(metres / 1000).toFixed(2)} km`;
+	return t("exercise.quantity", {
+		value: formatNumber(metres / 1000, 2),
+		unit: "km",
+	});
 }
 
 /** Pace in min/km, the unit runners actually read, rather than m/s. */
@@ -60,9 +55,9 @@ export function formatPace(metresPerSecond: number | null): string {
 	const s = Math.round(secondsPerKm % 60);
 
 	// 5:60 /km is never right; carry the rounding into the minute.
-	if (s === 60) return `${m + 1}:00 /km`;
+	const value = s === 60 ? `${m + 1}:00` : `${m}:${String(s).padStart(2, "0")}`;
 
-	return `${m}:${String(s).padStart(2, "0")} /km`;
+	return t("exercise.quantity", { value, unit: "/km" });
 }
 
 /** Pace already in seconds per km, for axis ticks built from that scale. */
@@ -90,11 +85,7 @@ export function paceFromSplit(
 export function monthGroupLabel(iso: string, now = new Date()): string {
 	const d = localDate(iso);
 	const thisYear = d.getUTCFullYear() === now.getUTCFullYear();
-	return d.toLocaleDateString("en-US", {
-		month: "long",
-		year: thisYear ? undefined : "numeric",
-		timeZone: "UTC",
-	});
+	return formatDate(d, thisYear ? "monthLong" : "monthYearLong", { utc: true });
 }
 
 /**
@@ -115,8 +106,8 @@ export function formatRelativeDate(iso: string, now = new Date()): string {
 	);
 	const days = Math.round((startOfToday - startOfDay) / 86_400_000);
 
-	if (days === 0) return "Today";
-	if (days === 1) return "Yesterday";
+	if (days === 0) return t("common.today");
+	if (days === 1) return t("common.yesterday");
 	if (days < 7) return formatDayLabel(iso);
 
 	return formatShortDate(iso);

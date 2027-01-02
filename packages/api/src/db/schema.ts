@@ -8,6 +8,7 @@ import {
 	text,
 	unique,
 } from "drizzle-orm/sqlite-core";
+import { locales } from "../i18n/locales";
 import { featureFlagKeys } from "../lib/feature-flags";
 import { garminKeys } from "../lib/garmin/constants";
 import type {
@@ -40,6 +41,10 @@ export const users = sqliteTable("users", {
 	// profile page. Birth date as YYYY-MM-DD.
 	sex: text({ enum: ["male", "female"] }),
 	birthDate: text("birth_date"),
+
+	// The language they chose (i18n/locales.ts). Null until they do: the web app
+	// follows the browser.
+	locale: text({ enum: locales }),
 
 	// When the member finished (or skipped) first-run onboarding; null sends
 	// them there. Members who had data before onboarding existed count as done.

@@ -7,6 +7,7 @@ import {
 	DropdownMenuRadioItem,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { t } from "@/i18n";
 import {
 	type DocumentFilter,
 	FILTER_FIELDS,
@@ -30,15 +31,17 @@ export function AddFilter({
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
-				aria-label="Add a filter"
+				aria-label={t("records.filters.add")}
 				className="inline-flex h-9 items-center gap-2 rounded-full border bg-card px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 			>
 				<ListFilter aria-hidden className="size-4" />
-				Filters
+				{t("records.filters.button")}
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="min-w-48">
 				{free.length === 0 ? (
-					<DropdownMenuItem disabled>Every filter is added</DropdownMenuItem>
+					<DropdownMenuItem disabled>
+						{t("records.filters.allAdded")}
+					</DropdownMenuItem>
 				) : (
 					free.map((field) => (
 						<DropdownMenuItem
@@ -68,7 +71,10 @@ export function FilterChips({
 	const set = (field: FilterField, patch: Partial<DocumentFilter>) =>
 		onChange(filters.map((f) => (f.field === field ? { ...f, ...patch } : f)));
 	return (
-		<ul className="flex flex-wrap gap-2" aria-label="Active filters">
+		<ul
+			className="flex flex-wrap gap-2"
+			aria-label={t("records.filters.active")}
+		>
 			{filters.map((f) => {
 				const { label, options } = FILTER_FIELDS[f.field];
 				const chosen = options.find((o) => o.value === f.value);
@@ -81,10 +87,12 @@ export function FilterChips({
 						<span className={`${segment} hover:bg-transparent`}>{label}</span>
 						<DropdownMenu>
 							<DropdownMenuTrigger
-								aria-label={`${label}: is or is not`}
+								aria-label={t("records.filters.condition", { label })}
 								className={`${segment} text-muted-foreground`}
 							>
-								{f.negated ? "is not" : "is"}
+								{f.negated
+									? t("records.filters.isNot")
+									: t("records.filters.is")}
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="start" className="min-w-32">
 								<DropdownMenuRadioGroup
@@ -92,22 +100,22 @@ export function FilterChips({
 									onValueChange={(v) => set(f.field, { negated: v === "not" })}
 								>
 									<DropdownMenuRadioItem value="is" closeOnClick>
-										is
+										{t("records.filters.is")}
 									</DropdownMenuRadioItem>
 									<DropdownMenuRadioItem value="not" closeOnClick>
-										is not
+										{t("records.filters.isNot")}
 									</DropdownMenuRadioItem>
 								</DropdownMenuRadioGroup>
 							</DropdownMenuContent>
 						</DropdownMenu>
 						<DropdownMenu>
 							<DropdownMenuTrigger
-								aria-label={`${label}: value`}
+								aria-label={t("records.filters.value", { label })}
 								className={`${segment} font-medium`}
 							>
 								{chosen?.label ?? (
 									<span className="font-normal text-muted-foreground">
-										Select…
+										{t("records.filters.select")}
 									</span>
 								)}
 							</DropdownMenuTrigger>
@@ -130,7 +138,7 @@ export function FilterChips({
 						</DropdownMenu>
 						<button
 							type="button"
-							aria-label={`Remove the ${label} filter`}
+							aria-label={t("records.filters.remove", { label })}
 							className={`${segment} px-2 text-muted-foreground`}
 							onClick={() =>
 								onChange(filters.filter((x) => x.field !== f.field))

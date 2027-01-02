@@ -8,6 +8,7 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "@/components/ui/empty";
+import { t } from "@/i18n";
 import { type DocsPage, docsUrl } from "@/lib/docs";
 import { cn } from "@/lib/utils";
 
@@ -64,14 +65,12 @@ export function ReadingNotSetUp({ className }: { className?: string }) {
 	return (
 		<NotSetUp
 			icon={ScanText}
-			title="Reading documents isn't set up here"
-			action="Set up document reading"
+			title={t("account.reading.title")}
+			action={t("account.reading.action")}
 			page="features/documents"
 			className={className}
 		>
-			Your files are kept and you can open them any time. To have them read,
-			with blood test values pulled out, ask whoever runs this Tillia to connect
-			an AI service.
+			{t("account.reading.body")}
 		</NotSetUp>
 	);
 }

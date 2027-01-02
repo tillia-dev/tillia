@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { About } from "@/components/about";
 import { SettingsPage } from "@/components/settings";
+import { t } from "@/i18n";
 
 export const Route = createFileRoute("/_dash/settings/about")({
 	component: RouteComponent,
@@ -8,7 +9,7 @@ export const Route = createFileRoute("/_dash/settings/about")({
 
 function RouteComponent() {
 	return (
-		<SettingsPage title="About & feedback">
+		<SettingsPage title={t("account.settings.about")}>
 			<About />
 		</SettingsPage>
 	);

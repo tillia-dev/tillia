@@ -2,7 +2,6 @@ import { cn } from "cn"
 import { format, isValid, parse } from "date-fns"
 import { CalendarIcon, ClockIcon } from "lucide-react"
 import * as React from "react"
-
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import {
@@ -11,6 +10,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { t } from "@/i18n"
+import { formatDate } from "@/i18n/format"
 
 /**
  * A date and a time to pick from, not a browser's native control: the shadcn
@@ -29,7 +30,12 @@ const triggerClass = cn(
 
 /** "Mon 26 Oct", and the year only when it isn't this one: it has to fit two to a row on a phone. */
 const shortDay = (d: Date) =>
-  format(d, d.getFullYear() === new Date().getFullYear() ? "EEE d MMM" : "EEE d MMM yyyy")
+  formatDate(
+    d,
+    d.getFullYear() === new Date().getFullYear()
+      ? "weekdayDayMonth"
+      : "weekdayDayMonthYear"
+  )
 
 const parseDay = (value: string | undefined): Date | undefined => {
   if (!value) return undefined
@@ -44,7 +50,7 @@ function DatePicker({
   max,
   yearPicker = false,
   clearable = false,
-  placeholder = "Pick a date",
+  placeholder = t("account.ui.pickDate"),
   id,
   className,
   ...props
@@ -116,7 +122,7 @@ function DatePicker({
               setOpen(false)
             }}
           >
-            Today
+            {t("common.today")}
           </Button>
           {clearable && selected && (
             <Button
@@ -128,7 +134,7 @@ function DatePicker({
                 setOpen(false)
               }}
             >
-              Clear
+              {t("account.ui.clear")}
             </Button>
           )}
         </div>
@@ -237,13 +243,13 @@ function TimePicker({
       </PopoverTrigger>
       <PopoverContent className="w-auto flex-row gap-1 p-1" align="start">
         <Column
-          label="Hour"
+          label={t("account.ui.hour")}
           options={HOURS}
           selected={hour}
           onPick={(h) => onChange(`${pad(h)}:${pad(minute ?? 0)}`)}
         />
         <Column
-          label="Minute"
+          label={t("account.ui.minute")}
           options={minutes}
           selected={minute}
           onPick={(mm) => {
@@ -264,7 +270,7 @@ function TimePicker({
 function DateTimePicker({
   value,
   onChange,
-  label = "Date and time",
+  label = t("account.ui.dateTime"),
   defaultTime = "09:00",
   clearable = false,
   className,
@@ -281,13 +287,13 @@ function DateTimePicker({
   return (
     <div className={cn("grid grid-cols-[1fr_auto] gap-2", className)}>
       <DatePicker
-        aria-label={`${label} date`}
+        aria-label={t("account.ui.dateOf", { label })}
         value={date}
         clearable={clearable}
         onChange={(d) => onChange(d ? `${d}T${time ?? defaultTime}` : undefined)}
       />
       <TimePicker
-        aria-label={`${label} time`}
+        aria-label={t("account.ui.timeOf", { label })}
         value={time}
         className="w-28"
         onChange={(t) => onChange(`${date ?? format(new Date(), DAY)}T${t}`)}

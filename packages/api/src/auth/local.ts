@@ -10,6 +10,7 @@ import type { Context } from "hono";
 import { authMode, dataDir, MIN_PASSWORD, origin } from "../config";
 import { db } from "../db";
 import * as schema from "../db/schema";
+import { translatorOf } from "../i18n";
 import { hashApiKey } from "../lib/api-key";
 import { forgetGarminAccount } from "../lib/garmin/accounts";
 import { generateApiKey, id } from "../utils/id";
@@ -91,13 +92,16 @@ export async function ensureOwner() {
 const tooMany = (c: Context, seconds: number) => {
 	c.header("Retry-After", String(seconds));
 	return c.json(
-		{ error: "rate_limited", message: "Too many attempts. Try again later." },
+		{ error: "rate_limited", message: translatorOf(c)("auth.tooMany") },
 		429,
 	);
 };
 
 const crossOrigin = (c: Context) =>
-	c.json({ error: "bad_origin", message: "Cross-origin request refused" }, 403);
+	c.json(
+		{ error: "bad_origin", message: translatorOf(c)("auth.crossOrigin") },
+		403,
+	);
 
 async function credentials(c: Context) {
 	const body = (await c.req.json().catch(() => null)) as Record<
@@ -116,7 +120,10 @@ export async function login(c: Context) {
 	const password = typeof body.password === "string" ? body.password : "";
 	if (!email || !password)
 		return c.json(
-			{ error: "invalid_request", message: "Email and password, please" },
+			{
+				error: "invalid_request",
+				message: translatorOf(c)("auth.emailAndPassword"),
+			},
 			400,
 		);
 	const ip = clientIp(c);
@@ -132,7 +139,10 @@ export async function login(c: Context) {
 		perIp.hit(ip);
 		perEmail.hit(email);
 		return c.json(
-			{ error: "invalid_credentials", message: "Wrong email or password" },
+			{
+				error: "invalid_credentials",
+				message: translatorOf(c)("auth.wrongPassword"),
+			},
 			401,
 		);
 	}
@@ -152,7 +162,7 @@ const goneInvite = (c: Context) =>
 	c.json(
 		{
 			error: "invite_gone",
-			message: "This invite link was used, has expired or was withdrawn.",
+			message: translatorOf(c)("auth.inviteGone"),
 		},
 		404,
 	);
@@ -173,19 +183,20 @@ export async function readInvite(c: Context) {
 /** POST /auth/invites/:token: name and password; spends the link and signs in. */
 export async function acceptInvite(c: Context) {
 	if (!sameOrigin(c)) return crossOrigin(c);
+	const t = translatorOf(c);
 	const body = await credentials(c);
 	const name = typeof body.name === "string" ? body.name.trim() : "";
 	const password = typeof body.password === "string" ? body.password : "";
 	if (!name)
 		return c.json(
-			{ error: "invalid_request", message: "Your name, please" },
+			{ error: "invalid_request", message: t("auth.yourName") },
 			400,
 		);
 	if (password.length < MIN_PASSWORD)
 		return c.json(
 			{
 				error: "weak_password",
-				message: `A password of at least ${MIN_PASSWORD} characters`,
+				message: t("auth.weakPassword", { min: MIN_PASSWORD }),
 			},
 			400,
 		);
@@ -198,7 +209,7 @@ export async function acceptInvite(c: Context) {
 	if (!invite) return goneInvite(c);
 	if (await byEmail(invite.email))
 		return c.json(
-			{ error: "taken", message: `${invite.email} already has an account` },
+			{ error: "taken", message: t("auth.taken", { email: invite.email }) },
 			409,
 		);
 	const userId = await newUser(invite.email, name, password);

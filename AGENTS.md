@@ -78,6 +78,15 @@ Run `check`, `typecheck` and `test` before saying a change is done.
   Forms written before this rule (`sign-in.tsx`, `invite.$token.tsx`,
   `members.tsx`, `cycle-log-drawer.tsx`, `records_.$documentId.tsx`) move
   over when they're next changed.
+- **No text in the code.** What a person reads is a message in
+  `packages/web/src/i18n/en/` and every other language beside it, through
+  `t("area.key")`; what the server says to them is in `packages/api/src/i18n/`,
+  through `translatorOf(c)`. English is British and the source. Write whole
+  sentences with ICU plurals, never pieces to join. Show dates and numbers
+  through `@/i18n/format`, not `toFixed` or `toLocaleString`, and never read a
+  number back out of formatted text. A table in `lib/` uses getters for its
+  labels: it is built before the language is known. MCP tools, the API
+  reference and logs stay in English.
 - **Docs move with behaviour.** A new env var goes in `src/config.ts`,
   `.env.example` and `sites/docs/configuration.mdx`; a new MCP tool in
   `sites/docs/features/mcp.mdx`. A new or changed `/api` route gets a

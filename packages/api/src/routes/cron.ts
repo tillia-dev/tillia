@@ -6,8 +6,9 @@ import { z } from "zod";
 import type { AuthEnv } from "../auth";
 import { db } from "../db";
 import * as schema from "../db/schema";
+import { translatorOf } from "../i18n";
 import { requirePersonalKey, requireUser } from "../lib/auth";
-import { syncAndRecord, unexpected, WHOOP_NOT_SYNCED } from "../lib/sync";
+import { syncAndRecord, unexpected } from "../lib/sync";
 import { syncErrorMessage } from "../lib/sync-status";
 
 const app = new Hono<AuthEnv>();
@@ -46,7 +47,7 @@ export default app
 						results.push({
 							source: vendor,
 							status: "error",
-							error: "Integration not found",
+							error: translatorOf(c)("integrations.notFound"),
 						});
 						continue;
 					}
@@ -55,14 +56,16 @@ export default app
 						source: vendor,
 						status: failure ? "error" : "success",
 						imported,
-						error: failure && syncErrorMessage(vendor, failure.code),
+						error:
+							failure &&
+							syncErrorMessage(vendor, failure.code, translatorOf(c)),
 					});
 				} catch (e) {
 					console.error(`sync: ${vendor}: ${unexpected(e).detail}`);
 					results.push({
 						source: vendor,
 						status: "error",
-						error: syncErrorMessage(vendor, "unexpected"),
+						error: syncErrorMessage(vendor, "unexpected", translatorOf(c)),
 					});
 				}
 			}
@@ -108,11 +111,14 @@ export default app
 				.limit(1);
 
 			if (!integration) {
-				return c.json({ error: "Integration not found" }, 404);
+				return c.json({ error: translatorOf(c)("integrations.notFound") }, 404);
 			}
 
 			if (integration.vendor === "whoop")
-				return c.json({ error: WHOOP_NOT_SYNCED }, 500);
+				return c.json(
+					{ error: translatorOf(c)("integrations.whoopNotSynced") },
+					500,
+				);
 
 			const { failure, ...counts } = await syncAndRecord(
 				integration,
@@ -125,7 +131,11 @@ export default app
 				? c.json(
 						{
 							...counts,
-							error: syncErrorMessage(integration.vendor, failure.code),
+							error: syncErrorMessage(
+								integration.vendor,
+								failure.code,
+								translatorOf(c),
+							),
 						},
 						500,
 					)

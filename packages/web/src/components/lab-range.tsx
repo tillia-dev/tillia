@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Check, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { t } from "@/i18n";
 import { type Flag, flagInfo, formatRange, rangeBar } from "@/lib/labs";
 import { cn } from "@/lib/utils";
 
@@ -93,9 +94,10 @@ export function RangeBar({
 		<div
 			className={cn("relative pt-3", className)}
 			role="img"
-			aria-label={`Lab range ${formatRange(refLow, refHigh, unit)}${
-				bar.beyond ? `; the value is far ${bar.beyond} it` : ""
-			}`}
+			aria-label={t("records.range.bar", {
+				range: formatRange(refLow, refHigh, unit),
+				beyond: bar.beyond ?? "other",
+			})}
 		>
 			{/* A triangle with rounded corners: a thick round-joined stroke. */}
 			<svg

@@ -20,6 +20,7 @@
  * stage only, so nights are stored with their totals and no stages.
  */
 import { unzipSync } from "fflate";
+import { StoredMessage, translator } from "../../i18n";
 import type { garminKeys } from "../garmin/constants";
 import type { SleepTotals } from "../garmin/types";
 import type { whoopKeys } from "./constants";
@@ -65,7 +66,11 @@ export type WhoopExport = {
 };
 
 /** Refused as a whole: nothing in it is stored. */
-export class WhoopExportError extends Error {}
+export class WhoopExportError extends Error {
+	constructor(readonly said: StoredMessage) {
+		super(said.in(translator()));
+	}
+}
 
 const CYCLES = "physiological_cycles.csv";
 const SLEEPS = "sleeps.csv";
@@ -135,15 +140,15 @@ function unzip(bytes: Uint8Array) {
 				const name = file.name.split("/").at(-1)?.toLowerCase();
 				if (name !== CYCLES && name !== SLEEPS) return false;
 				if (file.originalSize > MAX_CSV_BYTES)
-					throw new WhoopExportError(`${name} is too large to be an export`);
+					throw new WhoopExportError(
+						new StoredMessage("whoop.fileTooLarge", { file: name }),
+					);
 				return true;
 			},
 		});
 	} catch (e) {
 		if (e instanceof WhoopExportError) throw e;
-		throw new WhoopExportError(
-			"That file isn't a zip: upload the export's .zip as it was downloaded",
-		);
+		throw new WhoopExportError(new StoredMessage("whoop.notZip"));
 	}
 }
 
@@ -157,7 +162,7 @@ function table(files: Record<string, Uint8Array>, name: string) {
 	);
 	if (!columns.includes("Cycle start time"))
 		throw new WhoopExportError(
-			`${name} doesn't have WHOOP's columns (no "Cycle start time"): only English-language exports can be read`,
+			new StoredMessage("whoop.notEnglish", { file: name }),
 		);
 	return { columns, records, noop: columns.includes("Source") };
 }
@@ -182,7 +187,7 @@ export function readWhoopExport(bytes: Uint8Array): WhoopExport {
 	const sleeps = table(files, SLEEPS);
 	if (!cycles && !sleeps)
 		throw new WhoopExportError(
-			`No ${CYCLES} or ${SLEEPS} in this zip: is it WHOOP's or NOOP's data export?`,
+			new StoredMessage("whoop.notExport", { cycles: CYCLES, sleeps: SLEEPS }),
 		);
 
 	const skipped: Record<string, number> = {};

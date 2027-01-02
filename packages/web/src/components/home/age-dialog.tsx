@@ -1,6 +1,6 @@
 // What went into the biological-age estimate, behind a tap.
 
-import { format, parseISO } from "date-fns";
+import { parseISO } from "date-fns";
 import {
 	Dialog,
 	DialogContent,
@@ -8,6 +8,8 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
+import { t } from "@/i18n";
+import { formatDate } from "@/i18n/format";
 import { formatValue } from "@/lib/labs";
 import { type InputRow, STALE_DAYS } from "@/lib/phenoage";
 
@@ -24,12 +26,8 @@ export function AgeInputsDialog({
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>Biological age (estimate)</DialogTitle>
-					<DialogDescription>
-						PhenoAge (Levine et al., 2018) from nine blood markers and your age
-						on the day of the test. A research formula, not a diagnosis: one
-						test moves it, so watch the trend across tests.
-					</DialogDescription>
+					<DialogTitle>{t("home.age.dialogTitle")}</DialogTitle>
+					<DialogDescription>{t("home.age.about")}</DialogDescription>
 				</DialogHeader>
 				<ul className="divide-y text-sm">
 					{inputs.map((i) => (
@@ -41,8 +39,8 @@ export function AgeInputsDialog({
 								<span className="font-medium">{i.label}</span>
 								<span className="text-xs text-muted-foreground tabular-nums">
 									{i.date
-										? format(parseISO(i.date), "d MMM yyyy")
-										: "No result"}
+										? formatDate(parseISO(i.date), "dayMonthYear")
+										: t("home.age.noResult")}
 								</span>
 							</span>
 							<span className="text-right tabular-nums">
@@ -51,8 +49,10 @@ export function AgeInputsDialog({
 								{i.status !== "used" && (
 									<span className="block text-xs text-muted-foreground">
 										{i.status === "stale"
-											? `older than ${Math.round(STALE_DAYS / 30.4)} months`
-											: "missing"}
+											? t("home.age.olderThan", {
+													n: Math.round(STALE_DAYS / 30.4),
+												})
+											: t("home.age.missing")}
 									</span>
 								)}
 							</span>

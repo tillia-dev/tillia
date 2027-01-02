@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import type { ComponentType, CSSProperties, ReactNode } from "react";
+import { t } from "@/i18n";
 
 /**
  * A score card, as Withings draws them on its home screen (home's top
@@ -63,7 +64,7 @@ export function ScoreCardContent({
 				{empty ? (
 					<span className="flex items-center gap-1 text-sm text-muted-foreground">
 						<span className="size-4 rounded-full border-2 border-dashed border-muted-foreground/50" />
-						No data
+						{t("home.noData")}
 					</span>
 				) : (
 					<span className="flex items-center gap-1 tabular-nums">

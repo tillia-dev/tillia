@@ -7,6 +7,7 @@ import {
 	removeMember,
 	withdrawInvite,
 } from "../auth/local";
+import { translatorOf } from "../i18n";
 import { requireOwner } from "../lib/auth";
 
 // Local mode's owner: who is in, invite links, removing someone. In OIDC
@@ -28,10 +29,10 @@ export default new Hono()
 			const email =
 				typeof body?.email === "string" ? normalizeEmail(body.email) : "";
 			if (!/^[^\s@]+@[^\s@]+$/.test(email))
-				return c.json({ error: "An email address, please" }, 400);
+				return c.json({ error: translatorOf(c)("members.email") }, 400);
 			const invite = await createInvite(email);
 			if ("taken" in invite)
-				return c.json({ error: `${email} already has an account` }, 409);
+				return c.json({ error: translatorOf(c)("auth.taken", { email }) }, 409);
 			c.header("Cache-Control", "no-store");
 			return c.json(invite, 201);
 		},
@@ -42,19 +43,16 @@ export default new Hono()
 		async (c) =>
 			(await withdrawInvite(c.req.param("id")))
 				? c.body(null, 204)
-				: c.json({ error: "No such open invite" }, 404),
+				: c.json({ error: translatorOf(c)("members.noInvite") }, 404),
 	)
 	.delete(
 		"/:id",
 		describeRoute({ tags: ["Members"], summary: "Remove a member" }),
 		async (c) => {
 			if (c.req.param("id") === c.var.user.id)
-				return c.json(
-					{ error: "The owner can't remove their own account" },
-					400,
-				);
+				return c.json({ error: translatorOf(c)("members.notYourself") }, 400);
 			return (await removeMember(c.req.param("id")))
 				? c.body(null, 204)
-				: c.json({ error: "No such member" }, 404);
+				: c.json({ error: translatorOf(c)("members.noMember") }, 404);
 		},
 	);

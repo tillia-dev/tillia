@@ -8,6 +8,7 @@ import {
 	useRef,
 } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { t } from "@/i18n";
 import { calendar } from "./calendar";
 import { type Ctx, ink, rules, unroll } from "./draw";
 import { thread, usePeek, useThread, type View } from "./engine";
@@ -140,13 +141,17 @@ function Tag({ averaged }: { averaged: boolean }) {
 	return (
 		<p className="b-tag" data-peek={peeking || undefined}>
 			{len > 1 ? (
-				<>
-					<span className="b-wide">
-						{stretch(from, day)}
-						{averaged && ", "}
-					</span>
-					{averaged ? "average" : <span className="b-slim">{len} days</span>}
-				</>
+				averaged ? (
+					t.rich("lanes.strip.average", {
+						stretch: stretch(from, day),
+						wide: (chunks) => <span className="b-wide">{chunks}</span>,
+					})
+				) : (
+					<>
+						<span className="b-wide">{stretch(from, day)}</span>
+						<span className="b-slim">{t("common.days", { n: len })}</span>
+					</>
+				)
 			) : (
 				tag(day)
 			)}
@@ -184,7 +189,7 @@ function Dates({ averaged }: { averaged: boolean }) {
 				className="b-dates-hit"
 				role="slider"
 				tabIndex={0}
-				aria-label="Day"
+				aria-label={t("lanes.strip.day")}
 				aria-valuemin={first}
 				aria-valuemax={today}
 				aria-valuenow={day}
@@ -207,10 +212,12 @@ export function Way() {
 			<button
 				type="button"
 				className="b-way"
-				aria-label={`Close the stretch ${stretch(from, day)}`}
+				aria-label={t("lanes.strip.closeStretch", {
+					stretch: stretch(from, day),
+				})}
 				onClick={() => thread.setLen(1)}
 			>
-				{len} days
+				{t("common.days", { n: len })}
 				<X aria-hidden />
 			</button>
 		);
@@ -221,7 +228,7 @@ export function Way() {
 			className="b-way"
 			onClick={() => thread.go(today, 200)}
 		>
-			Today
+			{t("common.today")}
 			<ArrowRight aria-hidden />
 		</button>
 	);
@@ -301,9 +308,9 @@ export function Roll({ value }: { value: string }) {
 						return (
 							<span
 								key={`c${key}`}
-								className={/[a-z]/i.test(ch) ? "b-roll-letter" : undefined}
+								className={/\p{L}/u.test(ch) ? "b-roll-letter" : undefined}
 							>
-								{ch === " " ? "\u2009" : ch}
+								{/\s/.test(ch) ? "\u2009" : ch}
 							</span>
 						);
 					return (
@@ -330,7 +337,7 @@ export function Figure({
 	note,
 	side,
 	big = false,
-	none = "No reading",
+	none = t("lanes.strip.noReading"),
 }: {
 	value: string | null;
 	unit?: string | undefined;

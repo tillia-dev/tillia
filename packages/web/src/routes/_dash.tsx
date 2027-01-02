@@ -33,6 +33,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { UpdateDialog } from "@/components/update-dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { t } from "@/i18n";
 import { signOut } from "@/lib/auth";
 import { greeting } from "@/lib/greeting";
 import { onboardingRedirect } from "@/lib/onboarding";
@@ -52,26 +53,46 @@ export const Route = createFileRoute("/_dash")({
 	component: RouteComponent,
 });
 
-const home: ShellNavItem = { href: "/home", label: "Home", icon: Home };
+const home: ShellNavItem = {
+	href: "/home",
+	get label() {
+		return t("account.nav.home");
+	},
+	icon: Home,
+};
 const data: ShellNavItem = {
 	href: "/data",
-	label: "All data",
+	get label() {
+		return t("account.nav.data");
+	},
 	icon: LayoutGrid,
 };
 const exercise: ShellNavItem = {
 	href: "/exercise",
-	label: "Exercise",
+	get label() {
+		return t("account.nav.exercise");
+	},
 	icon: PersonRunning,
 };
-const cycle: ShellNavItem = { href: "/cycle", label: "Cycle", icon: Droplet };
+const cycle: ShellNavItem = {
+	href: "/cycle",
+	get label() {
+		return t("account.nav.cycle");
+	},
+	icon: Droplet,
+};
 const records: ShellNavItem = {
 	href: "/records",
-	label: "Documents",
+	get label() {
+		return t("account.nav.records");
+	},
 	icon: FileText,
 };
 const settings: ShellNavItem = {
 	href: "/settings",
-	label: "Settings",
+	get label() {
+		return t("account.nav.settings");
+	},
 	icon: Settings,
 };
 
@@ -133,7 +154,7 @@ function RouteComponent() {
 			onSignOut={() => signOut()}
 			menu={
 				<DropdownMenuItem render={<Link to="/settings/profile" />}>
-					<Settings /> Settings
+					<Settings /> {t("account.nav.settings")}
 				</DropdownMenuItem>
 			}
 			version={import.meta.env.VITE_GIT_SHA || "dev"}
@@ -143,8 +164,8 @@ function RouteComponent() {
 			{/* Not signed out: tillia didn't answer (5xx, network). */}
 			{unavailable ? (
 				<Alert variant="destructive">
-					<AlertTitle>Can't reach tillia's sign-in</AlertTitle>
-					<AlertDescription>Try again in a moment.</AlertDescription>
+					<AlertTitle>{t("account.unreachable")}</AlertTitle>
+					<AlertDescription>{t("common.tryAgainSoon")}</AlertDescription>
 				</Alert>
 			) : (
 				<Outlet />
@@ -162,16 +183,11 @@ function RouteHeader({ actions }: { actions: boolean }) {
 		const path = location.pathname;
 		if (path === "/" || path === "/home")
 			return greeting(me?.name, new Date().getHours());
-		if (path === "/cycle") return "Cycle";
-		if (path === "/data") return "All data";
-		// Detail routes end in an opaque id, so the section name comes from
-		// the first segment rather than the last.
-		if (path.startsWith("/exercise")) return "Exercise";
-		if (path.startsWith("/records")) return "Documents";
-		const lastSegment = path.split("/").pop();
-		return lastSegment
-			? lastSegment.charAt(0).toUpperCase() + lastSegment.slice(1)
-			: "Home";
+		if (path === "/cycle") return t("account.nav.cycle");
+		if (path === "/data") return t("account.allData");
+		// The phone's settings list. The pages that title themselves (below)
+		// never show this one.
+		return t("account.nav.settings");
 	}, [location.pathname, me?.name]);
 
 	// A single activity, metric, area or record has its own title and periods;

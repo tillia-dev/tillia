@@ -20,6 +20,7 @@ the docs: `sites/docs`, starting with `configuration.mdx`.
 | `src/routes/` | One file per `/api/<name>` route group |
 | `src/mcp/server.ts` | MCP tools and document resources, built per request for the caller (`@modelcontextprotocol/server`: protocol 2026-07-28, 2025 clients served statelessly) |
 | `src/lib/` | Domain logic: sync and scheduler, Withings and Garmin clients, documents and the document reader, lab markers, cycle analysis, health flags |
+| `src/i18n/` | What the server says to a person, per language: picked by `Accept-Language`, or by `users.locale` for ntfy alerts. MCP and scripts send none and get English |
 | `src/db/` | Drizzle schema, connection + migrations |
 | `src/utils/crypto.ts` | AES-256-GCM for stored credentials (`v1:<iv>:<tag>:<ciphertext>`) |
 | `drizzle/` | Migrations, starting from one baseline |

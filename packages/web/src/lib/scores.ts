@@ -8,6 +8,8 @@ import {
 	PersonStanding,
 } from "lucide-react";
 import type { Activity as Workout } from "@/api/activities.query";
+import { t } from "@/i18n";
+import { formatNumber } from "@/i18n/format";
 import type { AreaKey, Metric, MetricKey, Reading } from "@/lib/metrics";
 
 /** One card of Home's score row: this week against last, from real data. */
@@ -94,24 +96,24 @@ export function weekScores(
 	).size;
 
 	const fixed = (v: number | null, digits = 0) =>
-		v === null ? null : v.toFixed(digits);
+		v === null ? null : formatNumber(v, digits);
 
 	return [
 		{
 			key: "sleep",
-			title: "Sleep",
+			title: t("home.scores.sleep"),
 			icon: Moon,
 			tone: "body",
 			value: fixed(sleepNow),
-			unit: "pts",
+			unit: t("home.scores.points"),
 			trend: trendOf(sleepNow, avg(week(sleep, 1).map((r) => r.value))),
 			ring: (sleepNow ?? 0) / 100,
-			ringMeans: "the week's average sleep score, out of 100",
+			ringMeans: t("home.scores.ring.sleep"),
 			link: { to: "/metric/$metric", params: { metric: "sleep" } },
 		},
 		{
 			key: "recovery",
-			title: "Recovery",
+			title: t("home.scores.recovery"),
 			icon: Activity,
 			tone: "heart",
 			value: fixed(avg(hrvWeek.map((r) => r.value))),
@@ -121,12 +123,12 @@ export function weekScores(
 				avg(week(hrv, 1).map((r) => r.value)),
 			),
 			ring: balanced / 7,
-			ringMeans: "nights with HRV in your balanced range, out of 7",
+			ringMeans: t("home.scores.ring.recovery"),
 			link: { to: "/metric/$metric", params: { metric: "hrv" } },
 		},
 		{
 			key: "heart",
-			title: "Heart",
+			title: t("home.scores.heart"),
 			icon: Heart,
 			tone: "heart",
 			value: fixed(avg(rhrWeek.map((r) => r.value))),
@@ -136,34 +138,34 @@ export function weekScores(
 				avg(week(rhr, 1).map((r) => r.value)),
 			),
 			ring: rhrWeek.length / 7,
-			ringMeans: "days with a resting heart rate, out of 7",
+			ringMeans: t("home.scores.ring.heart"),
 			link: { to: "/area/$area", params: { area: "heart" } },
 		},
 		{
 			key: "body",
-			title: "Body",
+			title: t("home.scores.body"),
 			icon: PersonStanding,
 			tone: "body",
 			value: fixed(lastWeight?.value ?? null, 1),
 			unit: "kg",
 			trend: trendOf(lastWeight?.value ?? null, weekBefore?.value ?? null),
 			ring: week(weight, 0).length / 7,
-			ringMeans: "weigh-ins this week, out of 7",
+			ringMeans: t("home.scores.ring.body"),
 			link: { to: "/area/$area", params: { area: "body" } },
 		},
 		{
 			key: "training",
-			title: "Training",
+			title: t("home.scores.training"),
 			icon: Dumbbell,
 			tone: "body",
 			value:
 				trained.length || trainedBefore.length
-					? String(minutes(trained))
+					? formatNumber(minutes(trained))
 					: null,
-			unit: "min",
+			unit: t("home.scores.minutes"),
 			trend: trendOf(minutes(trained), minutes(trainedBefore) || null),
 			ring: trainingDays / 7,
-			ringMeans: "days trained this week, out of 7",
+			ringMeans: t("home.scores.ring.training"),
 			link: { to: "/exercise" },
 		},
 	];

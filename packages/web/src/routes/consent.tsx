@@ -6,7 +6,9 @@ import { SignInScreen } from "@/components/app-shell";
 import { BrandMark } from "@/components/brand-mark";
 import { FormError, SignIn } from "@/components/sign-in";
 import { Button } from "@/components/ui/button";
+import { t } from "@/i18n";
 import { APP_NAME } from "@/lib/brand";
+import { fetchInLanguage } from "@/lib/hono";
 
 /**
  * An MCP client asks to use tillia as the signed-in person (the server's
@@ -27,12 +29,12 @@ function Consent() {
 		enabled: session?.status === "signed-in",
 		retry: false,
 		queryFn: async () => {
-			const res = await fetch(`/oauth/consent?${query}`, {
+			const res = await fetchInLanguage(`/oauth/consent?${query}`, {
 				credentials: "same-origin",
 			});
 			const body = (await res.json()) as Request & { message?: string };
 			if (!res.ok)
-				throw new Error(body.message ?? "This request can't be allowed");
+				throw new Error(body.message ?? t("account.consent.refused"));
 			return body;
 		},
 	});
@@ -42,7 +44,7 @@ function Consent() {
 	if (session?.status === "signed-out")
 		return (
 			<SignIn
-				description={`An app wants to use your ${APP_NAME} data. Sign in first.`}
+				description={t("account.consent.signInFirst", { app: APP_NAME })}
 			/>
 		);
 
@@ -50,7 +52,7 @@ function Consent() {
 		setPending(true);
 		setError(undefined);
 		try {
-			const res = await fetch("/oauth/consent", {
+			const res = await fetchInLanguage("/oauth/consent", {
 				method: "POST",
 				credentials: "same-origin",
 				headers: { "Content-Type": "application/json" },
@@ -61,10 +63,12 @@ function Consent() {
 				message?: string;
 			};
 			if (!res.ok || !body.redirect)
-				throw new Error(body.message ?? "Couldn't answer the app");
+				throw new Error(body.message ?? t("account.consent.failed"));
 			location.assign(body.redirect);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Couldn't answer the app");
+			setError(
+				err instanceof Error ? err.message : t("account.consent.failed"),
+			);
 			setPending(false);
 		}
 	};
@@ -73,10 +77,14 @@ function Consent() {
 		<SignInScreen
 			app={APP_NAME}
 			icon={BrandMark}
-			title={request.data ? `Allow ${request.data.client}?` : "Allow this app?"}
+			title={
+				request.data
+					? t("account.consent.title", { client: request.data.client })
+					: t("account.consent.titleUnknown")
+			}
 			description={
 				session?.status === "signed-in"
-					? `Signed in as ${session.user.email}.`
+					? t("account.consent.signedInAs", { email: session.user.email })
 					: undefined
 			}
 		>
@@ -85,12 +93,13 @@ function Consent() {
 			) : request.data ? (
 				<>
 					<p className="text-sm text-muted-foreground">
-						It will read and change your health data in {APP_NAME} (every MCP
-						tool, as you), until you sign it out. It goes back to{" "}
-						<span className="font-medium text-foreground">
-							{request.data.redirectTo}
-						</span>
-						.
+						{t.rich("account.consent.what", {
+							app: APP_NAME,
+							redirectTo: request.data.redirectTo,
+							to: (chunks) => (
+								<span className="font-medium text-foreground">{chunks}</span>
+							),
+						})}
 					</p>
 					<FormError>{error}</FormError>
 					<div className="flex gap-2">
@@ -101,7 +110,7 @@ function Consent() {
 							disabled={pending}
 							onClick={() => decide(false)}
 						>
-							Deny
+							{t("account.consent.deny")}
 						</Button>
 						<Button
 							className="flex-1"
@@ -109,7 +118,7 @@ function Consent() {
 							disabled={pending}
 							onClick={() => decide(true)}
 						>
-							Allow
+							{t("account.consent.allow")}
 						</Button>
 					</div>
 				</>

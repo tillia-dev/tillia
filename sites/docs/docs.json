@@ -49,6 +49,7 @@
 							"features/cycle",
 							"features/documents",
 							"features/mcp",
+							"features/language",
 							"features/experimental"
 						]
 					},

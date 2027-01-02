@@ -21,6 +21,9 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { t } from "@/i18n";
+import { formatDate } from "@/i18n/format";
+import { fetchInLanguage } from "@/lib/hono";
 
 type Members = {
 	members: { id: string; email: string; name: string; owner: boolean }[];
@@ -28,7 +31,7 @@ type Members = {
 };
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-	const res = await fetch(path, {
+	const res = await fetchInLanguage(path, {
 		credentials: "same-origin",
 		headers: { "Content-Type": "application/json" },
 		...init,
@@ -38,8 +41,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 	return body;
 }
 
-const day = (iso: string) =>
-	new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const day = (iso: string) => formatDate(new Date(iso), "dayMonth");
 
 /**
  * Local mode, the owner only: who is in, invite links (one person, one use,
@@ -94,24 +96,21 @@ export function MembersCard() {
 	return (
 		<Card className="max-sm:[--card-spacing:--spacing(4)]">
 			<CardHeader>
-				<CardTitle>Members</CardTitle>
-				<CardDescription>
-					Invite someone with a link only they can use, once, within a week.
-					Each member sees only their own data.
-				</CardDescription>
+				<CardTitle>{t("account.settings.members")}</CardTitle>
+				<CardDescription>{t("account.members.description")}</CardDescription>
 			</CardHeader>
 			<CardContent className="space-y-4">
 				<form onSubmit={submit} className="flex gap-2">
 					<Input
 						name="email"
 						type="email"
-						placeholder="Their email"
-						aria-label="Email to invite"
+						placeholder={t("account.members.theirEmail")}
+						aria-label={t("account.members.emailToInvite")}
 						required
 					/>
 					<Button type="submit" variant="outline" disabled={invite.isPending}>
 						<UserPlus className="size-4" />
-						Invite
+						{t("account.members.invite")}
 					</Button>
 				</form>
 				{invite.isError && (
@@ -135,11 +134,11 @@ export function MembersCard() {
 								) : (
 									<Copy className="size-4" />
 								)}
-								{copied ? "Copied" : "Copy"}
+								{copied ? t("account.copied") : t("account.copy")}
 							</Button>
 						</div>
 						<p className="text-xs text-muted-foreground">
-							Shown only now: send it to them yourself.
+							{t("account.members.linkNote")}
 						</p>
 					</div>
 				)}
@@ -157,7 +156,7 @@ export function MembersCard() {
 										</div>
 										{m.owner ? (
 											<span className="text-xs text-muted-foreground">
-												Owner
+												{t("account.members.owner")}
 											</span>
 										) : (
 											<Button
@@ -166,7 +165,7 @@ export function MembersCard() {
 												size="sm"
 												onClick={() => setRemoving(m)}
 											>
-												Remove
+												{t("account.members.remove")}
 											</Button>
 										)}
 									</li>
@@ -176,7 +175,9 @@ export function MembersCard() {
 										<div className="min-w-0 flex-1">
 											<div className="truncate text-sm">{i.email}</div>
 											<div className="text-xs text-muted-foreground">
-												Invited, link valid until {day(i.expiresAt)}
+												{t("account.members.invited", {
+													date: day(i.expiresAt),
+												})}
 											</div>
 										</div>
 										<Button
@@ -186,7 +187,7 @@ export function MembersCard() {
 											disabled={withdraw.isPending}
 											onClick={() => withdraw.mutate(i.id)}
 										>
-											Withdraw
+											{t("account.members.withdraw")}
 										</Button>
 									</li>
 								)),
@@ -209,25 +210,31 @@ export function MembersCard() {
 				>
 					<AlertDialogContent>
 						<AlertDialogHeader>
-							<AlertDialogTitle>Remove {removing?.name}?</AlertDialogTitle>
+							<AlertDialogTitle>
+								{t("account.members.removeTitle", {
+									name: removing?.name ?? "",
+								})}
+							</AlertDialogTitle>
 							<AlertDialogDescription>
-								{removing?.email} is signed out everywhere and everything of
-								theirs is deleted: connections, readings, cycle days and
-								documents. This can't be undone.
+								{t("account.members.removeBody", {
+									email: removing?.email ?? "",
+								})}
 							</AlertDialogDescription>
 						</AlertDialogHeader>
 						{remove.isError && (
 							<p className="text-sm text-muted-foreground">
-								Couldn't remove them: {remove.error.message}
+								{t("account.members.removeFailed", {
+									message: remove.error.message,
+								})}
 							</p>
 						)}
 						<AlertDialogFooter>
-							<AlertDialogCancel>Cancel</AlertDialogCancel>
+							<AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
 							<AlertDialogAction
 								disabled={remove.isPending}
 								onClick={() => removing && remove.mutate(removing.id)}
 							>
-								Remove and delete their data
+								{t("account.members.removeConfirm")}
 							</AlertDialogAction>
 						</AlertDialogFooter>
 					</AlertDialogContent>

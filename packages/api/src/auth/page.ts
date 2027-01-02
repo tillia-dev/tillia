@@ -1,5 +1,6 @@
 /** The few pages the server itself renders, and helpers its routes share. */
 import { createHash } from "node:crypto";
+import type { Locale } from "../i18n/locales";
 
 export const sha256 = (value: string) =>
 	createHash("sha256").update(value).digest("hex");
@@ -48,6 +49,7 @@ a{display:inline-flex;align-items:center;height:2.25rem;margin-top:1.25rem;paddi
  * scripts and no app bundle to lean on. `action` is the way on.
  */
 export function page(
+	locale: Locale,
 	app: string,
 	message: string,
 	action?: { label: string; href: string },
@@ -55,5 +57,5 @@ export function page(
 	const link = action
 		? `<a href="${escapeHtml(action.href)}">${escapeHtml(action.label)}</a>`
 		: "";
-	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(app)}</title><style>${PAGE_STYLE}</style></head><body><main><h1>${escapeHtml(app)}</h1><p>${escapeHtml(message)}</p>${link}</main></body></html>`;
+	return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(app)}</title><style>${PAGE_STYLE}</style></head><body><main><h1>${escapeHtml(app)}</h1><p>${escapeHtml(message)}</p>${link}</main></body></html>`;
 }

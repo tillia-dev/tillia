@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import { instanceOptions } from "@/api/instance.query";
 import { Group, Row } from "@/components/settings";
+import { t } from "@/i18n";
 import { docsUrl } from "@/lib/docs";
 import { bugReportUrl, ideaUrl, releaseUrl } from "@/lib/feedback";
 
@@ -26,16 +27,14 @@ export function About() {
 	return (
 		<>
 			<Group
-				label="Version"
+				label={t("account.version")}
 				docs={`${docsUrl("operations")}#update-check`}
-				note={
-					instance?.updateCheck
-						? "Once a day, this server sends tillia.dev its version number to ask for the latest. Those requests are counted; nothing in them is about you."
-						: undefined
-				}
+				note={instance?.updateCheck ? t("account.about.checkNote") : undefined}
 			>
-				<Row label="This server">{instance?.version ?? "\u00a0"}</Row>
-				<Row label="Updates">
+				<Row label={t("account.about.thisServer")}>
+					{instance?.version ?? "\u00a0"}
+				</Row>
+				<Row label={t("account.about.updates")}>
 					{!instance ? (
 						"\u00a0"
 					) : instance.newVersion ? (
@@ -45,21 +44,23 @@ export function About() {
 							rel="noreferrer"
 							className="text-foreground underline underline-offset-4"
 						>
-							{instance.newVersion} is available
+							{t("account.about.available", { version: instance.newVersion })}
 						</a>
 					) : instance.updateCheck ? (
-						"Checked daily"
+						t("account.about.checkedDaily")
 					) : (
-						"Check is off"
+						t("account.about.checkOff")
 					)}
 				</Row>
 			</Group>
 			<Group
-				label="Feedback"
-				note="Both open GitHub, where you need an account and anyone can read what you write. Leave out health data, and check screenshots and logs for it."
+				label={t("account.about.feedback")}
+				note={t("account.about.feedbackNote")}
 			>
-				<LinkRow href={bugReportUrl(instance?.version)}>Report a bug</LinkRow>
-				<LinkRow href={ideaUrl}>Suggest an idea</LinkRow>
+				<LinkRow href={bugReportUrl(instance?.version)}>
+					{t("account.about.reportBug")}
+				</LinkRow>
+				<LinkRow href={ideaUrl}>{t("account.about.suggestIdea")}</LinkRow>
 			</Group>
 		</>
 	);

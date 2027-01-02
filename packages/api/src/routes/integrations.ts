@@ -4,16 +4,17 @@ import { describeRoute, validator } from "hono-openapi";
 import { z } from "zod";
 import { db } from "../db";
 import * as schema from "../db/schema";
+import { type Translator, tell, translatorOf } from "../i18n";
 import { enqueueImport } from "../lib/jobs";
 import { removeIntegration } from "../lib/remove-integration";
 import { alertDue, syncState } from "../lib/sync-status";
 
 /** A history import as the web app reads it: where it is, not how it runs. */
-const importState = (job: typeof schema.jobs.$inferSelect) => ({
+const importState = (t: Translator, job: typeof schema.jobs.$inferSelect) => ({
 	status: job.status,
 	cursor: job.cursor,
 	imported: job.imported,
-	error: job.error,
+	error: tell(t, job.error),
 	finishedAt: job.finishedAt,
 });
 
@@ -44,6 +45,7 @@ export default app
 		describeRoute({ tags: ["Integrations"], summary: "List integrations" }),
 		async (c) => {
 			const userId = c.var.user.id;
+			const t = translatorOf(c);
 
 			// Named columns only: the rows also hold the Withings tokens and the
 			// Garmin email and password, which no response may carry.
@@ -132,11 +134,11 @@ export default app
 						lastSyncedAt:
 							integration.vendor === "whoop" ? lastDataAt : lastSyncSuccessAt,
 						lastDataAt,
-						sync: syncState(row),
+						sync: syncState(row, t),
 						// Failing for long enough to say so on Home.
 						syncAlert: alertDue(syncFailingSince),
 						// The latest history import; null for one never queued (WHOOP).
-						import: job ? importState(job) : null,
+						import: job ? importState(t, job) : null,
 					};
 				}),
 			);
@@ -175,7 +177,7 @@ export default app
 
 			if (vendor === "whoop")
 				return c.json(
-					{ error: "WHOOP is imported from an export, not synced" },
+					{ error: translatorOf(c)("integrations.whoopNotSynced") },
 					400,
 				);
 
@@ -189,19 +191,23 @@ export default app
 					),
 				)
 				.limit(1);
-			if (!integration) return c.json({ error: "Integration not found" }, 404);
+			if (!integration)
+				return c.json({ error: translatorOf(c)("integrations.notFound") }, 404);
 
 			const active = (await latestImports(userId, [integration.id])).get(
 				integration.id,
 			);
 			if (active && (active.status === "queued" || active.status === "running"))
-				return c.json({ import: importState(active) }, 202);
+				return c.json({ import: importState(translatorOf(c), active) }, 202);
 
 			const job = await enqueueImport(
 				{ id: integration.id, userId },
 				startDate,
 			);
-			return c.json({ import: job ? importState(job) : null }, 202);
+			return c.json(
+				{ import: job ? importState(translatorOf(c), job) : null },
+				202,
+			);
 		},
 	)
 	.delete(

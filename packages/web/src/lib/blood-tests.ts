@@ -5,23 +5,89 @@
  */
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import type { Marker } from "@/api/labs.query";
+import { t } from "@/i18n";
 import { PHENO_INPUTS, phenoAge } from "@/lib/phenoage";
 
 /** The core panel beyond the biological age's inputs. */
 export const CORE: { key: string; label: string }[] = [
-	{ key: "ldl-cholesterol", label: "LDL" },
-	{ key: "hdl-cholesterol", label: "HDL" },
-	{ key: "triglycerides", label: "Triglycerides" },
-	{ key: "hba1c", label: "HbA1c" },
-	{ key: "glucose", label: "Glucose" },
-	{ key: "ferritin", label: "Ferritin" },
-	{ key: "vitamin-d", label: "Vitamin D" },
-	{ key: "vitamin-b12", label: "Vitamin B12" },
-	{ key: "tsh", label: "TSH" },
-	{ key: "crp", label: "CRP" },
-	{ key: "creatinine", label: "Creatinine" },
-	{ key: "alt", label: "ALT" },
-	{ key: "hemoglobin", label: "Haemoglobin" },
+	{
+		key: "ldl-cholesterol",
+		get label() {
+			return t("home.markers.ldl");
+		},
+	},
+	{
+		key: "hdl-cholesterol",
+		get label() {
+			return t("home.markers.hdl");
+		},
+	},
+	{
+		key: "triglycerides",
+		get label() {
+			return t("home.markers.triglycerides");
+		},
+	},
+	{
+		key: "hba1c",
+		get label() {
+			return t("home.markers.hba1c");
+		},
+	},
+	{
+		key: "glucose",
+		get label() {
+			return t("home.markers.glucose");
+		},
+	},
+	{
+		key: "ferritin",
+		get label() {
+			return t("home.markers.ferritin");
+		},
+	},
+	{
+		key: "vitamin-d",
+		get label() {
+			return t("home.markers.vitaminD");
+		},
+	},
+	{
+		key: "vitamin-b12",
+		get label() {
+			return t("home.markers.vitaminB12");
+		},
+	},
+	{
+		key: "tsh",
+		get label() {
+			return t("home.markers.tsh");
+		},
+	},
+	{
+		key: "crp",
+		get label() {
+			return t("home.markers.crp");
+		},
+	},
+	{
+		key: "creatinine",
+		get label() {
+			return t("home.markers.creatinine");
+		},
+	},
+	{
+		key: "alt",
+		get label() {
+			return t("home.markers.alt");
+		},
+	},
+	{
+		key: "hemoglobin",
+		get label() {
+			return t("home.markers.haemoglobin");
+		},
+	},
 ];
 
 /**

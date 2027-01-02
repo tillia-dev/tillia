@@ -30,6 +30,7 @@ import {
 	PopoverTrigger,
 } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
+import { t } from "@/i18n";
 import { bloodAreas } from "@/lib/blood-areas";
 import { docsUrl } from "@/lib/docs";
 import {
@@ -43,7 +44,7 @@ import { type Mark, MarksLane } from "./lanes";
 import { dotsOf, MarkerLane, standing } from "./marker-lane";
 import { Entry, usePage } from "./page";
 import { Group, Strip } from "./strip";
-import { dateLong, dateOf, dayMonth, dayOf, monthShort, yearOf } from "./time";
+import { dateLong, dateOf, dayOf, monthShort, yearOf } from "./time";
 
 export function RecordsPage() {
 	const { tab } = useSearch({ from: "/_dash/records" });
@@ -74,11 +75,11 @@ function Blood() {
 		const row = (marker: Marker, area?: string) => ({ marker, area });
 		return [
 			{
-				title: "Outside the lab's range",
+				title: t("lanes.blood.outside"),
 				rows: data.filter(isOut).map((m) => row(m)),
 			},
 			{
-				title: "The rest",
+				title: t("lanes.blood.rest"),
 				rows: [
 					...areas.flatMap((a) =>
 						[...a.markers, ...a.stale].map((m, i) =>
@@ -94,17 +95,16 @@ function Blood() {
 	return (
 		<>
 			<Entry
-				title="Blood tests"
+				title={t("lanes.blood.title")}
 				margin={
 					<>
 						{summary && summary.needsReview > 0 && (
 							<Link to="/records" className="b-margin-note">
 								<strong>
-									{summary.needsReview}{" "}
-									{summary.needsReview === 1 ? "report" : "reports"} to check
+									{t("lanes.blood.toCheck", { n: summary.needsReview })}
 									<ArrowUpRight aria-hidden />
 								</strong>
-								Values join the lanes once accepted.
+								{t("lanes.blood.toCheckHint")}
 							</Link>
 						)}
 						<BloodTestPrompt d={home} />
@@ -115,26 +115,28 @@ function Blood() {
 					<Standing markers={data} />
 				) : (
 					<p>
-						{isPending ? (
-							"\u00a0"
-						) : isError ? (
-							`Couldn't load blood tests: ${error.message}`
-						) : (
-							<>
-								Add a lab report under <Link to="/records">Documents</Link>.
-								Each value becomes a lane here once you've checked it.
-							</>
-						)}
+						{isPending
+							? "\u00a0"
+							: isError
+								? t("lanes.blood.loadError", { error: error.message })
+								: t.rich("lanes.blood.empty", {
+										documents: (chunks) => <Link to="/records">{chunks}</Link>,
+									})}
 					</p>
 				)}
 			</Entry>
 			{data.length > 0 && (
 				<Strip
 					averaged={false}
-					label="Blood tests over time"
+					label={t("lanes.blood.overTime")}
 					className="b-dense b-fill"
 				>
-					<MarksLane h={38} tall={52} name="Tests" only={isLab} />
+					<MarksLane
+						h={38}
+						tall={52}
+						name={t("lanes.blood.tests")}
+						only={isLab}
+					/>
 					{groups.map((g) => [
 						<Group key={g.title}>{g.title}</Group>,
 						...g.rows.map(({ marker, area }) => (
@@ -163,20 +165,16 @@ function Standing({ markers }: { markers: Marker[] }) {
 	const last = Math.max(...now.map((d) => d.day));
 	const count = (f: string) => now.filter((d) => d.flag === f).length;
 	if (now.length === 0)
-		return (
-			<p>
-				Nothing tested by {dayMonth(day)} {yearOf(day)}.
-			</p>
-		);
-	const low = count("low");
-	const high = count("high");
+		return <p>{t("lanes.blood.nothingBy", { date: dateLong(day) })}</p>;
 	return (
 		<p>
-			{now.length} {now.length === 1 ? "marker" : "markers"}, last tested{" "}
-			{dateLong(last)}. {count("normal")} within the lab's range
-			{low > 0 && `, ${low} below`}
-			{high > 0 && `, ${high} above`}. The green band is the range; a triangle
-			points the way out of it.
+			{t("lanes.blood.standing", {
+				n: now.length,
+				date: dateLong(last),
+				within: count("normal"),
+				low: count("low"),
+				high: count("high"),
+			})}
 		</p>
 	);
 }
@@ -213,7 +211,7 @@ function Papers() {
 			{(openPicker) => (
 				<>
 					<Entry
-						title="Documents"
+						title={t("lanes.documents.title")}
 						className="b-entry-papers"
 						margin={
 							<div className="b-add">
@@ -223,10 +221,10 @@ function Papers() {
 									<>
 										<Button onClick={openPicker}>
 											<Plus />
-											Add document
+											{t("lanes.documents.add")}
 										</Button>
 										<p className="b-not-phone">
-											PDF, JPEG, PNG or WebP. Drop one anywhere here.
+											{t("lanes.documents.addHint")}
 										</p>
 									</>
 								)}
@@ -237,8 +235,8 @@ function Papers() {
 						<div className="b-tools">
 							<input
 								type="search"
-								aria-label="Search documents"
-								placeholder="Search documents"
+								aria-label={t("lanes.documents.search")}
+								placeholder={t("lanes.documents.search")}
 								value={text}
 								onChange={(e) => setText(e.target.value)}
 							/>
@@ -247,17 +245,17 @@ function Papers() {
 						</div>
 						{isError ? (
 							<p className="b-empty">
-								Couldn't load documents: {error.message}
+								{t("lanes.documents.loadError", { error: error.message })}
 							</p>
 						) : (
 							!isPending &&
 							docs.length === 0 && (
 								<p className="b-empty">
 									{filtered
-										? "No documents match."
+										? t("lanes.documents.noMatch")
 										: off
-											? "Nothing here yet. An AI integration is needed to add documents."
-											: "Nothing here yet. Add lab reports, prescriptions and letters; blood tests become values you can follow."}
+											? t("lanes.documents.emptyNoAi")
+											: t("lanes.documents.empty")}
 								</p>
 							)
 						)}
@@ -282,7 +280,11 @@ function NoUpload({
 }) {
 	const ignore = (e: DragEvent) => e.preventDefault();
 	return (
-		<section aria-label="Documents" onDragOver={ignore} onDrop={ignore}>
+		<section
+			aria-label={t("lanes.documents.title")}
+			onDragOver={ignore}
+			onDrop={ignore}
+		>
 			{children(() => {})}
 		</section>
 	);
@@ -299,17 +301,17 @@ function NeedsAi() {
 				render={<Button aria-disabled className="b-off" />}
 			>
 				<Plus />
-				Add document
+				{t("lanes.documents.add")}
 			</PopoverTrigger>
 			<PopoverContent align="start" sideOffset={8} className="w-auto gap-1">
-				<strong>An AI integration is needed</strong>
+				<strong>{t("lanes.documents.needsAi")}</strong>
 				<a
 					className="b-link"
 					href={docsUrl("features/documents")}
 					target="_blank"
 					rel="noreferrer"
 				>
-					How to set it up
+					{t("lanes.documents.needsAiHelp")}
 				</a>
 			</PopoverContent>
 		</Popover>
@@ -330,7 +332,7 @@ function PaperRow({ doc }: { doc: DocumentSummary }) {
 		>
 			<span className="b-paper-date">
 				{at === null ? (
-					<small>No date</small>
+					<small>{t("records.noDate")}</small>
 				) : (
 					<>
 						<b>{dateOf(at)}</b>
@@ -347,8 +349,12 @@ function PaperRow({ doc }: { doc: DocumentSummary }) {
 			>
 				{doc.title}
 				<small>
-					{KIND_LABELS[doc.kind]}
-					{doc.resultCount > 0 && `, ${doc.resultCount} results`}
+					{doc.resultCount > 0
+						? t("lanes.documents.kindResults", {
+								kind: KIND_LABELS[doc.kind],
+								n: doc.resultCount,
+							})
+						: KIND_LABELS[doc.kind]}
 				</small>
 			</Link>
 			<Status doc={doc} />
@@ -360,7 +366,7 @@ function Status({ doc }: { doc: DocumentSummary }) {
 	const retry = useRetryDocument();
 	const { data: instance } = useQuery(instanceOptions);
 	if (doc.status === "uploaded" && instance?.documentAi === false)
-		return <span className="b-quiet">Not read</span>;
+		return <span className="b-quiet">{t("lanes.documents.notRead")}</span>;
 	if (doc.status === "uploaded" || doc.status === "reading")
 		return (
 			<span
@@ -368,13 +374,15 @@ function Status({ doc }: { doc: DocumentSummary }) {
 				className="b-quiet inline-flex items-center gap-2"
 			>
 				<Spinner className="size-3.5 motion-reduce:animate-none" />
-				Reading
+				{t("lanes.documents.reading")}
 			</span>
 		);
 	if (doc.status === "failed")
 		return (
 			<span className="b-quiet inline-flex items-center gap-2">
-				<span className="b-not-phone">{doc.error ?? "Couldn't read it"}</span>
+				<span className="b-not-phone">
+					{doc.error ?? t("lanes.documents.failed")}
+				</span>
 				<Button
 					variant="outline"
 					size="sm"
@@ -382,11 +390,15 @@ function Status({ doc }: { doc: DocumentSummary }) {
 					onClick={() => retry.mutate(doc.id)}
 				>
 					<RotateCw />
-					Retry
+					{t("lanes.documents.retry")}
 				</Button>
 			</span>
 		);
 	if (doc.status === "needs-review" && doc.pendingCount > 0)
-		return <span className="b-check">{doc.pendingCount} to check</span>;
+		return (
+			<span className="b-check">
+				{t("lanes.documents.toCheck", { n: doc.pendingCount })}
+			</span>
+		);
 	return null;
 }

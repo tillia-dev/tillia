@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { type CycleDay, cycleOptions } from "@/api/cycle.query";
+import { type Messages, t } from "@/i18n";
 import { thread } from "./engine";
 import { Series, useIsFemale } from "./series";
 import { dayOf } from "./time";
@@ -95,18 +96,19 @@ export function phaseOn(view: CycleView | undefined, day: number) {
 	const flow = view?.days.get(day)?.flow;
 	const period =
 		flow === "light" || flow === "medium" || flow === "heavy" || n <= c.period;
-	const name = period
-		? "Period"
+	const phase: keyof Messages["lanes"]["phases"] = period
+		? "period"
 		: c.ovulation === day
 			? c.confirmed
-				? "Ovulation"
-				: "Ovulation expected"
+				? "ovulation"
+				: "ovulationExpected"
 			: c.fertile && day >= c.fertile[0] && day <= c.fertile[1]
-				? "Fertile window"
+				? "fertile"
 				: c.ovulation === null
-					? "Cycle under way"
+					? "underWay"
 					: day < c.ovulation
-						? "Before ovulation"
-						: "After ovulation";
-	return { day: n, name, cycle: c };
+						? "beforeOvulation"
+						: "afterOvulation";
+	// `name` stands on its own; inside a sentence it's `phasesInline`.
+	return { day: n, phase, name: t(`lanes.phases.${phase}`), cycle: c };
 }

@@ -12,6 +12,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
+import { t } from "@/i18n";
 import { docsUrl } from "@/lib/docs";
 import { releaseUrl } from "@/lib/feedback";
 import {
@@ -57,21 +58,23 @@ export function UpdateDialog({ path }: { path: string }) {
 		>
 			<DialogContent ref={popup} initialFocus={popup} showCloseButton={false}>
 				<DialogHeader>
-					<DialogTitle>Tillia {instance.newVersion} is available</DialogTitle>
+					<DialogTitle>
+						{t("account.update.title", { version: instance.newVersion })}
+					</DialogTitle>
 					<DialogDescription>
-						This server runs {instance.version}.{" "}
+						{t("account.update.running", { version: instance.version })}{" "}
 						<a
 							href={releaseUrl(instance.newVersion)}
 							target="_blank"
 							rel="noreferrer"
 						>
-							See what's new
+							{t("account.update.whatsNew")}
 						</a>
 					</DialogDescription>
 				</DialogHeader>
 				<DialogFooter>
 					<DialogClose render={<Button variant="outline" />}>
-						Ignore for 7 days
+						{t("account.update.ignore")}
 					</DialogClose>
 					<Button
 						nativeButton={false}
@@ -83,7 +86,7 @@ export function UpdateDialog({ path }: { path: string }) {
 							/>
 						}
 					>
-						How to update
+						{t("account.update.howTo")}
 					</Button>
 				</DialogFooter>
 			</DialogContent>
