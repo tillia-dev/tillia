@@ -14,10 +14,13 @@ import {
 	translatorOf,
 } from "../src/i18n";
 import en from "../src/i18n/en";
+import es from "../src/i18n/es";
 import fr from "../src/i18n/fr";
+import type { Locale } from "../src/i18n/locales";
+import esMarkers from "../src/i18n/markers.es";
 import frMarkers from "../src/i18n/markers.fr";
 import { markers } from "../src/lib/markers";
-import { breakableFrench, mismatches } from "./catalogue";
+import { breakable, mismatches } from "./catalogue";
 
 const asked = async (language?: string) => {
 	const app = new Hono().get("/", (c) =>
@@ -49,22 +52,26 @@ describe("the language of an answer", () => {
 	});
 });
 
-describe("French", () => {
+// A language missing here fails the typecheck.
+const translations = {
+	fr: { server: fr, named: frMarkers },
+	es: { server: es, named: esMarkers },
+} satisfies Record<Exclude<Locale, "en">, unknown>;
+
+describe.each(Object.entries(translations))("%s", (_, { server, named }) => {
 	test("takes the same values as the English, and parses", () => {
-		expect(mismatches(en, fr)).toEqual([]);
+		expect(mismatches(en, server)).toEqual([]);
 	});
 
 	test("never breaks a line before its punctuation", () => {
-		expect(breakableFrench(fr)).toEqual([]);
-		expect(breakableFrench(frMarkers as Record<string, never>)).toEqual([]);
+		expect(breakable(server)).toEqual([]);
+		expect(breakable(named as Record<string, never>)).toEqual([]);
 	});
 
 	// An untranslated marker would fall back to English in the middle of a
-	// French page: adding one to the catalogue means naming it here too.
+	// translated page: adding one to the catalogue means naming it here too.
 	test("names and explains every blood marker, and no other", () => {
-		expect(Object.keys(frMarkers).sort()).toEqual(
-			markers.map((m) => m.key).sort(),
-		);
+		expect(Object.keys(named).sort()).toEqual(markers.map((m) => m.key).sort());
 	});
 });
 
